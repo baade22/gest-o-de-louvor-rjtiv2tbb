@@ -181,7 +181,7 @@ export default function MemberFamily() {
       <Label>Para que serve</Label>
       <div className="c-card space-y-2 p-4 text-[13.5px] font-semibold">
         <p>✓ A secretaria vê a família certa na ficha</p>
-        <p>✓ Em breve: inscrever a família num evento com um toque</p>
+        <p>✓ Inscrever a família num evento de uma vez, já com os dados</p>
       </div>
     </div>
   )

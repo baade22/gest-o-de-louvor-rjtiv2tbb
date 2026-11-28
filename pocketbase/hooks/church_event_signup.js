@@ -10,6 +10,13 @@
 // mensagem de confirmação do evento e, se marcado, manda por e-mail (SMTP da igreja).
 //
 // As contas de cupom e a troca de {nome}, {evento}... repetem src/lib/eventPage.ts.
+//
+// Quem está logado na área do membro do app (etapa 3, 28/11/2026): a inscrição fica ligada à
+// ficha (person_id) e o POST aceita include_self (padrão true) e family_ids (familiares dos
+// vínculos de Membros, um registro para cada, com nome e celular da ficha). Ninguém entra
+// duas vezes no mesmo evento; vagas e limite do cupom contam todos. A resposta traz others
+// (os ingressos da família) e total. Os dados para preencher vêm de
+// GET /backend/v1/member/event-prefill (member_area.js).
 
 routerAdd('GET', '/backend/v1/event-signup/info', (e) => {
   let key = ''
@@ -237,10 +244,102 @@ routerAdd('POST', '/backend/v1/event-signup', (e) => {
     if (v) answers[qid] = v
   }
 
+  // Quem entrou na área do membro do app: a inscrição fica ligada à ficha e dá para inscrever a
+  // família junto (vínculos de Membros). Sem login, tudo como antes.
+  let me = null
+  const churchId = ev.getString('church_id')
+  if (e.auth) {
+    try {
+      const list = $app.findRecordsByFilter(
+        'people',
+        'church_id = {:c} && user_id = {:u}',
+        '',
+        1,
+        0,
+        { c: churchId, u: e.auth.id },
+      )
+      me = list.length ? list[0] : null
+    } catch (_) {}
+    if (!me) {
+      const m = /^m([a-z0-9]{15})@membros\.invalid$/.exec(String(e.auth.email()).toLowerCase())
+      if (m) {
+        try {
+          const p = $app.findRecordById('people', m[1])
+          if (p.getString('church_id') === churchId) me = p
+        } catch (_) {}
+      }
+    }
+  }
+  const includeSelf = !me || body.include_self !== false
+  const family = []
+  if (me && !ev.getBool('couple_only') && Array.isArray(body.family_ids)) {
+    let related = {}
+    try {
+      const rels = $app.findRecordsByFilter(
+        'people_relations',
+        'church_id = {:c} && (person_id = {:p} || relative_id = {:p})',
+        '',
+        50,
+        0,
+        { c: churchId, p: me.id },
+      )
+      for (const r of rels) {
+        const other =
+          r.getString('person_id') === me.id ? r.getString('relative_id') : r.getString('person_id')
+        related[other] = true
+      }
+    } catch (_) {}
+    for (const id of body.family_ids.slice(0, 20)) {
+      const fid = String(id || '')
+      if (!related[fid] || family.some((f) => f.id === fid)) continue
+      try {
+        const f = $app.findRecordById('people', fid)
+        if (f.getString('church_id') === churchId) family.push(f)
+      } catch (_) {}
+    }
+  }
+  if (!includeSelf && family.length === 0) {
+    return e.json(400, { message: 'Escolha quem vai ao evento.' })
+  }
+  // Quem já está inscrito não entra de novo
+  const already = (pid) => {
+    try {
+      return (
+        $app.findRecordsByFilter(
+          'church_event_registrations',
+          'event_id = {:e} && person_id = {:p}',
+          '',
+          1,
+          0,
+          { e: ev.id, p: pid },
+        ).length > 0
+      )
+    } catch (_) {
+      return false
+    }
+  }
+  if (me && includeSelf && already(me.id)) {
+    return e.json(400, { message: 'Você já está inscrito neste evento.' })
+  }
+  for (const f of family) {
+    if (already(f.id)) {
+      return e.json(400, {
+        message: f.getString('name').split(' ')[0] + ' já está inscrito(a) neste evento.',
+      })
+    }
+  }
+  const count = (includeSelf ? 1 : 0) + family.length
+
   const capacity = ev.getInt('capacity')
   if (capacity > 0) {
     const taken = $app.countRecords('church_event_registrations', $dbx.hashExp({ event_id: ev.id }))
     if (taken >= capacity) return e.json(400, { message: 'As vagas deste evento acabaram.' })
+    if (taken + count > capacity) {
+      const left = capacity - taken
+      return e.json(400, {
+        message: 'Só ' + (left === 1 ? 'resta 1 vaga' : 'restam ' + left + ' vagas') + '.',
+      })
+    }
   }
 
   // Cupom (mesma conta de priceWithCoupon em src/lib/eventPage.ts)
@@ -266,7 +365,7 @@ routerAdd('POST', '/backend/v1/event-signup', (e) => {
         'church_event_registrations',
         $dbx.hashExp({ event_id: ev.id, coupon_code: wanted }),
       )
-      if (used >= limit) return e.json(400, { message: 'Este cupom já esgotou.' })
+      if (used + count > limit) return e.json(400, { message: 'Este cupom já esgotou.' })
     }
     const value = Number(coupon.value) || 0
     const off = coupon.kind === 'PERCENT' ? (price * Math.min(value, 100)) / 100 : value
@@ -274,28 +373,47 @@ routerAdd('POST', '/backend/v1/event-signup', (e) => {
     couponCode = wanted
   }
 
-  let rec
+  const created = []
   try {
     const col = $app.findCollectionByNameOrId('church_event_registrations')
-    rec = new Record(col)
-    rec.set('church_id', ev.getString('church_id'))
-    rec.set('event_id', ev.id)
-    rec.set('name', name)
-    rec.set('phone', phone)
-    rec.set('email', email)
-    rec.set('notes', text(body.notes, 500))
-    rec.set('partner_name', ev.getBool('couple_only') ? partnerName : '')
-    rec.set('partner_phone', ev.getBool('couple_only') ? partnerPhone : '')
-    rec.set('coupon_code', couponCode)
-    rec.set('amount_due', amount)
-    rec.set('answers', answers)
-    rec.set('source', 'LINK')
-    rec.set('paid', amount <= 0)
-    rec.set('payment_method', amount <= 0 ? 'ISENTO' : '')
-    $app.save(rec)
+    const make = (txApp, nm, ph, em, personId, withPartner) => {
+      const r = new Record(col)
+      r.set('church_id', churchId)
+      r.set('event_id', ev.id)
+      r.set('person_id', personId || '')
+      r.set('name', nm)
+      r.set('phone', ph)
+      r.set('email', em)
+      r.set('notes', text(body.notes, 500))
+      r.set('partner_name', withPartner && ev.getBool('couple_only') ? partnerName : '')
+      r.set('partner_phone', withPartner && ev.getBool('couple_only') ? partnerPhone : '')
+      r.set('coupon_code', couponCode)
+      r.set('amount_due', amount)
+      r.set('answers', answers)
+      r.set('source', 'LINK')
+      r.set('paid', amount <= 0)
+      r.set('payment_method', amount <= 0 ? 'ISENTO' : '')
+      txApp.save(r)
+      created.push(r)
+    }
+    $app.runInTransaction((txApp) => {
+      // Se uma falhar, nenhuma fica
+      if (includeSelf) make(txApp, name, phone, email, me ? me.id : '', true)
+      for (const f of family) {
+        make(
+          txApp,
+          f.getString('name'),
+          f.getString('phone') || phone,
+          f.getString('email'),
+          f.id,
+          false,
+        )
+      }
+    })
   } catch (err) {
     return e.json(400, { message: 'Confira os dados e tente de novo.' })
   }
+  const rec = created[0]
 
   // Mensagem de confirmação com os campos preenchidos
   let churchName = 'Igreja'
@@ -435,5 +553,13 @@ routerAdd('POST', '/backend/v1/event-signup', (e) => {
     message: message,
     // Comprovante: a equipe lê este código (QR) na entrada
     checkin_code: rec.getString('checkin_code'),
+    name: rec.getString('name'),
+    // Família inscrita junto (área do membro): um ingresso para cada um
+    others: created.slice(1).map((r) => ({
+      id: r.id,
+      name: r.getString('name'),
+      checkin_code: r.getString('checkin_code'),
+    })),
+    total: Math.round(amount * created.length * 100) / 100,
   })
 })
