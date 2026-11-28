@@ -386,3 +386,17 @@
     print-color-adjust: exact;
   }
 }
+
+/* iPhone: o Safari dá zoom sozinho ao tocar num campo com letra menor que 16px, e o toque
+   duplo rápido em botões também amplia a tela. No celular os campos ficam com pelo menos 16px
+   e o toque não espera o duplo toque (o zoom com dois dedos continua funcionando). */
+html {
+  touch-action: manipulation;
+}
+@media (pointer: coarse) {
+  input:not([type='checkbox']):not([type='radio']):not([type='range']),
+  select,
+  textarea {
+    font-size: max(16px, 1em) !important;
+  }
+}
