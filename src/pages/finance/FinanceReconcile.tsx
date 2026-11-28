@@ -1765,7 +1765,8 @@ function BulkLaunchDialog({
         </Select>
         {credit && chosen?.is_contribution && (
           <p className="flex items-center gap-1.5 text-xs text-slate-500">
-            <EyeOff className="h-3.5 w-3.5" /> Lançados como anônimos, com o nome que veio do banco.
+            <EyeOff className="h-3.5 w-3.5" /> Quem tem o CPF numa ficha entra no nome dela; os
+            outros, como anônimos.
           </p>
         )}
       </div>
