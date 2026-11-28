@@ -10,6 +10,8 @@
 //   POST /backend/v1/member/family          pede a inclusão de um familiar (vai para aprovação)
 //   GET  /backend/v1/member/giving?slug=    minhas contribuições (só o que já vale no saldo) e
 //                                           os dados do informe anual
+//   GET  /backend/v1/member/event-prefill?key=  inscrição em evento já preenchida: ficha,
+//                                           família e quem da casa já está inscrito
 // Carteirinha:
 //   GET  /backend/v1/public/member/card?c=  diz se a carteirinha do QR é válida
 //
@@ -1114,6 +1116,133 @@ routerAdd(
       items: items,
       settings: settings,
       signers: signers,
+    })
+  },
+  $apis.requireAuth(),
+)
+
+// Inscrição em evento já preenchida: os dados da ficha, a família e quem já está inscrito
+routerAdd(
+  'GET',
+  '/backend/v1/member/event-prefill',
+  (e) => {
+    const q = e.requestInfo().query || {}
+    const key = String(q.key || '').trim()
+    if (!/^[A-Za-z0-9]{20,40}$/.test(key)) return e.json(404, { message: 'Evento não encontrado.' })
+    let ev = null
+    try {
+      const found = $app.findRecordsByFilter('church_events', 'public_key = {:k}', '', 1, 0, {
+        k: key,
+      })
+      ev = found.length ? found[0] : null
+    } catch (_) {}
+    if (!ev) return e.json(404, { message: 'Evento não encontrado.' })
+    const churchId = ev.getString('church_id')
+
+    let person = null
+    try {
+      const list = $app.findRecordsByFilter(
+        'people',
+        'church_id = {:c} && user_id = {:u}',
+        '',
+        1,
+        0,
+        { c: churchId, u: e.auth.id },
+      )
+      person = list.length ? list[0] : null
+    } catch (_) {}
+    if (!person) {
+      const m = /^m([a-z0-9]{15})@membros\.invalid$/.exec(String(e.auth.email()).toLowerCase())
+      if (m) {
+        try {
+          const p = $app.findRecordById('people', m[1])
+          if (p.getString('church_id') === churchId) person = p
+        } catch (_) {}
+      }
+    }
+    if (!person) return e.json(404, { no_profile: true, message: 'Sem ficha nesta igreja.' })
+
+    const BRT = 3 * 3600 * 1000
+    const today = new Date(Date.now() - BRT).toISOString().slice(0, 10)
+    const age = (birth) => {
+      if (!birth) return null
+      const b = new Date(birth + 'T12:00:00Z')
+      const t = new Date(today + 'T12:00:00Z')
+      let a = t.getUTCFullYear() - b.getUTCFullYear()
+      if (
+        t.getUTCMonth() < b.getUTCMonth() ||
+        (t.getUTCMonth() === b.getUTCMonth() && t.getUTCDate() < b.getUTCDate())
+      )
+        a--
+      return a
+    }
+    const INVERSE = {
+      CONJUGE: 'CONJUGE',
+      FILHO: 'PAI_MAE',
+      PAI_MAE: 'FILHO',
+      IRMAO: 'IRMAO',
+      OUTRO: 'OUTRO',
+    }
+    const family = []
+    try {
+      const rels = $app.findRecordsByFilter(
+        'people_relations',
+        'church_id = {:c} && (person_id = {:p} || relative_id = {:p})',
+        '',
+        50,
+        0,
+        { c: churchId, p: person.id },
+      )
+      for (const r of rels) {
+        const mine = r.getString('person_id') === person.id
+        const otherId = mine ? r.getString('relative_id') : r.getString('person_id')
+        if (family.some((f) => f.id === otherId)) continue
+        try {
+          const o = $app.findRecordById('people', otherId)
+          family.push({
+            id: o.id,
+            name: o.getString('name'),
+            kind: mine ? r.getString('kind') : INVERSE[r.getString('kind')] || 'OUTRO',
+            age: age((o.getString('birth_date') || '').slice(0, 10)),
+            phone: o.getString('phone'),
+          })
+        } catch (_) {}
+      }
+    } catch (_) {}
+
+    // Quem da casa já está inscrito neste evento (com o código do ingresso)
+    const registered = []
+    const ids = [person.id].concat(family.map((f) => f.id))
+    for (const pid of ids) {
+      try {
+        const regs = $app.findRecordsByFilter(
+          'church_event_registrations',
+          'event_id = {:e} && person_id = {:p}',
+          '',
+          1,
+          0,
+          { e: ev.id, p: pid },
+        )
+        if (regs.length) {
+          registered.push({
+            person_id: pid,
+            name: regs[0].getString('name'),
+            checkin_code: regs[0].getString('checkin_code'),
+            paid: regs[0].getBool('paid'),
+          })
+        }
+      } catch (_) {}
+    }
+
+    return e.json(200, {
+      person: {
+        id: person.id,
+        name: person.getString('name'),
+        phone: person.getString('phone'),
+        email: person.getString('email'),
+      },
+      family: family,
+      registered: registered,
     })
   },
   $apis.requireAuth(),

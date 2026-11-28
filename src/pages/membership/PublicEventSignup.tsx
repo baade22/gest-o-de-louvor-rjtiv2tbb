@@ -1,5 +1,7 @@
 // Página pública do evento (link / QR code, sem login): capa, descrição, local com mapa,
 // formulário de inscrição e, no fim, a mensagem de confirmação e o Pix com o valor certo.
+// Quem está logado na área do membro do app já vem preenchido com a ficha e pode inscrever a
+// família junto (etapa 3 da área do membro); quem já está inscrito vê o ingresso.
 
 import React, { useEffect, useMemo, useState } from 'react'
 import { useParams } from 'react-router-dom'
@@ -16,6 +18,7 @@ import {
   Send,
   Tag,
   Ticket,
+  UserRound,
   XCircle,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -26,12 +29,15 @@ import { RichTextView } from '@/components/RichText'
 import { PixQr, displayPixKey } from '@/pages/finance/PixQr'
 import {
   checkEventCoupon,
+  getEventPrefill,
   getEventSignupInfo,
   publicFileUrl,
   submitEventSignup,
+  type EventPrefill,
   type EventSignupInfo,
   type EventSignupResult,
 } from '@/services/churchEvents'
+import { familyLine, formatPhoneInput } from '@/lib/memberArea'
 import { eventDateLabel, formatBRL } from '@/lib/churchEvents'
 import {
   CLOSED_REASON_LABELS,
@@ -87,6 +93,31 @@ function Card({
   )
 }
 
+/** Ingresso: o QR que a equipe lê na entrada. */
+function TicketCard({ title, name, code }: { title: string; name?: string; code: string }) {
+  return (
+    <section className="overflow-hidden rounded-3xl bg-white text-center shadow-[0_8px_24px_rgba(20,34,58,0.08)]">
+      <div className="bg-[#14223a] px-5 py-4 text-left text-white">
+        <p className="text-[12px] font-bold opacity-75">{title}</p>
+        <h2 className="text-[19px] font-extrabold">
+          {name ? `Ingresso de ${name}` : 'Seu ingresso'}
+        </h2>
+      </div>
+      <div className="space-y-2 border-t-2 border-dashed border-[#e2e6ec] p-5">
+        <PixQr
+          payload={checkinUrl(code)}
+          label="QR do comprovante de inscrição"
+          className="mx-auto h-44 w-44"
+        />
+        <p className="text-sm text-slate-600">
+          Mostre este QR na entrada do evento. Tire um print desta tela para guardar.
+        </p>
+        <p className="font-mono text-xs text-slate-400">{code}</p>
+      </div>
+    </section>
+  )
+}
+
 function dmy(value?: string) {
   const ymd = toCalendarYMD(value)
   return ymd ? ymd.split('-').reverse().join('/') : ''
@@ -110,6 +141,11 @@ export default function PublicEventSignup() {
   const [sending, setSending] = useState(false)
   const [result, setResult] = useState<EventSignupResult | null>(null)
   const [copied, setCopied] = useState(false)
+  // Logado no app: dados da ficha, família e quem vai
+  const [prefill, setPrefill] = useState<EventPrefill | null>(null)
+  const [editMe, setEditMe] = useState(false)
+  const [includeSelf, setIncludeSelf] = useState(true)
+  const [familyIds, setFamilyIds] = useState<string[]>([])
   useSiteFont()
 
   useEffect(() => {
@@ -117,10 +153,37 @@ export default function PublicEventSignup() {
   }, [key])
 
   useEffect(() => {
+    let alive = true
+    getEventPrefill(key).then((p) => {
+      if (!alive || !p) return
+      setPrefill(p)
+      setName(p.person.name)
+      setPhone(formatPhoneInput(p.person.phone) || p.person.phone)
+      setEmail(p.person.email)
+      const spouse = p.family.find((f) => f.kind === 'CONJUGE')
+      if (spouse) {
+        setPartnerName(spouse.name)
+        setPartnerPhone(formatPhoneInput(spouse.phone) || spouse.phone)
+      }
+      if (p.registered.some((r) => r.person_id === p.person.id)) setIncludeSelf(false)
+    })
+    return () => {
+      alive = false
+    }
+  }, [key])
+
+  const registeredIds = new Set((prefill?.registered || []).map((r) => r.person_id))
+  const freeFamily = (prefill?.family || []).filter((f) => !registeredIds.has(f.id))
+  const selfRegistered = !!prefill && registeredIds.has(prefill.person.id)
+  const people = prefill ? (includeSelf ? 1 : 0) + familyIds.length : 1
+  const toggleFamily = (id: string) =>
+    setFamilyIds((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]))
+
+  useEffect(() => {
     if (info?.title) document.title = info.title
   }, [info?.title])
 
-  const amount = result?.amount ?? 0
+  const amount = result ? (result.total ?? result.amount ?? 0) : 0
   const pixCode = useMemo(() => {
     if (!info?.pix || !result?.id || amount <= 0) return ''
     return pixPayload({
@@ -150,6 +213,7 @@ export default function PublicEventSignup() {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
     setError('')
+    if (prefill && people === 0) return setError('Escolha quem vai ao evento.')
     if (name.trim().split(/\s+/).length < 2) return setError('Informe o nome completo.')
     if (phone.replace(/\D/g, '').length < 10) return setError('Informe o telefone com DDD.')
     if (info?.couple_only && partnerName.trim().split(/\s+/).length < 2)
@@ -170,6 +234,9 @@ export default function PublicEventSignup() {
         answers: quiz.answers,
         consent,
         website,
+        ...(prefill
+          ? { include_self: includeSelf, family_ids: info?.couple_only ? [] : familyIds }
+          : {}),
       })
       setResult(r)
       window.scrollTo(0, 0)
@@ -398,25 +465,18 @@ export default function PublicEventSignup() {
             )}
           </section>
         )}
-        {result.checkin_code && (
-          <section className="overflow-hidden rounded-3xl bg-white text-center shadow-[0_8px_24px_rgba(20,34,58,0.08)]">
-            <div className="bg-[#14223a] px-5 py-4 text-left text-white">
-              <p className="text-[12px] font-bold opacity-75">{info.title}</p>
-              <h2 className="text-[19px] font-extrabold">Seu ingresso</h2>
-            </div>
-            <div className="space-y-2 border-t-2 border-dashed border-[#e2e6ec] p-5">
-              <PixQr
-                payload={checkinUrl(result.checkin_code)}
-                label="QR do comprovante de inscrição"
-                className="mx-auto h-44 w-44"
-              />
-              <p className="text-sm text-slate-600">
-                Mostre este QR na entrada do evento. Tire um print desta tela para guardar.
-              </p>
-              <p className="font-mono text-xs text-slate-400">{result.checkin_code}</p>
-            </div>
-          </section>
-        )}
+        {result.checkin_code &&
+          [
+            { name: result.name || name, code: result.checkin_code },
+            ...(result.others || []).map((o) => ({ name: o.name, code: o.checkin_code })),
+          ].map((t) => (
+            <TicketCard
+              key={t.code}
+              title={info.title}
+              name={(result.others || []).length ? t.name : ''}
+              code={t.code}
+            />
+          ))}
         {infoCard}
       </>
     )
@@ -447,211 +507,313 @@ export default function PublicEventSignup() {
             </p>
           </section>
         ) : (
-          <form onSubmit={submit} noValidate className="c-card p-5 space-y-4">
-            <h2 className="text-[20px] font-extrabold tracking-tight">
-              {info.couple_only ? 'Inscrição do casal' : 'Faça sua inscrição'}
-            </h2>
-            {typeof info.spots_left === 'number' && info.spots_left <= 10 && (
-              <p className="text-sm font-medium text-amber-800 bg-amber-50 rounded-xl px-3 py-2">
-                {info.spots_left === 1 ? 'Última vaga!' : `Restam ${info.spots_left} vagas`}
-              </p>
+          <>
+            {prefill && prefill.registered.length > 0 && (
+              <>
+                <section className="c-card flex items-center gap-3 p-4">
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#ddf0e4] text-[#2d7a4b]">
+                    <Check className="h-5 w-5" />
+                  </span>
+                  <p className="text-sm font-semibold text-slate-700">
+                    {selfRegistered ? 'Você já está inscrito' : 'Da sua família já está inscrito'}
+                    {prefill.registered.length > 1 || !selfRegistered
+                      ? `: ${prefill.registered.map((r) => r.name.split(' ')[0]).join(', ')}`
+                      : ''}
+                    . O ingresso está abaixo.
+                  </p>
+                </section>
+                {prefill.registered.map((r) => (
+                  <TicketCard
+                    key={r.checkin_code}
+                    title={info.title}
+                    name={prefill.registered.length > 1 || !selfRegistered ? r.name : ''}
+                    code={r.checkin_code}
+                  />
+                ))}
+              </>
             )}
-            <div className="space-y-1.5">
-              <Label htmlFor="ev-name" className="text-sm font-semibold">
-                {info.couple_only ? 'Seu nome completo' : 'Nome completo'}{' '}
-                <span className="text-red-500">*</span>
-              </Label>
-              <Input
-                id="ev-name"
-                autoComplete="name"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                className={inputClass}
-                maxLength={200}
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="ev-phone" className="text-sm font-semibold">
-                Telefone / WhatsApp <span className="text-red-500">*</span>
-              </Label>
-              <Input
-                id="ev-phone"
-                type="tel"
-                inputMode="tel"
-                autoComplete="tel"
-                placeholder="(81) 99999-9999"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                className={inputClass}
-                maxLength={40}
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="ev-email" className="text-sm font-semibold">
-                E-mail
-              </Label>
-              <Input
-                id="ev-email"
-                type="email"
-                autoComplete="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className={inputClass}
-                maxLength={200}
-              />
-            </div>
-            {info.couple_only && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-[18px] bg-[#f1f3f6] p-3">
-                <div className="space-y-1.5">
-                  <Label htmlFor="ev-partner" className="text-sm font-semibold">
-                    Nome do cônjuge <span className="text-red-500">*</span>
-                  </Label>
-                  <Input
-                    id="ev-partner"
-                    value={partnerName}
-                    onChange={(e) => setPartnerName(e.target.value)}
-                    className={`${inputClass} bg-white`}
-                    maxLength={200}
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="ev-partner-phone" className="text-sm font-semibold">
-                    Telefone do cônjuge
-                  </Label>
-                  <Input
-                    id="ev-partner-phone"
-                    type="tel"
-                    inputMode="tel"
-                    value={partnerPhone}
-                    onChange={(e) => setPartnerPhone(e.target.value)}
-                    className={`${inputClass} bg-white`}
-                    maxLength={40}
-                  />
-                </div>
-              </div>
-            )}
-            {(info.questions || []).map((q) => (
-              <div key={q.id} className="space-y-1.5">
-                <Label htmlFor={`ev-q-${q.id}`} className="text-sm font-semibold">
-                  {q.label} {q.required && <span className="text-red-500">*</span>}
-                </Label>
-                {q.kind === 'TEXT' ? (
-                  <Input
-                    id={`ev-q-${q.id}`}
-                    value={answers[q.id] || ''}
-                    onChange={(e) => setAnswers((a) => ({ ...a, [q.id]: e.target.value }))}
-                    className={inputClass}
-                    maxLength={500}
-                  />
-                ) : (
-                  <div className="flex flex-wrap gap-2" role="radiogroup" id={`ev-q-${q.id}`}>
-                    {(q.kind === 'YESNO' ? ['Sim', 'Não'] : q.options || []).map((opt) => {
-                      const on = answers[q.id] === opt
-                      return (
-                        <button
-                          key={opt}
-                          type="button"
-                          role="radio"
-                          aria-checked={on}
-                          onClick={() => setAnswers((a) => ({ ...a, [q.id]: on ? '' : opt }))}
-                          className="h-11 min-w-12 px-4 rounded-full border text-sm font-bold"
-                          style={
-                            on
-                              ? {
-                                  background: accent,
-                                  borderColor: accent,
-                                  color: '#fff',
-                                }
-                              : { borderColor: '#e2e8f0', color: '#334155' }
-                          }
-                        >
-                          {opt}
-                        </button>
-                      )
-                    })}
-                  </div>
-                )}
-              </div>
-            ))}
-            {info.has_coupons && (
-              <div className="space-y-1.5">
-                <Label
-                  htmlFor="ev-coupon"
-                  className="text-sm font-semibold flex items-center gap-1.5"
-                >
-                  <Tag className="h-3.5 w-3.5" />
-                  Cupom de desconto
-                </Label>
-                <div className="flex gap-2">
-                  <Input
-                    id="ev-coupon"
-                    value={couponInput}
-                    onChange={(e) => {
-                      setCouponInput(e.target.value.toUpperCase())
-                      setCoupon(null)
-                      setCouponMsg('')
-                    }}
-                    className={`${inputClass} font-mono uppercase`}
-                    maxLength={30}
-                  />
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="h-[52px] rounded-full px-5"
-                    onClick={applyCoupon}
-                    disabled={!couponInput.trim()}
-                  >
-                    Aplicar
-                  </Button>
-                </div>
-                {coupon && (
-                  <p className="text-sm text-emerald-700">
-                    Cupom aplicado:{' '}
-                    {coupon.amount > 0
-                      ? `você paga ${formatBRL(coupon.amount)}`
-                      : 'inscrição sem custo'}
+            {(!prefill || !selfRegistered || freeFamily.length > 0) && (
+              <form onSubmit={submit} noValidate className="c-card p-5 space-y-4">
+                <h2 className="text-[20px] font-extrabold tracking-tight">
+                  {info.couple_only
+                    ? 'Inscrição do casal'
+                    : selfRegistered
+                      ? 'Inscrever mais alguém da família'
+                      : 'Faça sua inscrição'}
+                </h2>
+                {typeof info.spots_left === 'number' && info.spots_left <= 10 && (
+                  <p className="text-sm font-medium text-amber-800 bg-amber-50 rounded-xl px-3 py-2">
+                    {info.spots_left === 1 ? 'Última vaga!' : `Restam ${info.spots_left} vagas`}
                   </p>
                 )}
-                {couponMsg && <p className="text-sm text-red-600">{couponMsg}</p>}
-              </div>
+                {prefill && !editMe ? (
+                  <div className="space-y-3">
+                    <div className="flex items-center gap-3 rounded-[18px] bg-[#f1f3f6] p-3">
+                      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white text-slate-500">
+                        <UserRound className="h-5 w-5" />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[15px] font-bold">{name}</span>
+                        <span className="block truncate text-[12.5px] text-slate-500">
+                          {[phone, email].filter(Boolean).join(' · ') || 'Sem contato na ficha'}
+                        </span>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setEditMe(true)}
+                        className="text-[13px] font-extrabold"
+                        style={{ color: accent }}
+                      >
+                        Alterar
+                      </button>
+                    </div>
+                    {!info.couple_only && freeFamily.length > 0 && (
+                      <div className="space-y-2">
+                        <p className="text-sm font-semibold">Quem vai?</p>
+                        {!selfRegistered && (
+                          <label className="flex items-center gap-3 rounded-[18px] border border-[#e2e6ec] px-3 py-2.5">
+                            <Checkbox
+                              checked={includeSelf}
+                              onCheckedChange={(c) => setIncludeSelf(c === true)}
+                              className="h-5 w-5"
+                            />
+                            <span className="flex-1 text-[15px] font-semibold">Eu</span>
+                          </label>
+                        )}
+                        {freeFamily.map((f) => (
+                          <label
+                            key={f.id}
+                            className="flex items-center gap-3 rounded-[18px] border border-[#e2e6ec] px-3 py-2.5"
+                          >
+                            <Checkbox
+                              checked={familyIds.includes(f.id)}
+                              onCheckedChange={() => toggleFamily(f.id)}
+                              className="h-5 w-5"
+                            />
+                            <span className="min-w-0 flex-1">
+                              <span className="block truncate text-[15px] font-semibold">
+                                {f.name}
+                              </span>
+                              <span className="block text-[12.5px] text-slate-500">
+                                {familyLine({ kind: f.kind, age: f.age, status: '', gender: '' })}
+                              </span>
+                            </span>
+                          </label>
+                        ))}
+                        {info.paid_event && priceKnown && people > 1 && (
+                          <p className="text-sm text-slate-600">
+                            {people} inscrições · {formatBRL(info.price! * people)}
+                          </p>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="ev-name" className="text-sm font-semibold">
+                        {info.couple_only ? 'Seu nome completo' : 'Nome completo'}{' '}
+                        <span className="text-red-500">*</span>
+                      </Label>
+                      <Input
+                        id="ev-name"
+                        autoComplete="name"
+                        value={name}
+                        onChange={(e) => setName(e.target.value)}
+                        className={inputClass}
+                        maxLength={200}
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="ev-phone" className="text-sm font-semibold">
+                        Telefone / WhatsApp <span className="text-red-500">*</span>
+                      </Label>
+                      <Input
+                        id="ev-phone"
+                        type="tel"
+                        inputMode="tel"
+                        autoComplete="tel"
+                        placeholder="(81) 99999-9999"
+                        value={phone}
+                        onChange={(e) => setPhone(e.target.value)}
+                        className={inputClass}
+                        maxLength={40}
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="ev-email" className="text-sm font-semibold">
+                        E-mail
+                      </Label>
+                      <Input
+                        id="ev-email"
+                        type="email"
+                        autoComplete="email"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        className={inputClass}
+                        maxLength={200}
+                      />
+                    </div>
+                  </>
+                )}
+                {info.couple_only && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-[18px] bg-[#f1f3f6] p-3">
+                    <div className="space-y-1.5">
+                      <Label htmlFor="ev-partner" className="text-sm font-semibold">
+                        Nome do cônjuge <span className="text-red-500">*</span>
+                      </Label>
+                      <Input
+                        id="ev-partner"
+                        value={partnerName}
+                        onChange={(e) => setPartnerName(e.target.value)}
+                        className={`${inputClass} bg-white`}
+                        maxLength={200}
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="ev-partner-phone" className="text-sm font-semibold">
+                        Telefone do cônjuge
+                      </Label>
+                      <Input
+                        id="ev-partner-phone"
+                        type="tel"
+                        inputMode="tel"
+                        value={partnerPhone}
+                        onChange={(e) => setPartnerPhone(e.target.value)}
+                        className={`${inputClass} bg-white`}
+                        maxLength={40}
+                      />
+                    </div>
+                  </div>
+                )}
+                {(info.questions || []).map((q) => (
+                  <div key={q.id} className="space-y-1.5">
+                    <Label htmlFor={`ev-q-${q.id}`} className="text-sm font-semibold">
+                      {q.label} {q.required && <span className="text-red-500">*</span>}
+                    </Label>
+                    {q.kind === 'TEXT' ? (
+                      <Input
+                        id={`ev-q-${q.id}`}
+                        value={answers[q.id] || ''}
+                        onChange={(e) => setAnswers((a) => ({ ...a, [q.id]: e.target.value }))}
+                        className={inputClass}
+                        maxLength={500}
+                      />
+                    ) : (
+                      <div className="flex flex-wrap gap-2" role="radiogroup" id={`ev-q-${q.id}`}>
+                        {(q.kind === 'YESNO' ? ['Sim', 'Não'] : q.options || []).map((opt) => {
+                          const on = answers[q.id] === opt
+                          return (
+                            <button
+                              key={opt}
+                              type="button"
+                              role="radio"
+                              aria-checked={on}
+                              onClick={() => setAnswers((a) => ({ ...a, [q.id]: on ? '' : opt }))}
+                              className="h-11 min-w-12 px-4 rounded-full border text-sm font-bold"
+                              style={
+                                on
+                                  ? {
+                                      background: accent,
+                                      borderColor: accent,
+                                      color: '#fff',
+                                    }
+                                  : { borderColor: '#e2e8f0', color: '#334155' }
+                              }
+                            >
+                              {opt}
+                            </button>
+                          )
+                        })}
+                      </div>
+                    )}
+                  </div>
+                ))}
+                {info.has_coupons && (
+                  <div className="space-y-1.5">
+                    <Label
+                      htmlFor="ev-coupon"
+                      className="text-sm font-semibold flex items-center gap-1.5"
+                    >
+                      <Tag className="h-3.5 w-3.5" />
+                      Cupom de desconto
+                    </Label>
+                    <div className="flex gap-2">
+                      <Input
+                        id="ev-coupon"
+                        value={couponInput}
+                        onChange={(e) => {
+                          setCouponInput(e.target.value.toUpperCase())
+                          setCoupon(null)
+                          setCouponMsg('')
+                        }}
+                        className={`${inputClass} font-mono uppercase`}
+                        maxLength={30}
+                      />
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="h-[52px] rounded-full px-5"
+                        onClick={applyCoupon}
+                        disabled={!couponInput.trim()}
+                      >
+                        Aplicar
+                      </Button>
+                    </div>
+                    {coupon && (
+                      <p className="text-sm text-emerald-700">
+                        Cupom aplicado:{' '}
+                        {coupon.amount > 0
+                          ? `você paga ${formatBRL(coupon.amount)}`
+                          : 'inscrição sem custo'}
+                      </p>
+                    )}
+                    {couponMsg && <p className="text-sm text-red-600">{couponMsg}</p>}
+                  </div>
+                )}
+                <div aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
+                  <input
+                    tabIndex={-1}
+                    autoComplete="off"
+                    value={website}
+                    onChange={(e) => setWebsite(e.target.value)}
+                  />
+                </div>
+                <label className="flex items-start gap-3 text-sm text-slate-700">
+                  <Checkbox
+                    checked={consent}
+                    onCheckedChange={(c) => setConsent(c === true)}
+                    className="h-5 w-5 mt-0.5"
+                  />
+                  <span>
+                    Autorizo a {info.church_name} a usar estes dados para organizar o evento e falar
+                    comigo.
+                  </span>
+                </label>
+                {error && (
+                  <p
+                    role="alert"
+                    className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-xl p-3"
+                  >
+                    {error}
+                  </p>
+                )}
+                <Button
+                  type="submit"
+                  disabled={sending}
+                  className="w-full h-[54px] rounded-full text-white text-[15px] font-extrabold gap-2 hover:opacity-90"
+                  style={{ background: accent }}
+                >
+                  <Send className="h-4 w-4" />
+                  {sending
+                    ? 'Enviando...'
+                    : prefill && people > 1
+                      ? `Inscrever ${people} pessoas`
+                      : 'Quero me inscrever'}
+                </Button>
+              </form>
             )}
-            <div aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
-              <input
-                tabIndex={-1}
-                autoComplete="off"
-                value={website}
-                onChange={(e) => setWebsite(e.target.value)}
-              />
-            </div>
-            <label className="flex items-start gap-3 text-sm text-slate-700">
-              <Checkbox
-                checked={consent}
-                onCheckedChange={(c) => setConsent(c === true)}
-                className="h-5 w-5 mt-0.5"
-              />
-              <span>
-                Autorizo a {info.church_name} a usar estes dados para organizar o evento e falar
-                comigo.
-              </span>
-            </label>
-            {error && (
-              <p
-                role="alert"
-                className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-xl p-3"
-              >
-                {error}
-              </p>
-            )}
-            <Button
-              type="submit"
-              disabled={sending}
-              className="w-full h-[54px] rounded-full text-white text-[15px] font-extrabold gap-2 hover:opacity-90"
-              style={{ background: accent }}
-            >
-              <Send className="h-4 w-4" />
-              {sending ? 'Enviando...' : 'Quero me inscrever'}
-            </Button>
-          </form>
+          </>
         )}
       </>
     )

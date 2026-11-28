@@ -239,6 +239,32 @@ export interface EventSignupResult {
   message?: string
   /** Código do comprovante: vira o QR que a equipe lê na entrada. */
   checkin_code?: string
+  /** Nome da primeira inscrição gravada. */
+  name?: string
+  /** Família inscrita junto pela área do membro: um ingresso para cada um. */
+  others?: { id: string; name: string; checkin_code: string }[]
+  /** Valor de todas as inscrições juntas. */
+  total?: number
+}
+
+/** O que a área do membro sabe para preencher a inscrição (GET /backend/v1/member/event-prefill). */
+export interface EventPrefill {
+  person: { id: string; name: string; phone: string; email: string }
+  family: { id: string; name: string; kind: string; age: number | null; phone: string }[]
+  registered: { person_id: string; name: string; checkin_code: string; paid: boolean }[]
+}
+
+/** Dados da ficha de quem está logado no app; sem login ou sem ficha, null. */
+export async function getEventPrefill(key: string): Promise<EventPrefill | null> {
+  if (!pb.authStore.isValid) return null
+  try {
+    return await pb.send<EventPrefill>(
+      `/backend/v1/member/event-prefill?key=${encodeURIComponent(key)}`,
+      { method: 'GET' },
+    )
+  } catch (_) {
+    return null
+  }
 }
 
 export async function getEventSignupInfo(key: string): Promise<EventSignupInfo> {
@@ -265,6 +291,9 @@ export async function submitEventSignup(payload: {
   answers?: Record<string, string>
   consent: boolean
   website?: string
+  /** Logado no app: inscrever a si mesmo (padrão) e os familiares escolhidos. */
+  include_self?: boolean
+  family_ids?: string[]
 }): Promise<EventSignupResult> {
   return pb.send('/backend/v1/event-signup', { method: 'POST', body: payload })
 }
