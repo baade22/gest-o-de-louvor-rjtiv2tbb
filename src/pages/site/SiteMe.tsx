@@ -3,20 +3,27 @@
 // (cadastro incompleto, evento chegando, escala a confirmar), depois os atalhos.
 // Quem é da equipe também vê o atalho para o LouvorFlow.
 
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import {
   CalendarCheck2,
   Gift,
   HeartHandshake,
   IdCard,
   LogOut,
+  ReceiptText,
   Music,
   Ticket,
   UserRound,
   UsersRound,
 } from 'lucide-react'
 import pb from '@/lib/pocketbase/client'
-import { daysUntil, firstName, missingLabel, untilLabel } from '@/lib/memberArea'
+import {
+  daysUntil,
+  firstName,
+  isMemberOnlyAccount,
+  missingLabel,
+  untilLabel,
+} from '@/lib/memberArea'
 import { formatTime } from '@/lib/site'
 import { todayBrazil } from '@/lib/eventPage'
 import { useSite } from './siteContext'
@@ -38,10 +45,18 @@ export default function SiteMe() {
   const { site, to } = useSite()
   const { me, error, loading, logged, reload } = useMemberMe(false)
 
+  const navigate = useNavigate()
+
   const logout = () => {
     pb.authStore.clear()
     reload()
   }
+
+  // Quem é da equipe e entrou no app pelo código usa uma conta só do app: para abrir o
+  // LouvorFlow entra com o e-mail e a senha da equipe, e volta direto para a tela pedida.
+  const appOnly = isMemberOnlyAccount(pb.authStore.record?.email as string | undefined)
+  const openTeam = (path: string) =>
+    appOnly ? navigate('/login', { state: { from: { pathname: path } } }) : navigate(path)
 
   if (loading) return <Spinner />
   if (!logged) return <MemberLogin onLogged={reload} />
@@ -200,17 +215,27 @@ export default function SiteMe() {
           title="Meus dados"
           hint="Contato, endereço e CPF"
         />
+        <RowLink
+          to={to('/eu/contribuicoes')}
+          icon={ReceiptText}
+          title="Minhas contribuições"
+          hint="Histórico e informe anual"
+        />
         {site.sections.oracao !== false && (
           <RowLink to={to('/oracao')} icon={HeartHandshake} title="Pedir oração" />
         )}
         {me.team && (
           <>
-            <RowLink to="/minhas-escalas" icon={CalendarCheck2} title="Minhas escalas" />
             <RowLink
-              to="/dashboard"
+              onClick={() => openTeam('/minhas-escalas')}
+              icon={CalendarCheck2}
+              title="Minhas escalas"
+            />
+            <RowLink
+              onClick={() => openTeam('/dashboard')}
               icon={Music}
               title="Abrir o LouvorFlow"
-              hint="Gestão da equipe"
+              hint={appOnly ? 'Pede o seu e-mail e senha da equipe' : 'Gestão da equipe'}
             />
           </>
         )}

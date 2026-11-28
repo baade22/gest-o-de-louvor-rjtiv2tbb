@@ -8,6 +8,8 @@
 //   GET  /backend/v1/member/me?slug=        painel, dados, família, carteirinha, escala
 //   POST /backend/v1/member/me              grava os campos pessoais
 //   POST /backend/v1/member/family          pede a inclusão de um familiar (vai para aprovação)
+//   GET  /backend/v1/member/giving?slug=    minhas contribuições (só o que já vale no saldo) e
+//                                           os dados do informe anual
 // Carteirinha:
 //   GET  /backend/v1/public/member/card?c=  diz se a carteirinha do QR é válida
 //
@@ -15,8 +17,10 @@
 // - O código vai para o celular (WhatsApp da igreja) ou o e-mail que JÁ está na ficha. Vale 10
 //   minutos, 5 tentativas, guardado só como hash; no máximo 3 pedidos por contato a cada 15
 //   minutos e 10 por dia, além do limite por IP (0113).
-// - Quem é da equipe (ficha ligada a uma conta de verdade, com e-mail e senha) entra pelo
-//   login do LouvorFlow, que tem senha e pode ter MFA. O código do WhatsApp não abre essa conta.
+// - Quem é da equipe (ficha ligada a uma conta de verdade, com e-mail e senha) também entra no
+//   app pelo código (pedido do Pedro, 28/11/2026), mas numa conta só do app, à parte: a ficha
+//   continua ligada à conta da equipe e a conta do app é achada pelo e-mail técnico. O código
+//   do WhatsApp nunca abre a conta da equipe: o LouvorFlow continua pedindo e-mail e senha (e MFA).
 // - A conta criada aqui usa um e-mail técnico (m<ficha>@membros.invalid) e senha aleatória.
 //   Não tem church_members: não entra no LouvorFlow e não lê nenhuma coleção pela API.
 // - Situação, rol, datas de batismo/admissão, nome e CPF já preenchido ficam com a secretaria.
@@ -24,7 +28,6 @@
 // Como em todo hook do JSVM, cada handler roda isolado: os helpers ficam dentro de cada um.
 
 routerAdd('POST', '/backend/v1/public/member/code', (e) => {
-  const MEMBER_DOMAIN = '@membros.invalid'
   const body = e.requestInfo().body || {}
   if (String(body.website || '') !== '') return e.json(200, { sent: true, channel: 'WHATSAPP' })
 
@@ -98,24 +101,9 @@ routerAdd('POST', '/backend/v1/public/member/code', (e) => {
   } catch (_) {}
   if (matches.length === 0) return e.json(404, { found: false, message: 'Contato não encontrado.' })
 
-  // Quem já tem conta da equipe entra pelo LouvorFlow (senha e MFA)
-  const isTeam = (p) => {
-    const uid = p.getString('user_id')
-    if (!uid) return false
-    try {
-      const u = $app.findRecordById('_pb_users_auth_', uid)
-      return u.email().toLowerCase().indexOf(MEMBER_DOMAIN) === -1
-    } catch (_) {
-      return false
-    }
-  }
-  const usable = matches.filter((p) => !isTeam(p))
-  if (usable.length === 0) {
-    return e.json(409, {
-      team: true,
-      message: 'Você já tem acesso da equipe. Entre com o seu e-mail e senha.',
-    })
-  }
+  // Quem é da equipe também entra no app pelo código: ganha uma conta só do app (sem acesso ao
+  // LouvorFlow). Para abrir o LouvorFlow continua valendo o e-mail e a senha (e o MFA).
+  const usable = matches
 
   // Limite por contato
   const since = (ms) => new Date(Date.now() - ms).toISOString().replace('T', ' ')
@@ -368,28 +356,35 @@ routerAdd('POST', '/backend/v1/public/member/verify', (e) => {
     })
   }
 
-  // Conta do membro: a que já está ligada à ficha ou uma nova, só para o app
+  // Conta do membro: a que já está ligada à ficha ou uma nova, só para o app. Quando a ficha já
+  // está ligada a uma conta da equipe, a conta do app (m<ficha>@membros.invalid) fica à parte,
+  // sem mexer na ficha: ela é achada pelo e-mail e não abre o LouvorFlow.
+  const appEmail = 'm' + person.id + MEMBER_DOMAIN
   let user = null
+  let linkPerson = true
   const uid = person.getString('user_id')
   if (uid) {
     try {
       user = $app.findRecordById('_pb_users_auth_', uid)
     } catch (_) {}
     if (user && user.email().toLowerCase().indexOf(MEMBER_DOMAIN) === -1) {
-      return e.json(409, {
-        team: true,
-        message: 'Você já tem acesso da equipe. Entre com o seu e-mail e senha.',
-      })
+      user = null
+      linkPerson = false
+      try {
+        user = $app.findAuthRecordByEmail('_pb_users_auth_', appEmail)
+      } catch (_) {}
     }
   }
   try {
     if (!user) {
       user = new Record($app.findCollectionByNameOrId('_pb_users_auth_'))
-      user.setEmail('m' + person.id + MEMBER_DOMAIN)
+      user.setEmail(appEmail)
       user.setPassword($security.randomString(40))
       user.setVerified(true)
       user.set('name', person.getString('name'))
       $app.save(user)
+    }
+    if (linkPerson && person.getString('user_id') !== user.id) {
       person.set('user_id', user.id)
       $app.saveNoValidate(person)
     }
@@ -434,6 +429,16 @@ routerAdd(
       )
       person = list.length ? list[0] : null
     } catch (_) {}
+    // Conta só do app de quem é da equipe: a ficha vem do e-mail (m<ficha>@membros.invalid)
+    if (!person) {
+      const m = /^m([a-z0-9]{15})@membros\.invalid$/.exec(String(e.auth.email()).toLowerCase())
+      if (m) {
+        try {
+          const p = $app.findRecordById('people', m[1])
+          if (p.getString('church_id') === churchId) person = p
+        } catch (_) {}
+      }
+    }
     if (!person) {
       return e.json(404, {
         no_profile: true,
@@ -594,7 +599,7 @@ routerAdd(
         '',
         1,
         0,
-        { c: churchId, u: uid },
+        { c: churchId, u: person.getString('user_id') || uid },
       )
       team = cm.length > 0
       if (team) {
@@ -699,6 +704,16 @@ routerAdd(
       )
       person = list.length ? list[0] : null
     } catch (_) {}
+    // Conta só do app de quem é da equipe: a ficha vem do e-mail (m<ficha>@membros.invalid)
+    if (!person) {
+      const m = /^m([a-z0-9]{15})@membros\.invalid$/.exec(String(e.auth.email()).toLowerCase())
+      if (m) {
+        try {
+          const p = $app.findRecordById('people', m[1])
+          if (p.getString('church_id') === churchId) person = p
+        } catch (_) {}
+      }
+    }
     if (!person) return e.json(404, { message: 'Ficha não encontrada.' })
 
     const text = (v, max) =>
@@ -811,6 +826,16 @@ routerAdd(
       )
       person = list.length ? list[0] : null
     } catch (_) {}
+    // Conta só do app de quem é da equipe: a ficha vem do e-mail (m<ficha>@membros.invalid)
+    if (!person) {
+      const m = /^m([a-z0-9]{15})@membros\.invalid$/.exec(String(e.auth.email()).toLowerCase())
+      if (m) {
+        try {
+          const p = $app.findRecordById('people', m[1])
+          if (p.getString('church_id') === churchId) person = p
+        } catch (_) {}
+      }
+    }
     if (!person) return e.json(404, { message: 'Ficha não encontrada.' })
 
     const text = (v, max) =>
@@ -881,6 +906,215 @@ routerAdd(
       return e.json(500, { message: 'Não foi possível enviar agora.' })
     }
     return e.json(200, { ok: true })
+  },
+  $apis.requireAuth(),
+)
+
+// Minhas contribuições: as entradas com o nome da pessoa, em categoria de contribuição, que já
+// valem no saldo (na conta bancária, só depois de conciliadas com o extrato; antes do início da
+// conciliação da conta, em caixa e em fundo, vale tudo, como em realizedBalance.ts). Nunca
+// aparece o que está "a conciliar". Anônimas e estornadas nunca entram.
+routerAdd(
+  'GET',
+  '/backend/v1/member/giving',
+  (e) => {
+    const q = e.requestInfo().query || {}
+    const slug = String(q.slug || '')
+      .trim()
+      .toLowerCase()
+    let churchId = ''
+    try {
+      const list = slug
+        ? $app.findRecordsByFilter('site_settings', 'published = true && slug = {:s}', '', 1, 0, {
+            s: slug,
+          })
+        : $app.findRecordsByFilter('site_settings', 'published = true', 'created', 1, 0)
+      if (list.length) churchId = list[0].getString('church_id')
+    } catch (_) {}
+    if (!churchId) return e.json(404, { message: 'Site não encontrado.' })
+    let person = null
+    try {
+      const list = $app.findRecordsByFilter(
+        'people',
+        'church_id = {:c} && user_id = {:u}',
+        '',
+        1,
+        0,
+        { c: churchId, u: e.auth.id },
+      )
+      person = list.length ? list[0] : null
+    } catch (_) {}
+    // Conta só do app de quem é da equipe: a ficha vem do e-mail (m<ficha>@membros.invalid)
+    if (!person) {
+      const m = /^m([a-z0-9]{15})@membros\.invalid$/.exec(String(e.auth.email()).toLowerCase())
+      if (m) {
+        try {
+          const p = $app.findRecordById('people', m[1])
+          if (p.getString('church_id') === churchId) person = p
+        } catch (_) {}
+      }
+    }
+    if (!person) {
+      return e.json(404, {
+        no_profile: true,
+        message: 'Sua conta ainda não tem ficha nesta igreja. Fale com a secretaria.',
+      })
+    }
+
+    const BRT = 3 * 3600 * 1000
+    const today = new Date(Date.now() - BRT).toISOString().slice(0, 10)
+    const fromYear = Number(today.slice(0, 4)) - 5
+
+    let churchName = ''
+    try {
+      churchName = $app.findRecordById('churches', churchId).getString('name')
+    } catch (_) {}
+
+    // Categorias de contribuição (dízimo, ofertas, missões...)
+    const categories = []
+    const catName = {}
+    try {
+      const cats = $app.findRecordsByFilter(
+        'fin_categories',
+        'church_id = {:c} && is_contribution = true',
+        'name',
+        0,
+        0,
+        { c: churchId },
+      )
+      for (const c of cats) {
+        catName[c.id] = c.getString('name')
+        categories.push({ id: c.id, name: c.getString('name'), is_contribution: true })
+      }
+    } catch (_) {}
+
+    // Onde a conciliação de cada conta começa (o primeiro movimento do extrato que entra nela)
+    const starts = {}
+    const startOf = (accountId) => {
+      if (starts[accountId]) return starts[accountId]
+      const s = { day: '', fund: false }
+      try {
+        const first = $app.findRecordsByFilter(
+          'fin_bank_lines',
+          "church_id = {:c} && account_id = {:a} && status != 'EXTRATO'",
+          'date',
+          1,
+          0,
+          { c: churchId, a: accountId },
+        )
+        if (first.length) {
+          s.day = first[0].getString('date').slice(0, 10)
+          const own = $app.findRecordsByFilter(
+            'fin_bank_lines',
+            "church_id = {:c} && account_id = {:a} && fitid !~ '%|inv'",
+            '',
+            1,
+            0,
+            { c: churchId, a: accountId },
+          )
+          if (!own.length) s.fund = true
+        }
+      } catch (_) {}
+      starts[accountId] = s
+      return s
+    }
+
+    const campaignName = {}
+    const campaignOf = (id) => {
+      if (!id) return ''
+      if (campaignName[id] === undefined) {
+        try {
+          campaignName[id] = $app.findRecordById('fin_campaigns', id).getString('name')
+        } catch (_) {
+          campaignName[id] = ''
+        }
+      }
+      return campaignName[id]
+    }
+
+    const items = []
+    try {
+      const txs = $app.findRecordsByFilter(
+        'fin_transactions',
+        "church_id = {:c} && person_id = {:p} && type = 'ENTRADA' && is_anonymous = false && status = 'CONFIRMADO' && date >= {:from}",
+        '-date,-created',
+        2000,
+        0,
+        { c: churchId, p: person.id, from: fromYear + '-01-01 00:00:00' },
+      )
+      for (const tx of txs) {
+        const cat = tx.getString('category_id')
+        if (!catName[cat]) continue
+        const ymd = tx.getString('date').slice(0, 10)
+        const s = startOf(tx.getString('account_id'))
+        const realized = !s.day || ymd < s.day || s.fund || !!tx.getString('bank_line_id')
+        if (!realized) continue
+        items.push({
+          id: tx.id,
+          type: 'ENTRADA',
+          status: 'CONFIRMADO',
+          is_anonymous: false,
+          person_id: person.id,
+          date: ymd,
+          amount_cents: tx.getInt('amount_cents'),
+          category_id: cat,
+          campaign: campaignOf(tx.getString('campaign_id')),
+          payment_method: tx.getString('payment_method'),
+          from_count: !!tx.getString('count_id'),
+        })
+      }
+    } catch (_) {}
+
+    // Dados do informe anual: igreja, rodapé e quem assina
+    let settings = null
+    try {
+      const st = $app.findRecordsByFilter('fin_settings', 'church_id = {:c}', '', 1, 0, {
+        c: churchId,
+      })
+      if (st.length) {
+        settings = {
+          legal_name: st[0].getString('legal_name'),
+          cnpj: st[0].getString('cnpj'),
+          address: st[0].getString('address'),
+          city: st[0].getString('city'),
+          statement_note: st[0].getString('statement_note'),
+        }
+      }
+    } catch (_) {}
+    const signers = []
+    try {
+      const rows = $app.findRecordsByFilter(
+        'fin_signers',
+        'church_id = {:c} && is_active = true',
+        'created',
+        10,
+        0,
+        { c: churchId },
+      )
+      for (const r of rows) {
+        signers.push({
+          id: r.id,
+          name: r.getString('name'),
+          title: r.getString('title'),
+          document: r.getString('document'),
+          is_active: true,
+        })
+      }
+    } catch (_) {}
+
+    return e.json(200, {
+      church_name: churchName,
+      today: today,
+      person: {
+        id: person.id,
+        name: person.getString('name'),
+        document: person.getString('document').replace(/\D/g, ''),
+      },
+      categories: categories,
+      items: items,
+      settings: settings,
+      signers: signers,
+    })
   },
   $apis.requireAuth(),
 )
