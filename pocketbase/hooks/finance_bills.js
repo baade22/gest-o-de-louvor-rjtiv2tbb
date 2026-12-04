@@ -109,6 +109,25 @@ routerAdd(
     const isPay = bill.getString('kind') === 'PAGAR'
     const pbDate = date + ' 12:00:00.000Z'
 
+    // Pagamento sem saldo: a conta não pode ficar negativa (só até o limite de crédito)
+    if (isPay) {
+      const guard = require(`${__hooks}/lib/balance_guard.js`)
+      const msg = guard.check($app, {
+        id: '',
+        church_id: churchId,
+        type: 'SAIDA',
+        status: 'CONFIRMADO',
+        account_id: accountId,
+        to_account_id: '',
+        amount_cents: amount,
+        date: date,
+        bank_line_id: '',
+        to_bank_line_id: '',
+        notes: '',
+      })
+      if (msg) return e.json(400, { message: 'Não foi possível dar baixa: ' + msg })
+    }
+
     try {
       $app.runInTransaction((txApp) => {
         const fresh = txApp.findRecordById('fin_bills', bill.id)

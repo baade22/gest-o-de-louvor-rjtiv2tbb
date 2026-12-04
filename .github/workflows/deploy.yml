@@ -49,6 +49,8 @@ jobs:
             cp "$f" "out/pb_hooks/$(basename "${f%.js}").pb.js"
           done
           cp pocketbase/migrations/*.js out/pb_migrations/
+          # Módulos usados pelos hooks (require): ficam sem .pb.js para não carregar como hook
+          if [ -d pocketbase/hooks/lib ]; then cp -r pocketbase/hooks/lib out/pb_hooks/lib; fi
 
       - name: Chave SSH
         env:

@@ -181,6 +181,13 @@ const TABS: TabConfig[] = [
       },
       { key: 'opening_date', label: 'Data do saldo inicial', type: 'date' },
       {
+        key: 'credit_limit_cents',
+        label: 'Limite de crédito do banco (R$, opcional)',
+        type: 'money',
+        hint: 'Cheque especial que o banco libera. Pagamento ou transferência que deixe a conta negativa é recusado; com limite, ela pode ficar negativa só até este valor.',
+        showIf: (v) => v.kind === 'BANCO',
+      },
+      {
         key: 'min_balance_cents',
         label: 'Saldo mínimo (R$, opcional)',
         type: 'money',
@@ -205,7 +212,8 @@ const TABS: TabConfig[] = [
         .filter(Boolean)
         .join(' · ') +
       ` · saldo inicial ${formatCents(r.opening_balance_cents || 0)}` +
-      (r.min_balance_cents ? ` · mínimo ${formatCents(r.min_balance_cents)}` : ''),
+      (r.min_balance_cents ? ` · mínimo ${formatCents(r.min_balance_cents)}` : '') +
+      (r.credit_limit_cents ? ` · limite ${formatCents(r.credit_limit_cents)}` : ''),
   },
   {
     key: 'fin_categories',

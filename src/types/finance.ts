@@ -40,6 +40,8 @@ export interface FinAccount extends BaseRecord {
   pix_keys?: string
   opening_balance_cents: number
   opening_date?: string
+  /** Limite de crédito do banco (cheque especial): até quanto a conta pode ficar negativa. */
+  credit_limit_cents?: number
   /** Congregação dona da conta (ex.: Aldeia); vazio = da igreja toda. */
   congregation?: string
   /** Conta no plano do contador, para a exportação contábil. */
