@@ -154,3 +154,35 @@ chave como `YOUTUBE_API_KEY` no `.env` daqui.
   `.env` e rode `docker compose up -d youtube`.
 - O yt-dlp se atualiza sozinho uma vez por dia. Os arquivos ficam aqui no máximo 24 horas.
 - Baixe só vídeos que a igreja tem direito de exibir.
+
+## Relatórios automáticos (Financeiro › Envios automáticos)
+
+Os envios automáticos mandam pelo WhatsApp um resumo e o PDF do relatório (o mesmo do
+"Imprimir / PDF" da tela Relatórios). O PDF é feito aqui, pelo serviço `relatorios`: um
+Chromium sem tela abre a página `/imprimir/relatorio` do site com um código de uso único e
+devolve o PDF ao PocketBase. Ele só fala com o PocketBase, pela rede interna do docker
+(`http://relatorios:8092`); o Caddy não publica nada dele.
+
+```
+PocketBase (cron, cada minuto) -> relatorios:8092/render -> Chromium abre gestao.../imprimir/relatorio#código
+PocketBase <- PDF + resumo  -> fila do WhatsApp (a Evolution baixa o PDF de gestao.../backend/v1/public/report-pdf/...)
+```
+
+**Instalar ou atualizar** (no servidor, por SSH, uma vez):
+
+```bash
+df -h /            # precisa de uns 800 MB livres para a imagem com o Chromium
+cd ~/louvorflow && git pull
+cd deploy/whatsapp
+docker compose up -d --build relatorios
+docker compose logs --tail=5 relatorios   # deve mostrar "Serviço de PDF ouvindo na porta 8092"
+```
+
+Não precisa de segredo novo: o serviço usa a mesma `WHATSAPP_API_KEY` do `.env` daqui, e o
+PocketBase a mesma `WHATSAPP_API_KEY` de `/etc/louvorflow/louvorflow.env` (as duas são
+iguais). O PocketBase também precisa de `WHATSAPP_MEDIA_BASE_URL=https://gestao.ibmaldeia.com.br`
+(o mesmo dos avisos). Para usar uma chave só deste serviço, ponha `RELATORIOS_API_KEY` nos
+dois lugares.
+
+Se o serviço estiver fora do ar, o envio tenta de novo (3 vezes, com 5 e 10 minutos de
+intervalo) e depois aparece como **Erro** em Envios automáticos, com o motivo.

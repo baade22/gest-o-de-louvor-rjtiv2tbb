@@ -1,0 +1,9 @@
+{
+  "name": "louvorflow-relatorios",
+  "private": true,
+  "version": "1.0.0",
+  "description": "PDF dos relatórios do LouvorFlow (Chromium sem tela)",
+  "dependencies": {
+    "puppeteer-core": "24.43.1"
+  }
+}

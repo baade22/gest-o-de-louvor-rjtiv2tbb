@@ -74,6 +74,8 @@ import FinanceBalances from '@/pages/finance/FinanceBalances'
 import FinanceReceipts from '@/pages/finance/FinanceReceipts'
 import FinanceClosing from '@/pages/finance/FinanceClosing'
 import FinanceReports from '@/pages/finance/FinanceReports'
+import FinanceReportRules from '@/pages/finance/FinanceReportRules'
+import ReportPrint from '@/pages/finance/ReportPrint'
 import FinanceStatements from '@/pages/finance/FinanceStatements'
 import FinanceCampaigns from '@/pages/finance/FinanceCampaigns'
 import FinanceBudget from '@/pages/finance/FinanceBudget'
@@ -139,6 +141,9 @@ const App = () => (
               </RequireAuth>
             }
           />
+
+          {/* Folha dos envios automáticos do Financeiro, aberta pelo serviço de PDF da VPS */}
+          <Route path="/imprimir/relatorio" element={<ReportPrint />} />
 
           {/* Página pública de doação de uma campanha do Financeiro */}
           <Route path="/doar/:id" element={<PublicCampaign />} />
@@ -498,6 +503,14 @@ const App = () => (
               element={
                 <RequireAuth requirePermission="financeiro.relatorios.ver">
                   <FinanceReports />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/financeiro/envios"
+              element={
+                <RequireAuth requireRole="MASTER">
+                  <FinanceReportRules />
                 </RequireAuth>
               }
             />

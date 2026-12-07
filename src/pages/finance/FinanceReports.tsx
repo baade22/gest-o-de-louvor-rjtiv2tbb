@@ -93,8 +93,8 @@ import {
   shortDate,
   useFinanceAccess,
 } from './shared'
-import { download, printSheet } from './print'
-import { useReconcileStarts } from './useReconcileStarts'
+import { download, pageCss, printSheet } from './print'
+import { useReconcileStartsState } from './useReconcileStarts'
 import { realizedFilter } from '@/lib/realizedBalance'
 import {
   Band,
@@ -114,7 +114,7 @@ import {
   treeName,
 } from './reportParts'
 
-type ReportKey =
+export type ReportKey =
   | 'dre'
   | 'cashflow'
   | 'contributions'
@@ -126,7 +126,7 @@ type ReportKey =
   | 'bills'
   | 'revenue'
 
-const REPORTS: { key: ReportKey; title: string; hint: string; icon: typeof FileText }[] = [
+export const REPORTS: { key: ReportKey; title: string; hint: string; icon: typeof FileText }[] = [
   {
     key: 'dre',
     title: 'D.R.E. (resultado)',
@@ -216,9 +216,28 @@ interface Built {
   landscape?: boolean
   /** O que vai em "Parâmetros aplicados", além do período e da congregação. */
   params?: string[]
+  /** Linhas curtas que vão no texto do envio automático (WhatsApp/e-mail). */
+  summary?: string[]
 }
 
-export default function FinanceReports() {
+/** Relatório aberto pela página de impressão dos envios automáticos (/imprimir/relatorio). */
+export interface ReportPrintPreset {
+  report: ReportKey
+  from: string
+  to: string
+  /** Vazio = todas as congregações. */
+  congregation: string
+  levels?: string
+  detail?: string
+}
+
+declare global {
+  interface Window {
+    __LF_REPORT?: { ready?: boolean; error?: string; title?: string; summary?: string[] }
+  }
+}
+
+export default function FinanceReports({ print }: { print?: ReportPrintPreset } = {}) {
   const { currentChurch } = useAuth()
   const churchId = currentChurch?.id
   const { canView } = useFinanceAccess('relatorios')
@@ -226,10 +245,11 @@ export default function FinanceReports() {
   const sheetRef = useRef<HTMLDivElement>(null)
 
   const previous = monthBounds(shiftMonth(today().slice(0, 7), -1))
-  const [report, setReport] = useState<ReportKey>('dre')
-  const [from, setFrom] = useState(previous.from)
-  const [to, setTo] = useState(previous.to)
-  const [congregation, setCongregation] = useState(ALL)
+  const [report, setReport] = useState<ReportKey>(print?.report ?? 'dre')
+  const [from, setFrom] = useState(print?.from ?? previous.from)
+  const [to, setTo] = useState(print?.to ?? previous.to)
+  const [congregation, setCongregation] = useState(print?.congregation || ALL)
+  const [loadError, setLoadError] = useState('')
   /** Contas escolhidas (null = todas da congregação). */
   const [chosenAccounts, setChosenAccounts] = useState<string[] | null>(null)
   const [categoryId, setCategoryId] = useState('')
@@ -239,8 +259,12 @@ export default function FinanceReports() {
   const [accounts, setAccounts] = useState<FinAccount[]>([])
   const [tree, setTree] = useState<FinCategory[]>([])
   const [suppliers, setSuppliers] = useState<FinSupplier[]>([])
-  const [levels, setLevels] = useState('3')
-  const [detail, setDetail] = useState<Detail>('SINTETICO')
+  const [levels, setLevels] = useState(
+    print?.levels && LEVELS.includes(print.levels) ? print.levels : '3',
+  )
+  const [detail, setDetail] = useState<Detail>(
+    print?.detail === 'ANALITICO' ? 'ANALITICO' : 'SINTETICO',
+  )
   const [nature, setNature] = useState<Nature>('TODAS')
   const [showAccounts, setShowAccounts] = useState(true)
   const [showTransfers, setShowTransfers] = useState(false)
@@ -278,13 +302,14 @@ export default function FinanceReports() {
         setSigners(sig)
         setBills(bl)
       })
-      .catch((err) =>
+      .catch((err) => {
+        setLoadError(errorMessage(err, 'Não foi possível carregar os cadastros'))
         toast({
           title: 'Não foi possível carregar os cadastros',
           description: errorMessage(err, 'Tente de novo.'),
           variant: 'destructive',
-        }),
-      )
+        })
+      })
       .finally(() => setLoading(false))
   }, [churchId, toast])
 
@@ -298,13 +323,14 @@ export default function FinanceReports() {
         setTxs(t)
         setCounts(c)
       })
-      .catch((err) =>
+      .catch((err) => {
+        setLoadError(errorMessage(err, 'Não foi possível carregar os lançamentos'))
         toast({
           title: 'Não foi possível carregar os lançamentos',
           description: errorMessage(err, 'Tente de novo.'),
           variant: 'destructive',
-        }),
-      )
+        })
+      })
       .finally(() => alive && setLoadingData(false))
     return () => {
       alive = false
@@ -312,7 +338,11 @@ export default function FinanceReports() {
   }, [churchId, from, to, validPeriod, toast])
 
   // Saldo de conta bancária: só o que foi conciliado com o extrato (igual a Saldos e extratos)
-  const starts = useReconcileStarts(churchId, accounts)
+  const {
+    starts,
+    loaded: startsLoaded,
+    failed: startsFailed,
+  } = useReconcileStartsState(churchId, accounts)
   const realized = useMemo(() => realizedFilter(starts), [starts])
   /** Categorias que recebem lançamento (sem os grupos do plano de contas). */
   const categories = useMemo(() => tree.filter((c) => !c.is_group), [tree])
@@ -415,6 +445,11 @@ export default function FinanceReports() {
         ]
         return {
           title: 'D.R.E. - Demonstração do Resultado do Exercício',
+          summary: [
+            `Entradas: ${money(sumOf(r.incomeValues))}`,
+            `Saídas: ${money(sumOf(r.expenseValues))}`,
+            `Resultado: ${money(sumOf(result))}`,
+          ],
           landscape: months.length > 3,
           params: [`Agrupado até o nível ${levels}`],
           csv: [
@@ -495,6 +530,12 @@ export default function FinanceReports() {
         )
         return {
           title: 'Fluxo de Caixa',
+          summary: [
+            `Saldo inicial: ${money(r.openingTotal)}`,
+            `Entradas: ${money(r.income)}`,
+            `Saídas: ${money(r.expense)}`,
+            `Saldo final: ${money(r.closingTotal)}`,
+          ],
           landscape: true,
           params: [showTransfers ? 'Com transferências entre as contas' : ''].filter(Boolean),
           csv: [
@@ -844,6 +885,12 @@ export default function FinanceReports() {
         const analytic = detail === 'ANALITICO'
         return {
           title: analytic ? 'Balancete Analítico' : 'Balancete Sintético',
+          summary: [
+            `Saldo inicial: ${money(sum((m) => m.opening))}`,
+            `Entradas: ${money(totalIn)}`,
+            `Saídas: ${money(totalOut)}`,
+            `Saldo final: ${money(sum((m) => m.closing))}`,
+          ],
           params: [
             nature === 'TODAS' ? 'Entradas e saídas' : nature === 'ENTRADA' ? 'Entradas' : 'Saídas',
             `Agrupado até o nível ${levels}`,
@@ -1053,6 +1100,10 @@ export default function FinanceReports() {
         const r = availabilityReport(scopedAccounts, txs, to, realized)
         return {
           title: `Disponibilidades em ${shortDate(to, true)}`,
+          summary: [
+            ...(r.groups.length > 1 ? r.groups.map((g) => `${g.label}: ${money(g.total)}`) : []),
+            `Total disponível: ${money(r.total)}`,
+          ],
           csv: [
             ['Congregação', 'Conta', 'Saldo'],
             ...r.groups.flatMap((g) => g.items.map((i) => [g.label, i.name, centsToText(i.cents)])),
@@ -1203,7 +1254,68 @@ export default function FinanceReports() {
 
   const fileBase = `${built.title} ${period}`.replace(/[^\p{L}\p{N} -]/gu, '').replace(/\s+/g, '-')
 
+  const sheet = (
+    <div
+      ref={sheetRef}
+      data-sheet
+      className={cn(
+        'mx-auto bg-white font-[Arial,Helvetica,sans-serif] text-black',
+        built.landscape ? 'max-w-5xl' : 'max-w-3xl',
+      )}
+    >
+      <SheetHeader
+        church={settings?.legal_name || currentChurch?.name || ''}
+        title={built.title}
+        logoUrl={logoUrl}
+      />
+      {built.body}
+      <Params
+        items={[
+          report === 'availability'
+            ? `Data: ${shortDate(to, true)}`
+            : `Período: ${shortDate(from, true)} a ${shortDate(to, true)}`,
+          `Congregação: ${scopeLabel}`,
+          chosenAccounts !== null && `Contas: ${accountsLabel}`,
+          ...(built.params || []),
+        ]}
+      />
+      {shownSigners.length > 0 && (
+        <div className="mt-14 grid break-inside-avoid grid-cols-2 gap-x-10 gap-y-12">
+          {shownSigners.map((s) => (
+            <div key={s.id} className="border-t border-black pt-1 text-center">
+              <p className="text-[12px] font-semibold">{s.name}</p>
+              {s.title && <p className="text-[10px] text-slate-600">{s.title}</p>}
+              {s.document && <p className="text-[10px] text-slate-600">{s.document}</p>}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+
+  const printReady =
+    !!print && !!churchId && !loading && !loadingData && validPeriod && startsLoaded
+  useEffect(() => {
+    if (!print) return
+    if (!canView) {
+      window.__LF_REPORT = { error: 'Sem acesso aos relatórios.' }
+    } else if (loadError || startsFailed) {
+      window.__LF_REPORT = { error: loadError || 'Não foi possível carregar a conciliação.' }
+    } else if (printReady) {
+      window.__LF_REPORT = { ready: true, title: built.title, summary: built.summary || [] }
+    }
+  }, [print, canView, printReady, loadError, startsFailed, built])
+
   if (!canView) return null
+
+  if (print) {
+    return (
+      <>
+        <style>{pageCss({ landscape: built.landscape, footer: built.title })}</style>
+        {printReady && sheet}
+      </>
+    )
+  }
 
   return (
     <div className="flex flex-col gap-5">
@@ -1554,42 +1666,7 @@ export default function FinanceReports() {
             ) : !validPeriod ? (
               <p className="py-8 text-center text-slate-400">Confira as datas do período.</p>
             ) : (
-              <div
-                ref={sheetRef}
-                data-sheet
-                className={cn(
-                  'mx-auto bg-white font-[Arial,Helvetica,sans-serif] text-black',
-                  built.landscape ? 'max-w-5xl' : 'max-w-3xl',
-                )}
-              >
-                <SheetHeader
-                  church={settings?.legal_name || currentChurch?.name || ''}
-                  title={built.title}
-                  logoUrl={logoUrl}
-                />
-                {built.body}
-                <Params
-                  items={[
-                    report === 'availability'
-                      ? `Data: ${shortDate(to, true)}`
-                      : `Período: ${shortDate(from, true)} a ${shortDate(to, true)}`,
-                    `Congregação: ${scopeLabel}`,
-                    chosenAccounts !== null && `Contas: ${accountsLabel}`,
-                    ...(built.params || []),
-                  ]}
-                />
-                {shownSigners.length > 0 && (
-                  <div className="mt-14 grid break-inside-avoid grid-cols-2 gap-x-10 gap-y-12">
-                    {shownSigners.map((s) => (
-                      <div key={s.id} className="border-t border-black pt-1 text-center">
-                        <p className="text-[12px] font-semibold">{s.name}</p>
-                        {s.title && <p className="text-[10px] text-slate-600">{s.title}</p>}
-                        {s.document && <p className="text-[10px] text-slate-600">{s.document}</p>}
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
+              sheet
             )}
           </div>
         </div>

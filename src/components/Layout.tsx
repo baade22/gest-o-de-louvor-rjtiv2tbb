@@ -55,6 +55,7 @@ import {
   Globe,
   HandHeart,
   Gavel,
+  Send,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
@@ -258,6 +259,12 @@ export default function Layout() {
           label: 'Relatórios',
           icon: FileBarChart,
           allowed: fin('relatorios'),
+        },
+        {
+          to: '/financeiro/envios',
+          label: 'Envios automáticos',
+          icon: Send,
+          allowed: isMaster,
         },
         {
           to: '/financeiro/cadastros',
