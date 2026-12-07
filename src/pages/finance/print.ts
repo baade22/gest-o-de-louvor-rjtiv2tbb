@@ -49,7 +49,7 @@ export function printSheet(sheet: HTMLElement, title: string, options: PrintOpti
   }, 400)
 }
 
-function pageCss({ landscape, footer }: PrintOptions) {
+export function pageCss({ landscape, footer }: PrintOptions) {
   const box = 'font:7.5pt Arial,Helvetica,sans-serif;color:#333'
   const margins = footer
     ? `@bottom-left{content:"${cssText(footer)}";${box}}` +

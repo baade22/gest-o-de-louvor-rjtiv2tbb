@@ -67,6 +67,17 @@ services:
     volumes:
       - youtube_data:/data
 
+  # PDF dos relatórios do Financeiro (envios automáticos). Abre a página de impressão do
+  # site num Chromium sem tela. Só o PocketBase fala com ele (http://relatorios:8092), não
+  # abre porta para fora. Veja "Relatórios automáticos" no README.
+  relatorios:
+    build: ./relatorios
+    restart: unless-stopped
+    environment:
+      RELATORIOS_API_KEY: ${RELATORIOS_API_KEY:-${WHATSAPP_API_KEY}}
+    shm_size: 256m
+    mem_limit: 1g
+
   # LouvorFlow: banco, arquivos enviados, hooks e regras. Não abre porta para fora: só o
   # Caddy fala com ele. O GitHub Actions publica hooks, migrações e o site em /opt/louvorflow
   # a cada merge na main.
