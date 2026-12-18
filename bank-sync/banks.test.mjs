@@ -11,6 +11,7 @@ import {
   bradescoLines,
   brlToCents,
   brtDate,
+  coraAuthOutage,
   coraLines,
   ddmmyyyy,
 } from './banks.mjs'
@@ -466,4 +467,12 @@ test('withRetry repete só falhas de conexão e para na 3ª tentativa', async ()
     }, opts),
   ).rejects.toThrow('503')
   expect(n).toBe(3)
+})
+
+test('Cora: falha do servidor de login dela (introspect) é reconhecida', () => {
+  const body =
+    '{"error":"RESTEASY003210: Could not find resource for full path: https://auth.cora.com.br//realms/integration/protocol/openid-connect/token/introspect"}'
+  expect(coraAuthOutage(401, body)).toBe(true)
+  expect(coraAuthOutage(401, '{"error":"invalid_token"}')).toBe(false)
+  expect(coraAuthOutage(500, body)).toBe(false)
 })

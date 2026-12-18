@@ -34,6 +34,20 @@ export function brtDate(iso) {
 // ---------------- Cora ----------------
 
 /**
+ * A Cora entregou o token, mas o próprio servidor dela não conseguiu conferi-lo (o gateway
+ * chama o servidor de login dela, auth.cora.com.br, e recebe "Could not find resource ...
+ * /token/introspect"). É falha do lado da Cora, não da credencial nem do LouvorFlow.
+ */
+export function coraAuthOutage(status, text) {
+  return status === 401 && /introspect|RESTEASY/i.test(String(text || ''))
+}
+
+export const CORA_AUTH_OUTAGE_MSG =
+  'A Cora está com falha no servidor de login dela: entregou o acesso, mas não conseguiu ' +
+  'conferi-lo na hora de mostrar saldo e extrato. Não é a credencial nem o LouvorFlow. ' +
+  'O saldo e o extrato voltam sozinhos quando a Cora corrigir; o último saldo lido continua na tela.'
+
+/**
  * Movimentos do extrato da Cora (GET /bank-statement/statement).
  * Quando a Cora manda o CPF/CNPJ de quem pagou ou recebeu, vai em counterparty_doc/_name.
  * BLOCK e UNBLOCK são bloqueios de saldo, não entram nem saem da conta: ficam de fora.
