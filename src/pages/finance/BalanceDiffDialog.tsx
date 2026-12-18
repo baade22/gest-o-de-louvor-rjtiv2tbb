@@ -131,13 +131,14 @@ export function BalanceDiffDialog({
 
             {result.diff_cents !== 0 && isFundAccount(starts, account.id) && (
               <p className="rounded-lg border border-sky-200 bg-sky-50 p-3 text-sm text-sky-900">
-                Esta conta é um fundo de investimento. O rendimento do fundo nunca vem no extrato do
-                banco, então a diferença costuma ser o rendimento (menos IR) desde o último que foi
-                lançado. Confira e lance em{' '}
+                Esta conta é um fundo de investimento. O rendimento do fundo nunca vem no extrato,
+                então o LouvorFlow lança sozinho a diferença como rendimento do dia a cada busca do
+                banco. Ele não lança quando há aplicação ou resgate a conciliar (abaixo) ou quando a
+                diferença passa de 2% do saldo: aí confira e lance em{' '}
                 <Link to="/financeiro/rendimentos" className="font-semibold underline">
                   Rendimentos bancários
-                </Link>{' '}
-                nesta conta; aplicações e resgates a conciliar aparecem abaixo.
+                </Link>
+                .
               </p>
             )}
 

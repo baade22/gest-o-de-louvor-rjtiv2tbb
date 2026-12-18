@@ -438,7 +438,8 @@ async function main() {
           (res.stale_kept
             ? `, ${res.stale_kept} que o banco não devolve mais e está conciliado`
             : '') +
-          '.',
+          '.' +
+          (res.fund_yield ? ` Fundo: ${res.fund_yield}.` : ''),
       )
       if (conn.history) {
         await backfill(
