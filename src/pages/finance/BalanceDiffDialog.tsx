@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils'
 import { formatCents } from '@/lib/money'
 import { explainBalanceDiff, type DiffGroup, type DiffKind } from '@/lib/balanceDiff'
 import { listStatement } from '@/services/finance'
-import { realizedFilter, type ReconcileStarts } from '@/lib/realizedBalance'
+import { isFundAccount, realizedFilter, type ReconcileStarts } from '@/lib/realizedBalance'
 import type { FinAccount, FinBankLine, FinTransaction } from '@/types/finance'
 import {
   Dialog,
@@ -127,6 +127,19 @@ export function BalanceDiffDialog({
 
             {result.diff_cents === 0 && result.groups.length === 0 && (
               <p className="text-sm text-emerald-700">Tudo batendo.</p>
+            )}
+
+            {result.diff_cents !== 0 && isFundAccount(starts, account.id) && (
+              <p className="rounded-lg border border-sky-200 bg-sky-50 p-3 text-sm text-sky-900">
+                Esta conta é um fundo de investimento. O rendimento do fundo nunca vem no extrato,
+                então o LouvorFlow lança sozinho a diferença como rendimento do dia a cada busca do
+                banco. Ele não lança quando há aplicação ou resgate a conciliar (abaixo) ou quando a
+                diferença passa de 2% do saldo: aí confira e lance em{' '}
+                <Link to="/financeiro/rendimentos" className="font-semibold underline">
+                  Rendimentos bancários
+                </Link>
+                .
+              </p>
             )}
 
             <p className="text-xs text-slate-500">

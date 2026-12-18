@@ -762,7 +762,31 @@ routerAdd('POST', '/backend/v1/finance/bank-sync/push', (e) => {
     }
   }
 
+  // Rendimento do fundo (nunca vem no extrato): a diferença entre o saldo do fundo no banco e
+  // o conciliado vira o rendimento do dia (lib/fund_yield.js). Falha aqui não perde a busca.
+  let fundYield = ''
+  if (
+    hasBalance &&
+    investAccountId &&
+    body.invested_cents !== null &&
+    Number.isInteger(Number(body.invested_cents))
+  ) {
+    try {
+      fundYield = require(`${__hooks}/lib/fund_yield.js`).sync(
+        $app,
+        churchId,
+        investAccountId,
+        Number(body.invested_cents),
+        String(body.balance_at || ''),
+      )
+    } catch (err) {
+      fundYield = 'rendimento do fundo não lançado: ' + err
+      console.log('bank-sync: ' + fundYield)
+    }
+  }
+
   return e.json(200, {
+    fund_yield: fundYield,
     created: created,
     skipped: skipped,
     auto_reconciled: auto,

@@ -238,4 +238,28 @@ function check(app, proposed, previous) {
   );
 }
 
-module.exports = { check: check };
+/**
+ * Saldo conciliado da conta agora (o mesmo da tela Saldos), sem o lançamento `skipId`.
+ */
+function balanceOf(app, accountId, skipId) {
+  const account = app.findRecordById("fin_accounts", accountId);
+  const churchId = account.getString("church_id");
+  const info = reconcileInfo(app, churchId, accountId);
+  const rows = app.findRecordsByFilter(
+    "fin_transactions",
+    "church_id = {:c} && status = 'CONFIRMADO' && (account_id = {:a} || to_account_id = {:a})",
+    "",
+    0,
+    0,
+    { c: churchId, a: accountId },
+  );
+  let total = account.getInt("opening_balance_cents");
+  for (const r of rows) {
+    if (skipId && r.id === skipId) continue;
+    const t = plain(r);
+    if (realized(t, accountId, info)) total += effect(t, accountId);
+  }
+  return total;
+}
+
+module.exports = { check: check, balanceOf: balanceOf };

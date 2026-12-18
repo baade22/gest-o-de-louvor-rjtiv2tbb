@@ -25,6 +25,8 @@ import {
   bradescoPixList,
   bradescoError,
   bradescoLines,
+  CORA_AUTH_OUTAGE_MSG,
+  coraAuthOutage,
   coraLines,
   ddmmyyyy,
   splitPeriod,
@@ -168,23 +170,42 @@ const short = (r) => redact(`${r.status} ${(r.text || '').slice(0, 200)}`.trim()
 async function openCora(conn, cred) {
   const base = HOSTS.CORA[conn.environment]
   const tls = { cert: cred.cert, key: cred.key }
-  const tok = await request(`${base}/token`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({
-      grant_type: 'client_credentials',
-      client_id: cred.clientId,
-    }).toString(),
-    ...tls,
-  })
-  if (tok.status !== 200 || !tok.json?.access_token)
-    throw new Error(`Cora recusou o acesso: ${short(tok)}`)
-  const auth = { Authorization: `Bearer ${tok.json.access_token}`, Accept: 'application/json' }
+  async function newToken() {
+    const tok = await request(`${base}/token`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        grant_type: 'client_credentials',
+        client_id: cred.clientId,
+      }).toString(),
+      ...tls,
+    })
+    if (tok.status !== 200 || !tok.json?.access_token)
+      throw new Error(`Cora recusou o acesso: ${short(tok)}`)
+    return { Authorization: `Bearer ${tok.json.access_token}`, Accept: 'application/json' }
+  }
+  let auth = await newToken()
+
+  // GET na Cora. Quando ela responde 401 logo depois de entregar o token (às vezes o
+  // servidor de login dela falha ao conferir o token), pega um token novo e tenta mais uma vez.
+  async function get(url) {
+    let r = await request(url, { headers: auth, ...tls })
+    if (r.status === 401) {
+      await new Promise((ok) => setTimeout(ok, 5000))
+      auth = await newToken()
+      r = await request(url, { headers: auth, ...tls })
+    }
+    return r
+  }
+  const fail = (what, r) =>
+    coraAuthOutage(r.status, r.text)
+      ? `${what}: ${CORA_AUTH_OUTAGE_MSG} (resposta: ${short(r)})`
+      : `${what}: ${short(r)}`
 
   return {
     async balance() {
-      const bal = await request(`${base}/third-party/account/balance`, { headers: auth, ...tls })
-      if (bal.status !== 200) throw new Error(`Saldo da Cora: ${short(bal)}`)
+      const bal = await get(`${base}/third-party/account/balance`)
+      if (bal.status !== 200) throw new Error(fail('Saldo da Cora', bal))
       const cents = Number.isInteger(Number(bal.json?.balance)) ? Number(bal.json.balance) : null
       return { balance_cents: cents, available_cents: cents, invested_cents: null }
     },
@@ -201,12 +222,12 @@ async function openCora(conn, cred) {
             perPage: '200',
           })
           const url = `${base}/bank-statement/statement?${qs}`
-          let st = await request(url, { headers: auth, ...tls })
+          let st = await get(url)
           if (st.status >= 500 || st.status === 429) {
             await new Promise((r) => setTimeout(r, 3000))
-            st = await request(url, { headers: auth, ...tls })
+            st = await get(url)
           }
-          if (st.status !== 200) throw new BankError(`Extrato da Cora: ${short(st)}`, st.status)
+          if (st.status !== 200) throw new BankError(fail('Extrato da Cora', st), st.status)
           const list = st.json?.entries || []
           entries.push(...list)
           if (list.length < 200) break
@@ -417,7 +438,8 @@ async function main() {
           (res.stale_kept
             ? `, ${res.stale_kept} que o banco não devolve mais e está conciliado`
             : '') +
-          '.',
+          '.' +
+          (res.fund_yield ? ` Fundo: ${res.fund_yield}.` : ''),
       )
       if (conn.history) {
         await backfill(
