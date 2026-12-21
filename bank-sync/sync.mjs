@@ -461,16 +461,23 @@ async function main() {
         ok: false,
         error: redact(err.message),
       }).catch((e) => {
-        failures++
-        console.error(`Não foi possível avisar o LouvorFlow: ${e.message}`)
+        if (!e.transient) failures++
+        console.log(`::warning::Não foi possível avisar o LouvorFlow: ${e.message}`)
       })
     }
   }
-  // Só falha (e o GitHub avisa por e-mail) quando nem o LouvorFlow ficou sabendo
+  // Só falha (e o GitHub avisa por e-mail) quando o LouvorFlow recusou o aviso
   if (failures) process.exitCode = 1
 }
 
 main().catch((err) => {
+  // O GitHub às vezes passa minutos sem alcançar a VPS, que segue no ar para todo mundo: a
+  // próxima busca (de hora em hora) recupera tudo e a tela Saldos mostra a hora da última.
+  // Só falha (e-mail do GitHub) o que precisa de alguém: chave do conector errada, etc.
+  if (err.transient) {
+    console.log(`::warning::${err.message}. A próxima busca tenta de novo.`)
+    return
+  }
   console.error(err.message)
   process.exitCode = 1
 })
