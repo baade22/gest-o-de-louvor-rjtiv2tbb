@@ -366,6 +366,7 @@ class BankError extends Error {
 
 async function louvorflow(path, body) {
   const base = env('LOUVORFLOW_URL').replace(/\/$/, '')
+  // A VPS às vezes não atende por alguns instantes: tenta por uns 3 minutos antes de desistir
   return withRetry(async () => {
     let res
     try {
@@ -389,7 +390,7 @@ async function louvorflow(path, body) {
       throw e
     }
     return json
-  })
+  }, { tries: 6, delays: [5000, 15000, 30000, 60000, 90000] })
 }
 
 async function main() {
@@ -452,15 +453,20 @@ async function main() {
         )
       }
     } catch (err) {
-      failures++
-      console.error(`${name}: ${redact(err.message)}`)
+      // Erro do banco (ex.: Cora fora do ar) fica na tela Saldos do LouvorFlow, no cartão da
+      // conta: o job não falha por isso, senão o GitHub manda e-mail a cada hora
+      console.log(`::warning::${name}: ${redact(err.message)}`)
       await louvorflow('/backend/v1/finance/bank-sync/push', {
         connection_id: conn.id,
         ok: false,
         error: redact(err.message),
-      }).catch((e) => console.error(`Não foi possível avisar o LouvorFlow: ${e.message}`))
+      }).catch((e) => {
+        failures++
+        console.error(`Não foi possível avisar o LouvorFlow: ${e.message}`)
+      })
     }
   }
+  // Só falha (e o GitHub avisa por e-mail) quando nem o LouvorFlow ficou sabendo
   if (failures) process.exitCode = 1
 }
 
