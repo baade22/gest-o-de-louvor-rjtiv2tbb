@@ -1,0 +1,120 @@
+# Etapas comuns de publicação do LouvorFlow na VPS da igreja, usadas por:
+#   deploy.yml             "Publicar no teste"     a cada merge na main (automático)
+#   publicar-producao.yml  "Publicar em produção"  só quando o Pedro mandar (manual)
+# Testa, gera o site, envia site + hooks + migrações e reinicia o PocketBase do ambiente
+# (que aplica as migrações novas sozinho, com uma cópia do banco antes).
+name: Publicar (etapas comuns)
+
+on:
+  workflow_call:
+    inputs:
+      ambiente:
+        description: teste ou producao
+        type: string
+        required: true
+      ref:
+        description: Commit a publicar
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: ${{ inputs.ambiente }}
+      url: ${{ inputs.ambiente == 'teste' && vars.SITE_URL_TESTE || vars.SITE_URL }}
+    concurrency:
+      group: publicar-${{ inputs.ambiente }}
+      cancel-in-progress: false
+    env:
+      DEST: deploy@${{ vars.DEPLOY_HOST }}
+    steps:
+      - name: Conferir ambiente
+        env:
+          AMBIENTE: ${{ inputs.ambiente }}
+          URL_PRODUCAO: ${{ vars.SITE_URL }}
+          URL_TESTE: ${{ vars.SITE_URL_TESTE }}
+        run: |
+          case "$AMBIENTE" in
+            teste)    site="$URL_TESTE";    app=/opt/louvorflow-teste; arg=teste ;;
+            producao) site="$URL_PRODUCAO"; app=/opt/louvorflow;       arg= ;;
+            *) echo "Ambiente inválido: $AMBIENTE" >&2; exit 1 ;;
+          esac
+          [ -n "$site" ] || { echo "Falta a variável do endereço de $AMBIENTE (SITE_URL / SITE_URL_TESTE)." >&2; exit 1; }
+          if [ "$AMBIENTE" = teste ] && [ "${site%/}" = "${URL_PRODUCAO%/}" ]; then
+            echo "SITE_URL_TESTE é igual ao endereço da produção. Parei." >&2; exit 1
+          fi
+          { echo "SITE=${site%/}"; echo "APP_DIR=$app"; echo "REINICIAR_ARG=$arg"; } >> "$GITHUB_ENV"
+
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.28.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test
+
+      - name: Gerar o site
+        env:
+          # O site fala com o PocketBase no mesmo endereço; passa por cima do .env.
+          VITE_POCKETBASE_URL: ${{ env.SITE }}
+          # Links divulgados (inscrições, convites, QR) saem com o endereço deste ambiente.
+          VITE_PUBLIC_URL: ${{ env.SITE }}
+          # No teste aparece a tarja "AMBIENTE DE TESTE" em todas as telas.
+          VITE_AMBIENTE: ${{ inputs.ambiente }}
+        run: |
+          pnpm build
+          # Qual commit está no ar (o "Publicar em produção" confere o do teste).
+          git rev-parse HEAD > dist/versao.txt
+
+      - name: Preparar hooks e migrações
+        # O PocketBase só carrega hooks terminados em .pb.js.
+        run: |
+          mkdir -p out/pb_hooks out/pb_migrations
+          for f in pocketbase/hooks/*.js; do
+            cp "$f" "out/pb_hooks/$(basename "${f%.js}").pb.js"
+          done
+          cp pocketbase/migrations/*.js out/pb_migrations/
+          # Módulos usados pelos hooks (require): ficam sem .pb.js para não carregar como hook
+          if [ -d pocketbase/hooks/lib ]; then cp -r pocketbase/hooks/lib out/pb_hooks/lib; fi
+
+      - name: Chave SSH
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      - name: Enviar migrações, hooks e site
+        run: |
+          rsync -rlz --delete --chmod=D755,F644 out/pb_migrations/ "$DEST:$APP_DIR/pb_migrations/"
+          rsync -rlz --delete --chmod=D755,F644 out/pb_hooks/ "$DEST:$APP_DIR/pb_hooks/"
+          rsync -rlz --delete-after --delay-updates --chmod=D755,F644 dist/ "$DEST:$APP_DIR/site/"
+
+      - name: Reiniciar (com cópia do banco antes) e conferir
+        run: |
+          ssh "$DEST" sudo /usr/local/sbin/louvorflow-reiniciar $REINICIAR_ARG
+          for i in $(seq 1 20); do
+            if curl -fsS "$SITE/api/health" >/dev/null; then
+              echo "No ar: $SITE"
+              exit 0
+            fi
+            sleep 3
+          done
+          echo "O site não respondeu depois da publicação." >&2
+          exit 1

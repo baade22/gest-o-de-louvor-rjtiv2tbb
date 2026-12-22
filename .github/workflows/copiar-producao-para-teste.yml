@@ -1,0 +1,33 @@
+# Põe no ambiente de TESTE uma cópia fresca dos dados da produção (membros, financeiro,
+# escalas, arquivos), para testar com dados reais. Tudo o que foi feito no teste até agora
+# é apagado. A cópia não manda WhatsApp nem e-mail e não fala com os bancos.
+# Actions → "Copiar produção para o teste" → Run workflow.
+name: Copiar produção para o teste
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publicar-teste
+  cancel-in-progress: false
+
+jobs:
+  copiar:
+    if: vars.DEPLOY_HOST != '' && vars.SITE_URL_TESTE != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Chave SSH
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+      - name: Copiar
+        run: ssh "deploy@${{ vars.DEPLOY_HOST }}" sudo /usr/local/sbin/louvorflow-teste-copiar-producao

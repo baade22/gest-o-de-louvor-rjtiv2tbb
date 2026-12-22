@@ -62,14 +62,22 @@ install -m 644 "$AQUI/louvorflow-backup.timer" /etc/systemd/system/
 systemctl daemon-reload
 systemctl enable --now louvorflow-backup.timer
 
-# O GitHub só pode reiniciar o LouvorFlow (que faz uma cópia do banco antes), nada além disso.
-echo 'deploy ALL=(root) NOPASSWD: /usr/local/sbin/louvorflow-reiniciar' > /etc/sudoers.d/louvorflow-deploy
+# O GitHub só pode reiniciar o LouvorFlow (que faz uma cópia do banco antes) e, se o ambiente
+# de teste existir, reiniciar o teste e copiar a produção para ele. Nada além disso.
+cat > /etc/sudoers.d/louvorflow-deploy <<'SUDO'
+deploy ALL=(root) NOPASSWD: /usr/local/sbin/louvorflow-reiniciar ""
+deploy ALL=(root) NOPASSWD: /usr/local/sbin/louvorflow-reiniciar teste
+deploy ALL=(root) NOPASSWD: /usr/local/sbin/louvorflow-teste-copiar-producao ""
+SUDO
 chmod 440 /etc/sudoers.d/louvorflow-deploy
 visudo -cf /etc/sudoers.d/louvorflow-deploy
 
 echo "==> Ligando o LouvorFlow no Docker do servidor"
 # Endereço do LouvorFlow para o Caddy. Fica fora do .env para não reiniciar a Evolution.
-echo "LOUVORFLOW_DOMAIN=$DOMINIO" > "$COMPOSE_DIR/louvorflow.env"
+# Troca só a linha da produção: o endereço do teste (LOUVORFLOW_TESTE_DOMAIN) fica.
+touch "$COMPOSE_DIR/louvorflow.env"
+sed -i '/^LOUVORFLOW_DOMAIN=/d' "$COMPOSE_DIR/louvorflow.env"
+echo "LOUVORFLOW_DOMAIN=$DOMINIO" >> "$COMPOSE_DIR/louvorflow.env"
 install -m 644 "$AQUI/louvorflow.caddy" "$COMPOSE_DIR/sites/louvorflow.caddy"
 
 cd "$COMPOSE_DIR"

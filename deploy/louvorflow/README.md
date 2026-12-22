@@ -1,8 +1,10 @@
 # LouvorFlow na VPS da igreja (saída do Skip)
 
 O LouvorFlow roda na mesma VPS do WhatsApp (Hostinger, `187.41.100.15`), em Docker, ao lado da
-Evolution API. A cada merge na `main`, o GitHub Actions testa, publica e reinicia sozinho:
-ninguém precisa clicar em nada.
+Evolution API. Há dois ambientes: **produção** (`gestao.ibmaldeia.com.br`, a igreja usa) e
+**teste** (`teste.ibmaldeia.com.br`, homologação). A cada merge na `main`, o GitHub Actions
+publica **só no teste**; a produção só muda quando alguém roda **Publicar em produção**.
+Veja [Ambiente de teste](#ambiente-de-teste-homologação).
 
 ```
 Navegador ──https──> Caddy (já existia, agora com 2 endereços)
@@ -57,7 +59,7 @@ No repositório, **Settings → Secrets and variables → Actions**:
 | Secrets | `DEPLOY_KNOWN_HOSTS` | saída de `ssh-keyscan -t ed25519 localhost \| sed 's/^localhost/187.41.100.15/'` na VPS |
 
 Depois apague a chave privada da VPS: `shred -u /root/louvorflow-deploy`.
-Em **Actions → Deploy → Run workflow**, rode o primeiro deploy. Tem que terminar verde.
+Em **Actions → Publicar em produção → Run workflow**, rode o primeiro deploy (com a versão `main`). Tem que terminar verde.
 
 ### 5. Cópia dos dados do Skip
 1. No painel do PocketBase do Skip (`/_/`), **Settings → Backups → Initialize new backup**, depois o botão de baixar.
@@ -96,7 +98,7 @@ Avise a equipe: o sistema fica uns 20 minutos parado e todos entram de novo depo
    `187.41.100.15`, nuvem **cinza**. A cinza é obrigatória: com a laranja, todos chegariam com o IP
    da Cloudflare e a trava de login contaria todo mundo junto.
 6. **GitHub**: variável `SITE_URL` = `https://gestao.ibmaldeia.com.br`; segredo `LOUVORFLOW_URL` =
-   `https://gestao.ibmaldeia.com.br`; rode **Actions → Deploy**; reative o **Conector bancário**.
+   `https://gestao.ibmaldeia.com.br`; rode **Actions → Publicar em produção** (versão `main`); reative o **Conector bancário**.
 7. Abra `https://gestao.ibmaldeia.com.br`, entre e confira como no ensaio. No LouvorFlow, abra
    Configurações → Integrações → WhatsApp (o webhook dos comprovantes passa a apontar para cá).
 8. **Holyrics (PC da igreja)**: no `agent.config.json` do LouvorFlow Agent, troque `saasUrl` para
@@ -107,6 +109,61 @@ Avise a equipe: o sistema fica uns 20 minutos parado e todos entram de novo depo
 Se algo der errado antes do passo 5, nada mudou para os usuários. Depois do passo 5, para voltar ao
 Skip basta recriar o CNAME `gestao` → `gestao-de-louvor-f51d5.goskip.app` (o que foi feito na VPS
 nesse meio-tempo fica só na VPS).
+
+## Ambiente de teste (homologação)
+
+Desde que a igreja passou a usar o sistema, **nada vai direto para a produção**:
+
+```
+PR aprovada → merge na main → "Publicar no teste" (automático) → teste.ibmaldeia.com.br
+                                                                     │  testar tudo
+                                                                     ▼
+                          Actions → "Publicar em produção" (manual) → gestao.ibmaldeia.com.br
+```
+
+- O teste é outro PocketBase (`pocketbase-teste`), com **outro banco** em `/opt/louvorflow-teste`.
+  O que se faz nele não aparece na produção.
+- Todas as telas do teste mostram a tarja laranja **AMBIENTE DE TESTE** e o título começa com `[TESTE]`.
+- O teste **não manda WhatsApp nem e-mail e não fala com os bancos**: o arquivo de segredos dele
+  não tem as chaves do WhatsApp nem do conector, o e-mail aponta para lugar nenhum e a chave das
+  credenciais é outra (as senhas de banco copiadas não abrem). Os scripts param se alguém colocar
+  a chave do WhatsApp no teste. Por isso também o login da área do membro por código no WhatsApp
+  não funciona no teste.
+- **Publicar em produção** publica exatamente o commit que está no teste (o que foi testado),
+  mesmo que a `main` já tenha andado. Antes de reiniciar, guarda uma cópia do banco. Cada
+  publicação ganha a etiqueta `producao-AAAAMMDD-HHMM` no GitHub.
+- **Copiar produção para o teste** troca os dados do teste por uma cópia fresca da produção
+  (membros, financeiro, escalas e arquivos). Ao subir, o teste roda as migrações novas por cima
+  desses dados: é o ensaio do que vai acontecer na produção. Rode antes de testar algo que mexe
+  no banco. O que foi feito no teste até ali se perde.
+
+### Instalar (uma vez)
+1. **Cloudflare** → DNS → Add record: tipo `A`, nome `teste`, IPv4 `187.41.100.15`, nuvem **cinza**.
+2. Na VPS (`ssh root@187.41.100.15`):
+   ```bash
+   free -h                      # precisa sobrar uns 300 MB de memória
+   cd ~/louvorflow && git pull
+   cd deploy/louvorflow
+   bash instalar-teste.sh teste.ibmaldeia.com.br
+   ```
+   A produção não reinicia; o Caddy volta em alguns segundos e o WhatsApp não desconecta.
+3. **GitHub** → Settings → Secrets and variables → Actions → Variables: crie
+   `SITE_URL_TESTE` = `https://teste.ibmaldeia.com.br` (a `SITE_URL` continua a da produção).
+4. **Actions → Publicar no teste → Run workflow**, depois **Actions → Copiar produção para o teste → Run workflow**.
+   Os dois têm que terminar verdes. Entre em `https://teste.ibmaldeia.com.br` com o mesmo login da produção.
+
+### Dia a dia
+| Para | Onde |
+|---|---|
+| Testar uma mudança | Merge da PR na `main` → espere o "Publicar no teste" ficar verde → teste em `teste.ibmaldeia.com.br` |
+| Testar com dados atuais | Actions → **Copiar produção para o teste** |
+| Liberar para a igreja | Actions → **Publicar em produção** → Run workflow (campo vazio) |
+| Voltar a produção para a versão anterior | Actions → **Publicar em produção** com a etiqueta `producao-...` anterior (veja em Code → Tags). Código volta; dados mudados por migração não: para isso, a cópia de `/var/backups/louvorflow/antes-do-deploy` |
+| Reiniciar o teste | `louvorflow-reiniciar teste` (na VPS) |
+| Logs do teste | `cd ~/louvorflow/deploy/whatsapp && docker compose --profile teste logs -f --tail 100 pocketbase-teste` |
+
+O Agent do Holyrics continua ligado à produção. Para testar uma versão nova do Agent no teste,
+troque o `saasUrl` dele para `https://teste.ibmaldeia.com.br` num computador de teste.
 
 ## Backup fora do servidor
 Preencha `/etc/louvorflow/backup.env` (bucket R2 `louvorflow-backups`, chaves e uma senha guardada
