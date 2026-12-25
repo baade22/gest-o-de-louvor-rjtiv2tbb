@@ -10,7 +10,7 @@ import Layout from '@/components/Layout'
 
 // Pages
 import Login from '@/pages/Login'
-import Dashboard from '@/pages/Dashboard'
+import Home from '@/pages/home/Home'
 import SongsList from '@/pages/SongsList'
 import SongForm from '@/pages/SongForm'
 import SongDetail from '@/pages/SongDetail'
@@ -186,7 +186,7 @@ const App = () => (
               path="/dashboard"
               element={
                 <RequireAuth>
-                  <Dashboard />
+                  <Home />
                 </RequireAuth>
               }
             />
