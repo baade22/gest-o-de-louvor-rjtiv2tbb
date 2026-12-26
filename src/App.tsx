@@ -7,6 +7,7 @@ import { TooltipProvider } from '@/components/ui/tooltip'
 import { AuthProvider } from '@/contexts/AuthContext'
 import { RequireAuth } from '@/components/RequireAuth'
 import Layout from '@/components/Layout'
+import { AmbienteTeste } from '@/components/AmbienteTeste'
 
 // Pages
 import Login from '@/pages/Login'
@@ -106,6 +107,7 @@ const App = () => (
       <AuthProvider>
         <Toaster />
         <Sonner />
+        <AmbienteTeste />
         <Routes>
           {/* Public Login Route */}
           <Route path="/login" element={<Login />} />

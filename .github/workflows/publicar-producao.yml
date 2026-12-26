@@ -1,0 +1,79 @@
+# Publica na PRODUÇÃO (gestao.ibmaldeia.com.br). Só roda quando alguém manda:
+# Actions → "Publicar em produção" → Run workflow.
+#
+# Por padrão publica exatamente o commit que está no ambiente de teste, ou seja, o que foi
+# testado. Se a main andou depois disso, publica o do teste mesmo (e avisa). Cada publicação
+# ganha uma etiqueta producao-AAAAMMDD-HHMM, que serve para voltar uma versão.
+name: Publicar em produção
+
+on:
+  workflow_dispatch:
+    inputs:
+      versao:
+        description: >-
+          O que publicar. Vazio = o que está no teste agora (recomendado).
+          Para voltar uma versão, cole uma etiqueta producao-... antiga.
+        type: string
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  escolher:
+    if: vars.DEPLOY_HOST != '' && vars.SITE_URL != ''
+    runs-on: ubuntu-latest
+    outputs:
+      sha: ${{ steps.qual.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: qual
+        env:
+          VERSAO: ${{ inputs.versao }}
+          SITE_TESTE: ${{ vars.SITE_URL_TESTE }}
+        run: |
+          if [ -n "$VERSAO" ]; then
+            sha="$(git rev-parse --verify "$VERSAO^{commit}")" || { echo "Não achei a versão $VERSAO." >&2; exit 1; }
+            echo "Publicando a versão pedida: $VERSAO ($sha)"
+          else
+            [ -n "$SITE_TESTE" ] || { echo "Sem ambiente de teste (SITE_URL_TESTE). Informe a versão." >&2; exit 1; }
+            sha="$(curl -fsS "$SITE_TESTE/versao.txt" | tr -dc '0-9a-f')" \
+              || { echo "Não consegui ler $SITE_TESTE/versao.txt. O teste está no ar?" >&2; exit 1; }
+            git cat-file -e "$sha^{commit}" 2>/dev/null || { echo "O commit do teste ($sha) não está no repositório." >&2; exit 1; }
+            git merge-base --is-ancestor "$sha" origin/main || { echo "O commit do teste ($sha) não está na main." >&2; exit 1; }
+            echo "Publicando o que está no teste: $sha"
+            if [ "$sha" != "$(git rev-parse origin/main)" ]; then
+              echo "::warning::A main tem mudanças mais novas que ainda não chegaram ao teste; elas NÃO vão para a produção agora."
+            fi
+          fi
+          {
+            echo "### Vai para a produção"
+            git log -1 --format='`%h` %s (%cd)' --date=format:'%d/%m/%Y %H:%M' "$sha"
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+  producao:
+    needs: escolher
+    uses: ./.github/workflows/publicar.yml
+    with:
+      ambiente: producao
+      ref: ${{ needs.escolher.outputs.sha }}
+    secrets: inherit
+
+  etiqueta:
+    needs: [escolher, producao]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Marcar a versão publicada
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ needs.escolher.outputs.sha }}
+        run: |
+          tag="producao-$(TZ=America/Sao_Paulo date +%Y%m%d-%H%M)"
+          gh api "repos/${{ github.repository }}/git/refs" -f ref="refs/tags/$tag" -f sha="$SHA" >/dev/null
+          echo "Etiqueta $tag → $SHA" | tee -a "$GITHUB_STEP_SUMMARY"

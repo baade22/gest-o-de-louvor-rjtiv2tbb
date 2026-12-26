@@ -92,6 +92,23 @@ services:
       - /opt/louvorflow/pb_hooks:/pb/pb_hooks:ro
       - /opt/louvorflow/pb_migrations:/pb/pb_migrations:ro
 
+  # Ambiente de TESTE (homologação) do LouvorFlow: outro PocketBase, com outro banco, que
+  # recebe cada merge na main antes da produção. Sem as chaves do WhatsApp e com o e-mail
+  # desligado, não manda nada a ninguém. Só existe com --profile teste (os scripts
+  # louvorflow-* já passam). Veja "Ambiente de teste" em deploy/louvorflow/README.md.
+  pocketbase-teste:
+    build: ./pocketbase
+    profiles: [teste]
+    restart: unless-stopped
+    mem_limit: 512m
+    env_file:
+      - path: /etc/louvorflow/louvorflow-teste.env
+        required: false
+    volumes:
+      - /opt/louvorflow-teste/pb_data:/pb/pb_data
+      - /opt/louvorflow-teste/pb_hooks:/pb/pb_hooks:ro
+      - /opt/louvorflow-teste/pb_migrations:/pb/pb_migrations:ro
+
   caddy:
     image: caddy:2.8-alpine
     restart: unless-stopped
@@ -109,6 +126,7 @@ services:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - ./sites:/etc/caddy/sites:ro
       - /opt/louvorflow/site:/srv/louvorflow:ro
+      - /opt/louvorflow-teste/site:/srv/louvorflow-teste:ro
       - caddy_data:/data
     depends_on:
       - evolution
