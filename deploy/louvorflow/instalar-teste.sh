@@ -27,7 +27,8 @@ install -d -m 700 /var/backups/louvorflow-teste
 echo "==> Segredos do teste (só na 1ª vez)"
 ENVT=/etc/louvorflow/louvorflow-teste.env
 if [ ! -f "$ENVT" ]; then
-  chave="$(head -c 24 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 32)"
+  # 16 bytes em hexadecimal = 32 caracteres (o que $security.encrypt pede).
+  chave="$(openssl rand -hex 16)"
   [ "${#chave}" -eq 32 ] || { echo "Não consegui gerar a chave." >&2; exit 1; }
   {
     echo "# Segredos do ambiente de TESTE. Nunca coloque aqui WHATSAPP_API_URL/WHATSAPP_API_KEY"
