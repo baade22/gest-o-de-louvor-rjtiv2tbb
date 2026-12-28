@@ -1,0 +1,7 @@
+# Instale com ./preparar.sh (o vosk entra à parte, com --no-deps)
+faster-whisper>=1.1
+av>=12
+numpy
+cffi
+requests
+tqdm

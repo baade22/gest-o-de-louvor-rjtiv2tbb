@@ -1,0 +1,6 @@
+.venv/
+__pycache__/
+resultado*/
+roteiro.txt
+*.mp4
+*.wav
