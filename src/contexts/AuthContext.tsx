@@ -34,6 +34,8 @@ interface AuthContextType {
   canManageContent: boolean // pode alterar músicas, cultos e escalas
   canManageChurch: boolean // pode gerenciar pessoas com acesso
   login: (email: string, pass: string) => Promise<void>
+  /** Segundo passo do login com 2FA: o código que chegou por e-mail. */
+  loginWithCode: (otpId: string, code: string, mfaId: string) => Promise<void>
   logout: () => void
   switchChurch: (churchId: string) => Promise<void>
   refreshAuthData: () => Promise<void>
@@ -170,6 +172,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }
 
+  const loginWithCode = async (otpId: string, code: string, mfaId: string) => {
+    setIsLoading(true)
+    try {
+      await pb.collection('users').authWithOTP(otpId, code, { mfaId })
+      await loadUserData()
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
   const logout = () => {
     pb.authStore.clear()
     localStorage.removeItem('louvorflow_church_id')
@@ -288,6 +300,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         canManageContent,
         canManageChurch,
         login,
+        loginWithCode,
         logout,
         switchChurch,
         refreshAuthData,
