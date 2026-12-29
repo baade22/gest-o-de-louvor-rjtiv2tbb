@@ -61,8 +61,9 @@ class Seguidor(unittest.TestCase):
 
     def test_segue_a_ordem_e_volta_ao_refrao(self):
         trocas = seguir(self.s, cantar(self.s, [1, 2, 3, 4, 3]))
-        # No fim do Verso 2 já espera o refrão; no fim do último refrão antecipa o slide seguinte.
-        self.assertEqual([t.slide for t in trocas], [2, 3, 4, 3, 4])
+        # Entre seções não antecipa: troca quando o cantor começa a parte seguinte.
+        self.assertEqual([t.slide for t in trocas], [2, 3, 4, 3])
+        self.assertEqual([t.motivo for t in trocas], ['antecipado', 'seguinte', 'seguinte', 'seguinte'])
 
     def test_sem_antecipar_troca_quando_comeca_o_slide(self):
         trocas = seguir(self.s, cantar(self.s, [1, 2, 3]), Config(antecipar=False))
@@ -72,7 +73,15 @@ class Seguidor(unittest.TestCase):
     def test_aguenta_palavras_erradas(self):
         ruido = {'desperta': 'de perto', 'alcançou': 'alcançar', 'Digno': 'tino', 'longa': 'lona'}
         trocas = seguir(self.s, cantar(self.s, [1, 2, 3, 4], ruido))
-        self.assertEqual([t.slide for t in trocas], [2, 3, 4, 3])
+        self.assertEqual([t.slide for t in trocas], [2, 3, 4])
+
+    def test_refrao_repetido_nao_pula_para_a_ponte(self):
+        # Como na live de 27/12: refrão (2 slides, o 1º com a linha repetida) cantado 3 vezes.
+        slides = rt.slides_musica(['[REFRÃO]', 'Quem é como o nosso Deus?', 'Quem é como o nosso Deus?',
+                                   'Poderoso nas batalhas', 'Poderoso pra salvar',
+                                   '[PONTE]', 'E Ele reinará para sempre', 'Pra sempre e sempre Ele reinará'])
+        trocas = seguir(slides, cantar(slides, [1, 2, 1, 2, 1, 2, 3]))
+        self.assertEqual([t.slide for t in trocas], [2, 1, 2, 1, 2, 3])
 
     def test_nao_troca_com_conversa_que_nao_e_a_letra(self):
         leituras = [(i * 0.5, 'bom dia irmãos vamos ficar de pé para o momento de oração') for i in range(20)]

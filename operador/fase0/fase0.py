@@ -13,6 +13,7 @@ Detalhes no README.md desta pasta.
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import sys
 import time
@@ -39,6 +40,17 @@ def vocabulario(tr: rt.Trecho) -> list[str]:
     return [p for p in palavras if not p.isdigit()]
 
 
+def salvar_leituras(saida: Path, n: int, motor: str, leituras, proc: float) -> None:
+    pasta = saida / 'leituras'
+    pasta.mkdir(exist_ok=True)
+    (pasta / f'{n}-{motor}.json').write_text(json.dumps({'processamento': proc, 'leituras': leituras}, ensure_ascii=False))
+
+
+def ler_leituras(saida: Path, n: int, motor: str):
+    d = json.loads((saida / 'leituras' / f'{n}-{motor}.json').read_text())
+    return [tuple(x) for x in d['leituras']], d['processamento']
+
+
 def cmd_testar(args):
     import motores
     from relatorio import html_relatorio, json_resultados, notas
@@ -54,14 +66,21 @@ def cmd_testar(args):
     resultados = []
     for n, tr in enumerate(trechos, 1):
         print(f'\n[{n}/{len(trechos)}] {tr.titulo} ({rt.fmt(tr.inicio)}–{rt.fmt(tr.fim)}, {len(tr.slides)} slides)')
-        audio = motores.carregar_audio(args.arquivo, tr.inicio, tr.fim)
         wav = f'trecho-{n}.wav'
-        motores.salvar_wav(audio, saida / wav)
+        if not args.reavaliar:
+            audio = motores.carregar_audio(args.arquivo, tr.inicio, tr.fim)
+            motores.salvar_wav(audio, saida / wav)
         texto = '\n'.join(s.texto for s in tr.slides)
         r = {'trecho': tr, 'wav': wav, 'motores': []}
+        if args.reavaliar:
+            lista = sorted(p.stem.split('-', 1)[1] for p in (saida / 'leituras').glob(f'{n}-*.json'))
         for m in lista:
             t = time.perf_counter()
-            leituras, proc = motores.rodar(m, audio, tr.titulo, texto, vocabulario(tr))
+            if args.reavaliar:
+                leituras, proc = ler_leituras(saida, n, m)
+            else:
+                leituras, proc = motores.rodar(m, audio, tr.titulo, texto, vocabulario(tr))
+                salvar_leituras(saida, n, m, leituras, proc)
             trocas = seguir(tr.slides, leituras, cfg)
             nt = notas(tr, trocas)
             amostra, ultimo = [], -99.0
@@ -74,10 +93,12 @@ def cmd_testar(args):
             resumo = f'{nt["trocas"]} trocas, {nt["slides_vistos"]} slides vistos'
             if tr.marcas:
                 resumo = (f'{nt["tempo_certo"]}% do tempo com o slide certo, {nt["trocas_certas"]} trocas certas, '
-                          f'{nt["erradas"]} erradas, atraso médio {nt["atraso_medio"]}s')
+                          f'{nt["erradas"]} erradas, atraso médio '
+                          + ('–' if nt['atraso_medio'] is None else f'{nt["atraso_medio"]:+.1f}s'))
             print(f'  {m:<24} {resumo}  [{proc:.0f}s de processamento, {time.perf_counter() - t:.0f}s no total]')
         resultados.append(r)
-    rel = html_relatorio(args.arquivo, resultados, saida)
+    rel = html_relatorio(f'{args.arquivo} (decisões refeitas com o que foi ouvido antes)' if args.reavaliar else args.arquivo,
+                         resultados, saida)
     json_resultados(resultados, saida)
     print(f'\nRelatório: {rel.resolve()}')
 
@@ -96,6 +117,9 @@ def main(argv=None):
                         'whisper-medium, whisper-turbo, whisper-small-sem-dica')
     t.add_argument('--saida', default='resultado')
     t.add_argument('--sem-antecipar', action='store_true', help='só troca quando o cantor começa o slide seguinte')
+    t.add_argument('--reavaliar', action='store_true',
+                   help='não roda os motores de novo: usa o que foi ouvido no teste anterior (pasta --saida) '
+                        'e só refaz as decisões e o relatório. Útil depois de mudar o seguidor ou as marcas.')
     t.set_defaults(func=cmd_testar)
     args = p.parse_args(argv)
     try:

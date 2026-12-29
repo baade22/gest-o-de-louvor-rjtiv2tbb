@@ -6,8 +6,10 @@
   outros saltos pesam mais e precisam se repetir em duas leituras seguidas;
 - na dúvida, não troca;
 - não volta ao slide anterior logo depois de trocar (evita "pisca-pisca");
-- modo "antecipar": quando ouve o fim do slide atual, já passa para o próximo,
-  como um operador faz (sem antecipar, troca só quando o cantor começa o slide seguinte).
+- modo "antecipar": quando ouve o fim do slide atual, já passa para o próximo da mesma
+  seção, como um operador faz. No fim de uma seção não antecipa: o louvor ao vivo repete
+  refrão e ponte sem aviso, então espera o cantor começar a parte seguinte
+  (teste com a live de 27/12/2026: antecipar entre seções gerava a maioria das trocas erradas).
 """
 from __future__ import annotations
 
@@ -42,37 +44,58 @@ class Config:
     janela: int = 8          # quantas palavras recentes comparar
     decaimento: float = 0.85  # peso de cada palavra mais antiga
     minimo: float = 0.5      # semelhança mínima para trocar
+    minimo_salto: float = 0.65  # semelhança mínima para um salto (fora da ordem)
     margem: float = 0.12     # quanto o candidato precisa superar o slide atual
     antecipar: bool = True
     fim_palavras: int = 1    # "ouvi o fim do slide" = casou uma das N últimas palavras dele
     bloqueio_volta: float = 5.0  # segundos sem voltar ao slide anterior
+    min_palavras: int = 4    # com menos palavras ouvidas, a nota cai (2 palavras soltas não decidem)
+    confirma_salto: float = 1.0  # segundos que um salto precisa se manter (e 2 leituras)
+    antecipar_entre_secoes: bool = False
 
 
-def semelhanca(cauda: list[str], slide: list[str], decaimento: float) -> tuple[float, int]:
-    """LCS ponderado entre as palavras ouvidas (mais recente no fim) e o texto do slide.
+def semelhanca(cauda: list[str], slide: list[str], decaimento: float, min_palavras: int = 1,
+               salto_max: int = 2) -> tuple[float, int]:
+    """Quanto as palavras ouvidas (mais recente no fim) batem com um trecho seguido do slide.
 
-    Devolve (nota 0..1, posição no slide da palavra mais recente que casou, ou -1).
+    Alinhamento local: as palavras casadas precisam estar quase juntas no slide (pula no
+    máximo `salto_max` palavras do slide ou da cauda entre uma e outra). Assim "centro de
+    todo o meu ser" não casa com "Cristo seja o centro / e todo o meu ser", que tem as
+    mesmas palavras espalhadas. Palavras recentes pesam mais.
+
+    Devolve (nota 0..1, posição no slide da última palavra casada, ou -1).
     """
     n, m = len(cauda), len(slide)
     if n == 0 or m == 0:
         return 0.0, -1
     pesos = [decaimento ** (n - 1 - i) for i in range(n)]
-    total = sum(pesos)
-    # dp[i][j] = (nota, posição da última casada) usando cauda[:i] e slide[:j]
-    dp = [[(0.0, -1)] * (m + 1) for _ in range(n + 1)]
-    for i in range(1, n + 1):
-        wi = pesos[i - 1]
-        a = cauda[i - 1]
-        linha, ant = dp[i], dp[i - 1]
-        for j in range(1, m + 1):
-            melhor = max(ant[j], linha[j - 1], key=lambda x: x[0])
-            if parecida(a, slide[j - 1]):
-                cand = (ant[j - 1][0] + wi, j - 1)
-                if cand[0] > melhor[0] + 1e-9 or (abs(cand[0] - melhor[0]) <= 1e-9 and cand[1] > melhor[1]):
-                    melhor = cand
-            linha[j] = melhor
-    nota, pos = dp[n][m]
-    return nota / total, pos
+    total = sum(decaimento ** k for k in range(max(n, min_palavras)))
+    melhor_cel: dict[tuple[int, int], float] = {}
+    melhor, pos = 0.0, -1
+    for i in range(n):
+        for j in range(m):
+            if not parecida(cauda[i], slide[j]):
+                continue
+            ant = 0.0
+            for di in range(1, salto_max + 2):
+                for dj in range(1, salto_max + 2):
+                    v = melhor_cel.get((i - di, j - dj))
+                    if v is not None and v > ant:
+                        ant = v
+            v = ant + pesos[i]
+            melhor_cel[(i, j)] = v
+            if v > melhor + 1e-9 or (abs(v - melhor) <= 1e-9 and j > pos):
+                melhor, pos = v, j
+    return melhor / total, pos
+
+
+def sufixo_unico(tokens: list[str], minimo: int = 4) -> list[str]:
+    """O menor final do slide que não aparece antes dentro dele (slide com linha repetida)."""
+    for k in range(min(minimo, len(tokens)), len(tokens) + 1):
+        suf = tokens[-k:]
+        if not any(tokens[i:i + k] == suf for i in range(len(tokens) - k)):
+            return suf
+    return tokens
 
 
 @dataclass
@@ -90,13 +113,20 @@ class Seguidor:
     cfg: Config = field(default_factory=Config)
     atual: int = 0  # índice; começa no slide 1, como o operador deixa ao abrir a música
     trocas: list[Troca] = field(default_factory=list)
-    _pendente: tuple[int, int] | None = None
+    _pendente: tuple[int, float] | None = None  # (slide candidato a salto, desde quando)
     _anterior: int | None = None
     _t_troca: float = -1e9
 
     def __post_init__(self):
         self._tokens = [normalizar(s.texto) for s in self.slides]
+        self._fins = [sufixo_unico(tk) for tk in self._tokens]
         self._inicio_secao = {i for i, s in enumerate(self.slides) if i == 0 or s.secao != self.slides[i - 1].secao}
+        self._secao_ini = []
+        self._ultimo_da_secao = set()
+        for i, sl in enumerate(self.slides):
+            self._secao_ini.append(i if i in self._inicio_secao else self._secao_ini[-1])
+            if i + 1 == len(self.slides) or self.slides[i + 1].secao != sl.secao:
+                self._ultimo_da_secao.add(i)
 
     def esperado(self) -> int | None:
         """O slide que um operador esperaria depois do atual.
@@ -132,10 +162,11 @@ class Seguidor:
 
     def ouvir(self, t: float, texto: str) -> None:
         """Chamado a cada leitura do reconhecimento. `texto` = o que foi ouvido recentemente."""
-        cauda = normalizar(texto)[-self.cfg.janela:]
+        todas = normalizar(texto)
+        cauda = todas[-self.cfg.janela:]
         if len(cauda) < 2:
             return
-        notas = [semelhanca(cauda, tk, self.cfg.decaimento) for tk in self._tokens]
+        notas = [semelhanca(cauda, tk, self.cfg.decaimento, self.cfg.min_palavras) for tk in self._tokens]
         ouvido = ' '.join(cauda)
         bloqueado = self._anterior if t - self._t_troca < self.cfg.bloqueio_volta else None
         nota_atual, pos_atual = notas[self.atual]
@@ -148,17 +179,37 @@ class Seguidor:
         ajustadas.sort(reverse=True)
         aj, nota, melhor = ajustadas[0]
 
+        # Logo depois de trocar, o fim do slide que saiu ainda está sendo ouvido: essas
+        # palavras são dele, não motivo para trocar de novo.
+        if bloqueado is not None and notas[bloqueado][0] >= nota - 0.05:
+            self._pendente = None
+            return
+
         if melhor != self.atual and nota >= self.cfg.minimo and aj >= nota_atual + self.cfg.margem:
-            salto = melhor - self.atual not in (1, 2) and melhor != self.esperado()
-            if not salto or self._pendente == (melhor, 1):
-                self._trocar(t, melhor, 'salto' if salto else 'seguinte', ouvido, nota)
+            # Repetir a seção (fim do refrão → começo do refrão) é o normal no louvor, não um salto.
+            repete_secao = self.atual in self._ultimo_da_secao and melhor == self._secao_ini[self.atual]
+            salto = melhor - self.atual not in (1, 2) and melhor != self.esperado() and not repete_secao
+            if salto and nota < self.cfg.minimo_salto:
+                self._pendente = None
                 return
-            self._pendente = (melhor, 1)
+            if not salto:
+                self._trocar(t, melhor, 'repete' if repete_secao else 'seguinte', ouvido, nota)
+                return
+            if self._pendente and self._pendente[0] == melhor:
+                if t - self._pendente[1] >= self.cfg.confirma_salto:
+                    self._trocar(t, melhor, 'salto', ouvido, nota)
+                return
+            self._pendente = (melhor, t)
             return
         self._pendente = None
 
-        # Antecipar: ouvi as últimas palavras do slide atual → já mostra o próximo.
+        # Antecipar: ouvi o fim do slide atual → já mostra o próximo.
         alvo = self.esperado()
+        if alvo is not None and not self.cfg.antecipar_entre_secoes and (
+            alvo != self.atual + 1 or self.slides[alvo].secao != self.slides[self.atual].secao
+        ):
+            alvo = None
+        fim = self._fins[self.atual]
         if (
             self.cfg.antecipar
             and alvo is not None
@@ -166,7 +217,9 @@ class Seguidor:
             and nota_atual >= self.cfg.minimo
             and pos_atual >= len(self._tokens[self.atual]) - self.cfg.fim_palavras
             and t - self._t_troca > 1.5
-            and semelhanca(cauda[-4:], self._tokens[self.atual][-4:], 1.0)[0] >= 0.6
+            # o fim do slide inteiro, não só a última palavra (pega linha repetida dentro do slide)
+            # (se o final teve de ser alongado por causa de linha repetida, precisa vir quase inteiro)
+            and semelhanca(todas[-len(fim):], fim, 1.0, len(fim))[0] >= (0.7 if len(fim) <= 4 else 1 - 0.5 / len(fim))
         ):
             self._trocar(t, alvo, 'antecipado', ouvido, nota_atual)
 

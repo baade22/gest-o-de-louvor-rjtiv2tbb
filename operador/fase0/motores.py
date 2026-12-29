@@ -34,6 +34,7 @@ MOTORES = {
     'whisper-small': 'Whisper small com a letra como dica',
     'whisper-medium': 'Whisper medium com a letra como dica',
     'whisper-turbo': 'Whisper large-v3-turbo com a letra como dica',
+    'whisper-base-sem-dica': 'Whisper base sem dica',
     'whisper-small-sem-dica': 'Whisper small sem dica (mostra se a dica inventa palavras)',
 }
 PADRAO = ['vosk', 'vosk-letra', 'whisper-small']

@@ -45,6 +45,10 @@ open resultado/relatorio.html
 
 Outros motores: `--motores vosk,whisper-small,whisper-turbo`. Sem antecipar: `--sem-antecipar`.
 
+Depois de mudar o `seguidor.py` ou as marcas, não precisa rodar os motores de novo:
+`python fase0.py testar live.mp4 roteiro.txt --reavaliar` usa o que foi ouvido (salvo em
+`resultado/leituras/`) e só refaz as decisões e o relatório, em segundos.
+
 ## O roteiro
 
 Veja `exemplo-roteiro.txt`. Cada trecho começa com `== MÚSICA: nome` ou `== LEITURA: referência`,
@@ -63,6 +67,29 @@ Sem marcas, o relatório mostra as trocas para você conferir ouvindo.
 - **Louvor com a banda toda é o teste difícil.** Se falhar só aí, repetir com a voz isolada pela
   X32 (saída USB) antes de desistir.
 - Processamento acima de 1x significa que o computador não acompanha: usar um modelo menor.
+
+## Primeiro resultado: live de 27/12/2026 (Culto de Missões)
+
+Áudio da live com a banda toda; referência marcada a partir da transcrição completa (Whisper
+medium, palavra por palavra). Servidor de 4 núcleos, só CPU.
+
+| Trecho | Melhor motor | Tempo com slide certo | Trocas certas | Erradas | Atraso |
+|---|---|---|---|---|---|
+| Leitura (Jeremias 2:1-13) | Vosk pequeno | 93% | 12/12 | 0 | −0,3 s |
+| Leitura | Whisper base | 92% | 12/12 | 0 | +0,6 s |
+| Música "Quem é como nosso Deus" | Whisper small com a letra | 74% | 20/23 | 11 | +1,7 s |
+| Música "Jesus é o centro" | Whisper small com a letra | 73% | 8/15 | 10 | +3,3 s |
+
+- **Leitura bíblica: pronta para a Fase 1.** Até o Vosk pequeno (31 MB, 0,2x do tempo real) acerta tudo.
+- **Louvor com a banda:** o Vosk não entende canto (9–12%). O Whisper entende, mas só com a
+  letra como dica (sem dica cai para 21–48%) e ainda erra umas 10 trocas por música, em
+  parte porque a dica às vezes faz ele "ouvir" a letra no instrumental. Serve para "só observar";
+  troca automática pede voz isolada pela X32 e/ou modelo maior.
+- Whisper small levou 0,5x do tempo real aqui; num Mac com chip M deve sobrar.
+- Ajustes que vieram desta live: não antecipar entre seções (o louvor repete refrão e ponte
+  sem aviso); linha repetida dentro do slide não conta como "fim do slide"; palavras precisam
+  estar quase juntas no slide; o fim do slide que acabou de sair não provoca nova troca;
+  salto fora da ordem precisa durar 1 s e ter nota maior; repetir a seção não é salto.
 
 ## Arquivos
 

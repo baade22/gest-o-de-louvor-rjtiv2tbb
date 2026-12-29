@@ -120,7 +120,7 @@ def html_relatorio(arquivo: str, resultados: list[dict], saida: Path) -> Path:
         refr = {s.numero for s in tr.slides if s.refrao}
         if tr.marcas:
             verdade = [Troca(t - tr.inicio, s, '', '', 0) for t, s in tr.marcas]
-            p.append('<b>Marcado por você (a live)</b>' + _barra(linha_do_tempo(verdade, dur, tr.marcas[0][1]), dur, refr))
+            p.append('<b>Referência (marcas do roteiro)</b>' + _barra(linha_do_tempo(verdade, dur, tr.marcas[0][1]), dur, refr))
         for m in r['motores']:
             p.append(f'<b>{html.escape(m["descricao"])}</b>' + _barra(linha_do_tempo(m['trocas'], dur), dur, refr))
         for m in r['motores']:
