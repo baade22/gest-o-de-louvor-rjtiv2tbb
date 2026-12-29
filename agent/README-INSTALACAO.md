@@ -1,4 +1,4 @@
-# 🚀 Guia de Instalação e Uso do LouvorFlow Agent v0.0.50
+# 🚀 Guia de Instalação e Uso do LouvorFlow Agent v0.0.51
 
 Este guia passo a passo foi preparado para permitir que qualquer operador de multimídia, som ou projeção instale e execute o **LouvorFlow Agent** no computador da igreja (onde está instalado o Holyrics).
 
@@ -30,7 +30,7 @@ Este guia passo a passo foi preparado para permitir que qualquer operador de mul
 
 ## 📥 Como Descompactar e Iniciar o Agent
 
-1. Descompacte o arquivo `LouvorFlow-Agent-0.0.50.zip` em uma pasta de sua preferência (por exemplo: `C:\LouvorFlow-Agent` ou na Área de Trabalho).
+1. Descompacte o arquivo `LouvorFlow-Agent-0.0.51.zip` em uma pasta de sua preferência (por exemplo: `C:\LouvorFlow-Agent` ou na Área de Trabalho).
 2. Abra o terminal na pasta descompactada:
    - **No Windows:** Abra a pasta, segure `Shift`, clique com o botão direito do mouse em um espaço vazio e escolha **"Abrir na janela do PowerShell"** (ou **"Abrir no Terminal"**).
 3. Como os arquivos compilados já estão na pasta `dist/`, você pode iniciar com um duplo clique no script ou via terminal:
@@ -42,7 +42,7 @@ Este guia passo a passo foi preparado para permitir que qualquer operador de mul
 4. Ao iniciar, o terminal mostrará:
    ```text
    ====================================================
-         LouvorFlow Agent v0.0.50 — Holyrics Bridge
+         LouvorFlow Agent v0.0.51 — Holyrics Bridge
    ====================================================
    [Agent Web] Painel local disponível em http://localhost:8765
    [Agent] Serviço iniciado.
@@ -113,7 +113,7 @@ Agora você pode enviar músicas diretamente do LouvorFlow para a playlist do Ho
 - Se alguma música do repertório não existir no banco do Holyrics, o Agent aciona o comando `CREATE_SONG` para criá-la automaticamente com slides/estrofes formatados e salva o ID retornado no LouvorFlow para sincronizações futuras instantâneas.
 - O comando `GET_LYRICS_PLAYLIST` e `ADD_LYRICS_TO_PLAYLIST` garantem que as músicas entrem na ordem da escala sem duplicar itens já existentes na playlist do dia.
 
-### 5. Baixar do YouTube (v0.0.50)
+### 5. Baixar do YouTube (v0.0.51)
 
 - Na Mídia, **Baixar do YouTube** pede o download primeiro ao servidor do LouvorFlow.
 - Se o servidor não conseguir (YouTube bloqueou, arquivo maior que 100 MB), este computador baixa
