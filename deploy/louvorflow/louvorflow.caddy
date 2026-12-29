@@ -18,12 +18,15 @@
 		-Server
 	}
 
-	# O Caddy põe no X-Forwarded-For o IP real de quem chamou. A migração 0042 usa esse
-	# cabeçalho para a trava de login contar por pessoa, e não todo mundo junto.
-	# Por isso, na Cloudflare, este endereço fica com a nuvem CINZA (só DNS).
+	# O PocketBase recebe no X-Forwarded-For só o IP real de quem chamou ({client_ip}: o
+	# CF-Connecting-IP quando o pedido vem da Cloudflare, senão o IP da conexão; ver o
+	# Caddyfile principal). A migração 0042 usa esse cabeçalho para a trava de login contar
+	# por pessoa. Funciona com a nuvem cinza ou laranja.
 	@backend path /api/* /_/* /_ /backend/*
 	handle @backend {
-		reverse_proxy pocketbase:8090
+		reverse_proxy pocketbase:8090 {
+			header_up X-Forwarded-For {client_ip}
+		}
 	}
 
 	handle {
