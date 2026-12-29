@@ -19,7 +19,6 @@ import {
   Megaphone,
   LampCeiling,
   ListChecks,
-  UserPlus,
   LogOut,
   Menu,
   X,
@@ -350,7 +349,6 @@ export default function Layout() {
           icon: Users,
           allowed: can('admin.pessoas.ver'),
         },
-        { to: '/convites', label: 'Convites', icon: UserPlus, allowed: can('admin.pessoas.novo') },
         {
           to: '/perfis-acesso',
           label: 'Perfis de acesso',

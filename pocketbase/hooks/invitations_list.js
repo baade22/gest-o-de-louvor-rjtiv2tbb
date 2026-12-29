@@ -120,6 +120,7 @@ routerAdd(
           church_id: inv.getString('church_id'),
           email: inv.getString('email'),
           name: inv.getString('name'),
+          phone: inv.getString('phone'),
           token: inv.getString('token'),
           role: inv.getString('role'),
           operational_roles: opRoles,

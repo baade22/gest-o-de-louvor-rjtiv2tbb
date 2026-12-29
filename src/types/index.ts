@@ -111,6 +111,8 @@ export interface Invitation {
   church_id: string
   email: string
   name: string
+  /** Telefone/WhatsApp informado no convite (vai para a conta ao aceitar) */
+  phone?: string
   token: string
   role: AppRole
   operational_roles?: OperationalRole[]

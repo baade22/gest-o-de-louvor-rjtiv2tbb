@@ -38,7 +38,6 @@ import ProjectionModule from '@/pages/ProjectionModule'
 import MediaModule from '@/pages/MediaModule'
 import LightingModule from '@/pages/LightingModule'
 import TasksModule from '@/pages/TasksModule'
-import InvitationsManagement from '@/pages/InvitationsManagement'
 import InviteAccept from '@/pages/InviteAccept'
 import ResetPassword from '@/pages/ResetPassword'
 import PublicCampaign from '@/pages/PublicCampaign'
@@ -535,15 +534,8 @@ const App = () => (
               }
             />
 
-            {/* Gestão de Convites */}
-            <Route
-              path="/convites"
-              element={
-                <RequireAuth requirePermission="admin.pessoas.novo">
-                  <InvitationsManagement />
-                </RequireAuth>
-              }
-            />
+            {/* Convites agora ficam dentro de Usuários (link antigo continua valendo) */}
+            <Route path="/convites" element={<Navigate to="/musicians" replace />} />
 
             {/* Membresia (fichas com dados pessoais: só MASTER/ADMIN) */}
             <Route

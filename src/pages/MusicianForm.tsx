@@ -8,7 +8,8 @@ import {
   listAccessProfiles,
   type AccessLogEntry,
 } from '@/services/accessProfiles'
-import type { AccessProfile, Role } from '@/types'
+import type { AccessProfile, Invitation, Role } from '@/types'
+import { inviteLink, inviteWhatsAppLink } from '@/lib/invites'
 import {
   ACCESS_MODULES,
   ACTION_LABELS,
@@ -18,7 +19,7 @@ import {
   summarizeProfile,
   type AccessAction,
 } from '@/lib/accessCatalog'
-import { ArrowLeft, Save, Check, Crown, Info, Lock } from 'lucide-react'
+import { ArrowLeft, Save, Check, Copy, Crown, Info, Lock, MessageCircle, Send } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -59,6 +60,13 @@ export default function MusicianForm() {
   const [history, setHistory] = useState<AccessLogEntry[]>([])
   const [showDetail, setShowDetail] = useState(false)
   const [targetWasMaster, setTargetWasMaster] = useState(false)
+  // Pessoa nova entra por convite: depois de salvar mostramos o link para enviar
+  const [generated, setGenerated] = useState<{
+    link: string
+    name: string
+    phone: string
+  } | null>(null)
+  const [copied, setCopied] = useState(false)
 
   const [formData, setFormData] = useState({
     name: '',
@@ -112,7 +120,10 @@ export default function MusicianForm() {
           setTargetWasMaster(data.role === 'MASTER')
         } catch (err: unknown) {
           console.error('Erro ao carregar dados do músico:', err)
-          const errorObj = err as { data?: { message?: string }; message?: string }
+          const errorObj = err as {
+            data?: { message?: string }
+            message?: string
+          }
           const errorMsg =
             errorObj.data?.message ||
             errorObj.message ||
@@ -270,6 +281,42 @@ export default function MusicianForm() {
     }
 
     setIsSubmitting(true)
+    if (!isEditing) {
+      // Pessoa nova: gera o convite (a própria pessoa cria a senha pelo link)
+      try {
+        const res = await pb.send<{ invitation: Invitation }>('/backend/v1/invitations/create', {
+          method: 'POST',
+          body: {
+            church_id: currentChurch.id,
+            name: trimmedName,
+            email: trimmedEmail,
+            phone: formData.phone.trim(),
+            is_master: formData.is_master,
+            access_profiles: formData.is_master ? [] : formData.access_profiles,
+            role_ids: formData.selectedRoleIds,
+          },
+        })
+        setGenerated({
+          link: inviteLink(res.invitation.token),
+          name: trimmedName,
+          phone: formData.phone.trim(),
+        })
+        window.scrollTo({ top: 0 })
+      } catch (err: unknown) {
+        const errorObj = err as {
+          data?: { message?: string }
+          message?: string
+        }
+        toast({
+          title: 'Não deu para gerar o convite',
+          description: errorObj.data?.message || errorObj.message || 'Tente novamente.',
+          variant: 'destructive',
+        })
+      } finally {
+        setIsSubmitting(false)
+      }
+      return
+    }
     try {
       // PERSISTÊNCIA REAL: Dispara para a API do backend
       // O backend persiste em _pb_users_auth_ (name, email), church_members e member_roles
@@ -310,6 +357,95 @@ export default function MusicianForm() {
     }
   }
 
+  const copyLink = async () => {
+    if (!generated) return
+    try {
+      await navigator.clipboard.writeText(generated.link)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 3000)
+    } catch (_) {
+      toast({
+        title: 'Não deu para copiar',
+        description: 'Selecione o link e copie à mão.',
+      })
+    }
+  }
+
+  if (generated) {
+    return (
+      <div className="max-w-3xl mx-auto space-y-6">
+        <Link
+          to="/musicians"
+          className="inline-flex items-center gap-2 text-sm font-medium text-slate-500 hover:text-slate-800 transition-colors"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          Voltar para Usuários
+        </Link>
+        <div className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-xs space-y-5">
+          <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-sm space-y-1">
+            <p className="flex items-center gap-2 font-bold">
+              <Check className="h-5 w-5 text-emerald-700" />
+              Convite de {generated.name} pronto
+            </p>
+            <p className="text-xs">
+              Envie o link para a pessoa. Ela abre, cria a própria senha e já entra com os perfis
+              que você marcou. O link vale 7 dias e fica em Usuários, em "Convites aguardando".
+            </p>
+          </div>
+          <div className="space-y-1.5">
+            <Label className="text-xs font-semibold text-slate-700">Link do convite</Label>
+            <Input
+              readOnly
+              value={generated.link}
+              onFocus={(e) => e.currentTarget.select()}
+              className="font-mono text-xs bg-slate-50 rounded-xl"
+            />
+          </div>
+          <div className="flex flex-col sm:flex-row gap-2">
+            <a
+              href={inviteWhatsAppLink(
+                generated.phone,
+                generated.name,
+                generated.link,
+                currentChurch?.name,
+              )}
+              target="_blank"
+              rel="noreferrer"
+              className="sm:flex-1"
+            >
+              <Button className="w-full rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold gap-2">
+                <MessageCircle className="h-4 w-4" />
+                Enviar pelo WhatsApp
+              </Button>
+            </a>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={copyLink}
+              className="sm:flex-1 rounded-xl font-semibold gap-2"
+            >
+              {copied ? (
+                <Check className="h-4 w-4 text-emerald-600" />
+              ) : (
+                <Copy className="h-4 w-4" />
+              )}
+              {copied ? 'Copiado!' : 'Copiar link'}
+            </Button>
+          </div>
+          <div className="flex justify-end pt-2 border-t border-slate-100">
+            <Button
+              type="button"
+              onClick={() => navigate('/musicians')}
+              className="rounded-xl bg-slate-900 text-white font-semibold"
+            >
+              Concluir
+            </Button>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
   if (isLoading) {
     return (
       <div className="flex h-64 items-center justify-center">
@@ -333,11 +469,12 @@ export default function MusicianForm() {
       <div className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-xs">
         <div className="mb-6">
           <h1 className="text-2xl font-bold text-slate-900">
-            {isEditing ? 'Editar pessoa' : 'Dar acesso a uma pessoa'}
+            {isEditing ? 'Editar pessoa' : 'Novo usuário'}
           </h1>
           <p className="text-xs text-slate-500 mt-1">
-            Informe os dados da pessoa e os perfis de acesso: eles dizem o que ela vê e o que pode
-            mudar.
+            {isEditing
+              ? 'Os perfis de acesso dizem o que a pessoa vê e o que pode mudar.'
+              : 'Informe os dados e os perfis de acesso. Ao salvar sai um link de convite para enviar à pessoa: ela mesma cria a senha.'}
           </p>
         </div>
 
@@ -386,20 +523,22 @@ export default function MusicianForm() {
             </div>
           </div>
 
-          <div className="flex items-center justify-between p-3 rounded-xl border border-slate-200">
-            <Label
-              htmlFor="active-toggle"
-              className="text-xs font-semibold text-slate-700 cursor-pointer"
-            >
-              Acesso ativo (desligue para suspender sem apagar)
-            </Label>
-            <Switch
-              id="active-toggle"
-              checked={formData.is_active}
-              disabled={lockedMaster || editingSelf}
-              onCheckedChange={(checked) => setFormData({ ...formData, is_active: checked })}
-            />
-          </div>
+          {isEditing && (
+            <div className="flex items-center justify-between p-3 rounded-xl border border-slate-200">
+              <Label
+                htmlFor="active-toggle"
+                className="text-xs font-semibold text-slate-700 cursor-pointer"
+              >
+                Acesso ativo (desligue para suspender sem apagar)
+              </Label>
+              <Switch
+                id="active-toggle"
+                checked={formData.is_active}
+                disabled={lockedMaster || editingSelf}
+                onCheckedChange={(checked) => setFormData({ ...formData, is_active: checked })}
+              />
+            </div>
+          )}
 
           {/* Acesso: Master ou perfis de acesso (os acessos dos perfis somam) */}
           <div className="space-y-3 pt-2">
@@ -659,12 +798,14 @@ export default function MusicianForm() {
               disabled={isSubmitting}
               className="rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-semibold gap-2"
             >
-              <Save className="h-4 w-4" />
+              {isEditing ? <Save className="h-4 w-4" /> : <Send className="h-4 w-4" />}
               {isSubmitting
-                ? 'Gravando no banco...'
+                ? isEditing
+                  ? 'Salvando...'
+                  : 'Gerando convite...'
                 : isEditing
                   ? 'Salvar Alterações'
-                  : 'Cadastrar usuário'}
+                  : 'Gerar convite'}
             </Button>
           </div>
         </form>
