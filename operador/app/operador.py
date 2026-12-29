@@ -4,7 +4,8 @@
   python operador.py --holyrics http://192.168.0.10:8091 --token SEU_TOKEN
   python operador.py --listar-entradas
 
-Abre o painel em http://127.0.0.1:8770. Começa em "Só observar": mostra quando trocaria e
+Abre o painel em http://127.0.0.1:8770. Quando ouve uma passagem ("Jeremias capítulo dois, do um
+ao treze"), mostra o botão "Abrir Jeremias 2:1-13": quem abre é o operador. Começa em "Só observar": mostra quando trocaria e
 compara com o que o operador fez. Em "Automático", só avança a leitura bíblica, um versículo
 por vez; voltar, pular e músicas continuam com o operador. Detalhes no README.md.
 """
@@ -24,6 +25,7 @@ AQUI = Path(__file__).resolve().parent
 sys.path.insert(0, str(AQUI.parent / 'fase0'))
 
 import apresentacao as apr  # noqa: E402
+import referencia_falada  # noqa: E402
 import biblia as bb  # noqa: E402
 from holyrics import Holyrics, HolyricsErro  # noqa: E402
 from seguidor import Config, Seguidor  # noqa: E402
@@ -46,6 +48,9 @@ class Operador:
         self.nivel = 0.0
         self.erro = ''
         self.sugestao: dict | None = None
+        self.referencia: dict | None = None  # passagem ouvida, esperando o operador abrir
+        self._candidata: tuple[str, float] | None = None
+        self._abertas: list[tuple[str, float]] = []  # abertas ou ignoradas há pouco
         self.eventos: list[dict] = []   # últimas trocas/sugestões para o painel
         self.placar = {'operador': 0, 'acertos': 0, 'sugestoes': 0, 'automaticas': 0}
         # Para comparar com o operador: trocas previstas e trocas feitas por ele, ainda sem par.
@@ -64,7 +69,7 @@ class Operador:
             ev['audio'] = round(self.audio_pos, 1)  # teste com gravação: segundo do arquivo
         with self.registro.open('a', encoding='utf-8') as f:
             f.write(json.dumps(ev, ensure_ascii=False) + '\n')
-        if tipo in ('sugestao', 'automatico', 'operador', 'apresentacao', 'erro'):
+        if tipo in ('sugestao', 'automatico', 'operador', 'apresentacao', 'erro', 'referencia', 'abriu'):
             self.eventos = (self.eventos + [ev])[-30:]
 
     # ------------------------------------------------------------- Holyrics
@@ -142,10 +147,47 @@ class Operador:
                   **({'adiantado_s': round(antes, 1)} if antes is not None else {}))
 
     # ------------------------------------------------------------- áudio
+    REF_VALIDADE = 90.0  # segundos que o botão "Abrir" fica no painel
+
+    REF_ESTAVEL = 1.2    # segundos sem mudar antes de mostrar (a frase ainda está sendo dita)
+
+    def _referencia(self, texto: str):
+        agora = time.time()
+        if self.referencia and agora - self.referencia['desde'] > self.REF_VALIDADE:
+            self.referencia = None
+        achadas = referencia_falada.achar(' '.join(texto.split()[-25:]))
+        ref = achadas[-1] if achadas else None
+        if ref and self._na_tela(ref):
+            self._candidata = None
+            if self.referencia and self._na_tela(self.referencia['ref']):
+                self.referencia = None
+            return
+        if ref != (self._candidata or (None, 0))[0]:
+            self._candidata = (ref, agora) if ref else None
+            return
+        if not ref or agora - self._candidata[1] < self.REF_ESTAVEL:
+            return
+        if self.referencia and self.referencia['ref'] == ref:
+            return
+        if any(r == ref and agora - t < 60 for r, t in self._abertas):
+            return  # acabou de ser aberta ou ignorada
+        self.referencia = {'ref': ref, 'desde': agora, 'hora': time.strftime('%H:%M:%S')}
+        self._log('referencia', ref=ref, ouvido=' '.join(texto.split()[-25:]))
+
+    def _na_tela(self, ref: str) -> bool:
+        """A passagem ouvida é do mesmo capítulo que já está na tela (é a leitura em andamento)."""
+        if not self.ap or self.ap.tipo != 'verse':
+            return False
+        a = {(l, c) for l, c, _ in bb.referencias(self.ap.nome)}
+        b = {(l, c) for l, c, _ in bb.referencias(ref)}
+        return bool(a and b and b <= a)
+
     def ouvir(self, texto: str, nivel: float, audio_pos: float | None = None):
         with self.trava:
             self.audio_pos = audio_pos
             self.ouvido, self.nivel = texto, nivel
+            if not self.pausado:
+                self._referencia(texto)
             if self.pausado or not self.seg or not self.ap:
                 return
             antes = self.seg.atual
@@ -193,6 +235,7 @@ class Operador:
                     'previsto': (self.seg.atual + 1) if self.seg else None,
                 },
                 'sugestao': self.sugestao, 'eventos': self.eventos[-12:][::-1],
+                'referencia': self.referencia and {'ref': self.referencia['ref'], 'hora': self.referencia['hora']},
             }
 
     def acao(self, nome: str):
@@ -203,6 +246,24 @@ class Operador:
                 self.pausado = True
             elif nome == 'continuar':
                 self.pausado = False
+            elif nome == 'abrir':
+                if not self.referencia:
+                    return
+                ref = self.referencia['ref']
+                try:
+                    self.h.abrir_versiculos(ref)
+                    self.referencia = None
+                    self._abertas = (self._abertas + [(ref, time.time())])[-20:]
+                    self._log('abriu', ref=ref)
+                except HolyricsErro as e:
+                    self.erro = str(e)
+                    self._log('erro', mensagem=str(e))
+                return
+            elif nome == 'descartar':
+                if self.referencia:
+                    self._log('descartou', ref=self.referencia['ref'])
+                    self._abertas = (self._abertas + [(self.referencia['ref'], time.time())])[-20:]
+                self.referencia = None
             elif nome in ('proximo', 'anterior'):
                 try:
                     (self.h.proximo if nome == 'proximo' else self.h.anterior)()
@@ -342,7 +403,8 @@ def _tempo(t: str) -> float:
 def main(argv=None):
     p = argparse.ArgumentParser(description='Operador do LouvorFlow: acompanha a leitura bíblica no Holyrics')
     p.add_argument('--holyrics', default='http://127.0.0.1:8091', help='endereço do API Server do Holyrics')
-    p.add_argument('--token', help='token do API Server (com GetCurrentPresentation, ActionGoToIndex, ActionNext, ActionPrevious)')
+    p.add_argument('--token', help='token do API Server (com GetCurrentPresentation, ActionGoToIndex, ActionNext, '
+                   'ActionPrevious e ShowVerse)')
     p.add_argument('--entrada', help='número ou nome da entrada de áudio (veja --listar-entradas)')
     p.add_argument('--listar-entradas', action='store_true')
     p.add_argument('--modelo', default='pequeno', choices=['pequeno', 'grande'], help='modelo Vosk')

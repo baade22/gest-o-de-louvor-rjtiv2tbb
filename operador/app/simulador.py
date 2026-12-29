@@ -4,7 +4,7 @@
   python simulador.py --referencia "Jeremias 2:1-13"
 
 Responde em http://127.0.0.1:8091/api/... como o API Server do Holyrics:
-GetCurrentPresentation, ActionGoToIndex, ActionNext, ActionPrevious.
+GetCurrentPresentation, ActionGoToIndex, ActionNext, ActionPrevious, ShowVerse.
 Para simular um operador humano no modo "Só observar", use --teste-operador no operador.py.
 """
 from __future__ import annotations
@@ -37,11 +37,11 @@ class Estado:
 
 def main(argv=None):
     p = argparse.ArgumentParser()
-    p.add_argument('--referencia', default='Jeremias 2:1-13')
+    p.add_argument('--referencia', default='Jeremias 2:1-13', help='passagem já aberta; "" = nada na tela')
     p.add_argument('--porta', type=int, default=8091)
     p.add_argument('--velocidade', type=float, default=1.0)
     a = p.parse_args(argv)
-    total = len(bb.Biblia().expandir(bb.referencias(a.referencia)))
+    total = len(bb.Biblia().expandir(bb.referencias(a.referencia))) if a.referencia else 0
     est = Estado(a.referencia, total, a.velocidade)
 
     class H(BaseHTTPRequestHandler):
@@ -53,11 +53,19 @@ def main(argv=None):
             n = int(self.headers.get('Content-Length') or 0)
             corpo = json.loads(self.rfile.read(n) or b'{}')
             dados = None
-            if acao == 'GetCurrentPresentation':
+            if acao == 'GetCurrentPresentation' and not est.nome:
+                dados = None
+            elif acao == 'GetCurrentPresentation':
                 dados = {'id': 'v1', 'type': 'verse', 'name': est.nome, 'slide_number': est.slide + 1,
                          'total_slides': est.total, 'slide_type': 'default'}
             elif acao == 'ActionGoToIndex':
                 est.ir(int(corpo.get('index', 0)), 'Operador automático')
+            elif acao == 'ShowVerse':
+                ref = corpo.get('references') or ''
+                n = len(bb.Biblia().expandir(bb.referencias(ref)))
+                with est.trava:
+                    est.nome, est.total, est.slide = ref, max(1, n), 0
+                print(f'  abriu "{ref}" ({n} slides)', flush=True)
             elif acao == 'ActionNext':
                 est.ir(est.slide + 1, 'botão Próximo')
             elif acao == 'ActionPrevious':

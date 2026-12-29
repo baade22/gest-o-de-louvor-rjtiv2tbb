@@ -4,6 +4,7 @@ Ações usadas (documentação: github.com/holyrics/API-Server):
   GetCurrentPresentation  o que está na tela (tipo, nome, slide atual, total e, em música/texto, os slides)
   ActionGoToIndex         vai para um slide (índice começa em 0)
   ActionNext / ActionPrevious
+  ShowVerse               abre uma passagem pela referência (botão "Abrir" do painel)
 
 O token precisa ter essas ações liberadas. Fica só neste computador.
 """
@@ -48,6 +49,10 @@ class Holyrics:
 
     def ir_para(self, indice: int) -> None:
         self.chamar('ActionGoToIndex', {'index': int(indice)})
+
+    def abrir_versiculos(self, referencias: str) -> None:
+        """Abre uma passagem, ex. 'Jeremias 2:1-13' (precisa da permissão ShowVerse no token)."""
+        self.chamar('ShowVerse', {'references': referencias})
 
     def proximo(self) -> None:
         self.chamar('ActionNext')

@@ -24,6 +24,24 @@ class Referencias(unittest.TestCase):
         self.assertEqual(len(bb.Biblia().expandir([(19, 23, None)])), 6)
 
 
+class ReferenciaFalada(unittest.TestCase):
+    def test_numeros_por_extenso(self):
+        import referencia_falada as rf
+        casos = {
+            'vamos ler jeremias capítulo dois do um ao treze': ['Jeremias 2:1-13'],
+            'jeremias capítulo dois do verso ao treze': ['Jeremias 2:1-13'],
+            'primeira coríntios treze versículo quatro': ['1 Coríntios 13:4'],
+            'salmo cento e dezenove': ['Salmos 119'],
+            'lá em hebreus treze três ele diz': ['Hebreus 13:3'],
+            'em mateus vinte e quatro catorze': ['Mateus 24:14'],
+            'Jeremias 2, do 1 ao 13': ['Jeremias 2:1-13'],
+            'a mim me veio a palavra do senhor dizendo': [],
+            'dez reais de oferta': [],
+        }
+        for frase, esperado in casos.items():
+            self.assertEqual(rf.achar(frase), esperado, frase)
+
+
 class LerApresentacao(unittest.TestCase):
     def test_versiculos_um_por_slide(self):
         ap = apr.ler({'type': 'verse', 'name': 'Jeremias 2:1-13', 'slide_number': 3, 'total_slides': 13}, bb.Biblia())
@@ -110,6 +128,24 @@ class OperadorTeste(unittest.TestCase):
         op.consultar_holyrics()
         self.assertEqual(op.placar['operador'], 1)
         self.assertEqual(op.placar['acertos'], 1)
+
+    def test_ouve_passagem_e_operador_abre(self):
+        h = HolyricsFalso('', 0)
+        h.dados = None
+        h.abertas = []
+        h.apresentacao = lambda: h.dados
+        h.abrir_versiculos = lambda ref: h.abertas.append(ref)
+        op = Operador(h, self.biblia, Path(self.tmp.name) / 'r.jsonl', 'observar')
+        op.REF_ESTAVEL = 0.0
+        for _ in range(3):
+            op.ouvir('vamos ler jeremias capítulo dois do um ao treze', 0.1)
+        self.assertEqual(op.estado()['referencia']['ref'], 'Jeremias 2:1-13')
+        op.acao('abrir')
+        self.assertEqual(h.abertas, ['Jeremias 2:1-13'])
+        self.assertIsNone(op.estado()['referencia'])
+        op.ouvir('vamos ler jeremias capítulo dois do um ao treze', 0.1)
+        op.ouvir('vamos ler jeremias capítulo dois do um ao treze', 0.1)
+        self.assertIsNone(op.estado()['referencia'])  # não oferece de novo logo depois
 
     def test_pausado_nao_decide(self):
         h, op = self.novo('automatico')

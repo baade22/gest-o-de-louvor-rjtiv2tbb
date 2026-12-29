@@ -23,13 +23,21 @@ ainda erra demais (ver `../fase0/README.md`).
 5. Grava um registro de tudo (`registros/culto-....jsonl`) e, por padrão, o áudio da entrada
    (`.wav`, ~115 MB por hora), para refazer os testes depois com o que aconteceu de verdade.
 
+**Abrir a passagem pela voz:** quando ouve uma referência ("Jeremias capítulo dois, do um ao
+treze"), o painel mostra um botão grande **Abrir Jeremias 2:1-13 no Holyrics**; o operador
+confirma com um clique (ou Ignorar). Não abre sozinho porque a pregação cita passagens de passagem.
+Na live de 27/12: ouviu e abriu "Jeremias 2:1-13" e acompanhou os 13 versículos; em 20 minutos de
+fala e pregação sugeriu só 1 passagem (Hebreus 13:3, citada de verdade). Mostra a sugestão depois de
+1,2 s sem mudar (a frase ainda está sendo dita) e não repete por 60 s uma passagem aberta ou ignorada.
+
 Painel: http://127.0.0.1:8770 (Só observar, Automático, Pausar, Anterior, Próximo, o que está
 ouvindo, a última decisão e o placar do culto).
 
 ## No Holyrics
 
 Configurações → API Server: ativar, anotar a porta (padrão 8091) e criar um token com as
-permissões **GetCurrentPresentation**, **ActionGoToIndex**, **ActionNext** e **ActionPrevious**.
+permissões **GetCurrentPresentation**, **ActionGoToIndex**, **ActionNext**, **ActionPrevious**
+e **ShowVerse** (para o botão Abrir).
 Se o Operador rodar em outro computador (ex.: o Mac na mesa de som), os dois precisam estar
 na mesma rede e o endereço é o IP do PC do Holyrics.
 
@@ -70,6 +78,7 @@ automático 12 de 12 avanços certos, 0 errados; só observar 12 de 12 previstas
 - `holyrics.py` – chamadas ao API Server
 - `apresentacao.py` – transforma a apresentação do Holyrics em slides para o motor
 - `biblia.py` – referências ("Jr 2.1-13") e texto da Bíblia Livre
+- `referencia_falada.py` – acha passagens no que foi falado (números por extenso)
 - `painel.html` – painel local
 - `simulador.py` – Holyrics de mentira para testes
 - `test_app.py` – testes sem áudio (`python -m unittest test_app.py`)

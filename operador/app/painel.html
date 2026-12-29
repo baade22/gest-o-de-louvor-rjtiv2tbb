@@ -25,6 +25,11 @@ table{width:100%;border-collapse:collapse;font-size:13px}td{padding:5px 4px;bord
 </style></head><body>
 <header><h1>Operador · leitura bíblica</h1><small id="versao"></small></header>
 <div class="erro" id="erro"></div>
+<div id="ref" style="display:none;margin:12px 18px 0;padding:14px 16px;border-radius:12px;background:#1e3a8a;border:1px solid #3b82f6;align-items:center;gap:12px;flex-wrap:wrap">
+  <div style="flex:1;min-width:220px"><div class="rot" style="color:#bfdbfe">Ouvi uma passagem <span id="ref-hora"></span></div><div class="grande" id="ref-nome"></div></div>
+  <button style="background:#22c55e;border-color:#22c55e;color:#052e16;font-size:18px" onclick="acao('abrir')">Abrir no Holyrics</button>
+  <button onclick="acao('descartar')">Ignorar</button>
+</div>
 <main>
   <section class="card">
     <div class="rot">No Holyrics agora</div>
@@ -63,7 +68,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}td{padding:5px 4px;bord
   </section>
 </main>
 <script>
-const NOMES={sugestao:'Eu trocaria',automatico:'Troquei',operador:'Operador trocou',apresentacao:'Abriu',erro:'Erro'}
+const NOMES={sugestao:'Eu trocaria',automatico:'Troquei',operador:'Operador trocou',apresentacao:'Na tela',erro:'Erro',referencia:'Ouvi',abriu:'Abri'}
 async function acao(a){await fetch('/acao/'+a,{method:'POST'});atualizar()}
 function esc(s){return String(s??'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}
 async function atualizar(){
@@ -80,10 +85,12 @@ async function atualizar(){
   document.getElementById('nivel').style.width=Math.min(100,e.nivel*400)+'%'
   document.getElementById('ouvido').textContent=e.ouvido||'…'
   const s=e.sugestao;document.getElementById('sug').textContent=s?`${s.hora} → slide ${s.slide} (${s.nome})`:'–'
+  const r=e.referencia,rb=document.getElementById('ref');rb.style.display=r?'flex':'none'
+  if(r){document.getElementById('ref-nome').textContent=r.ref;document.getElementById('ref-hora').textContent='às '+r.hora}
   document.getElementById('p-op').textContent=e.placar.operador
   document.getElementById('p-ac').textContent=e.placar.acertos
   document.getElementById('p-au').textContent=e.placar.automaticas
-  document.getElementById('hist').innerHTML=e.eventos.map(v=>`<tr><td>${v.hora}</td><td>${NOMES[v.tipo]||v.tipo}</td><td>${esc(v.para?('slide '+v.para):(v.nome||v.mensagem||''))}${v.previsto?' ✓':''}</td></tr>`).join('')
+  document.getElementById('hist').innerHTML=e.eventos.map(v=>`<tr><td>${v.hora}</td><td>${NOMES[v.tipo]||v.tipo}</td><td>${esc(v.para?('slide '+v.para):(v.ref||v.nome||v.mensagem||''))}${v.previsto?' ✓':''}</td></tr>`).join('')
 }
 setInterval(atualizar,500);atualizar()
 </script></body></html>
