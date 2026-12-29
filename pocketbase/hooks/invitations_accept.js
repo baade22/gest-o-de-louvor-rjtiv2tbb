@@ -64,6 +64,7 @@ routerAdd('POST', '/backend/v1/invitations/accept', (e) => {
   const churchId = inv.getString('church_id')
   const email = inv.getString('email')
   const name = inv.getString('name')
+  const invPhone = inv.getString('phone')
   const appRole = inv.getString('role') || 'MUSICO'
 
   let opRoles = []
@@ -169,12 +170,14 @@ routerAdd('POST', '/backend/v1/invitations/accept', (e) => {
     if (existingMembers.length > 0) {
       memberRecord = existingMembers[0]
       applyInvitationAccess(memberRecord)
+      if (invPhone && !memberRecord.getString('phone')) memberRecord.set('phone', invPhone)
       memberRecord.set('is_active', true)
       $app.save(memberRecord)
     } else {
       memberRecord = new Record(membersCol)
       memberRecord.set('church_id', churchId)
       memberRecord.set('user_id', userRecord.id)
+      if (invPhone) memberRecord.set('phone', invPhone)
       applyInvitationAccess(memberRecord)
       memberRecord.set('is_active', true)
       $app.save(memberRecord)

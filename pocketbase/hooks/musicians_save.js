@@ -1,4 +1,4 @@
-// Hook para salvar (criar ou editar) uma pessoa com acesso: nome, e-mail, telefone, perfis de
+// Hook para editar uma pessoa que já tem acesso (pessoa nova = convite, invitations_create.js): nome, e-mail, telefone, perfis de
 // acesso e instrumentos.
 // POST /backend/v1/musicians/save
 // Body: { church_id, member_id (opcional), name, email, phone, is_active, role_ids,
@@ -53,6 +53,14 @@ routerAdd(
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
     if (!emailRegex.test(email)) {
       return e.json(400, { message: 'Informe um formato de e-mail válido.' })
+    }
+    // Pessoa nova só entra por convite (pedido do Pedro, 29/12/2026): Usuários > Novo usuário
+    // gera o link de convite (invitations_create.js) e a própria pessoa cria a senha. Aqui só
+    // se edita quem já tem acesso.
+    if (!memberId) {
+      return e.json(400, {
+        message: 'Pessoa nova entra por convite: use "Novo usuário" em Usuários para gerar o link.',
+      })
     }
     if (!wantsMaster && !memberId && wantedProfiles.length === 0) {
       return e.json(400, { message: 'Escolha ao menos um perfil de acesso.' })

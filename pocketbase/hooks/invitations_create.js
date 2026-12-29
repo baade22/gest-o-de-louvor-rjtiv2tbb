@@ -1,6 +1,7 @@
 // Hook para criar convite de novo usuário secundário
 // POST /backend/v1/invitations/create
-// Body: { church_id, email, name, is_master, access_profiles: [ids], role_ids }
+// Body: { church_id, email, name, phone, is_master, access_profiles: [ids], role_ids }
+// É o "Novo usuário" da tela Usuários: a pessoa recebe o link e cria a própria senha.
 // Permissão: MASTER ou quem tem admin.pessoas.novo. Só o MASTER convida MASTER, e quem não é
 // MASTER só convida com perfis que não liberem nada além do que ele mesmo tem.
 
@@ -19,6 +20,7 @@ routerAdd(
       .trim()
       .toLowerCase()
     const name = String(body.name || '').trim()
+    const phone = String(body.phone || '').trim().substring(0, 40)
     const isMasterInvite = body.is_master === true
     const role = isMasterInvite ? 'MASTER' : 'MUSICO'
     const profileIds = []
@@ -175,6 +177,7 @@ routerAdd(
       inv.set('church_id', churchId)
       inv.set('email', email)
       inv.set('name', name)
+      inv.set('phone', phone)
       inv.set('token', token)
       inv.set('role', role)
       inv.set('operational_roles', [])
@@ -192,6 +195,7 @@ routerAdd(
           church_id: churchId,
           email: email,
           name: name,
+          phone: phone,
           token: token,
           role: role,
           access_profiles: profileIds,

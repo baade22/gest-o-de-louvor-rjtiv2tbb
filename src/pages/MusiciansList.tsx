@@ -17,6 +17,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { useToast } from '@/hooks/use-toast'
 import { useConfirm } from '@/components/ConfirmDialog'
+import PendingInvitations from '@/components/users/PendingInvitations'
 
 interface MusicianItem {
   id: string
@@ -132,6 +133,7 @@ export default function MusiciansList() {
           </h1>
           <p className="text-sm text-slate-500 mt-0.5">
             Pessoas com acesso ao sistema na {currentChurch?.name}
+            {canCreate ? '. Novo usuário gera um link de convite para a pessoa criar a senha.' : ''}
           </p>
         </div>
 
@@ -158,6 +160,15 @@ export default function MusiciansList() {
         />
       </div>
 
+      {/* Convites que ainda não viraram acesso (antes ficavam na aba Convites) */}
+      {canCreate && currentChurch && (
+        <PendingInvitations
+          churchId={currentChurch.id}
+          churchName={currentChurch.name}
+          search={search}
+        />
+      )}
+
       {/* Musician Cards / Table */}
       {isLoading ? (
         <div className="space-y-3">
@@ -174,12 +185,12 @@ export default function MusiciansList() {
           <p className="text-sm text-slate-500 mt-1 max-w-sm mx-auto">
             {search
               ? 'Tente buscar com outro termo ou limpe a busca.'
-              : 'Cadastre as pessoas da sua igreja que vão usar o sistema.'}
+              : 'Convide as pessoas da sua igreja que vão usar o sistema.'}
           </p>
           {canCreate && !search && (
             <Link to="/musicians/new" className="mt-5 inline-block">
               <Button className="rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-semibold">
-                Cadastrar primeiro usuário
+                Convidar primeiro usuário
               </Button>
             </Link>
           )}
