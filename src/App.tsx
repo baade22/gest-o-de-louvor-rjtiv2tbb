@@ -40,6 +40,7 @@ import LightingModule from '@/pages/LightingModule'
 import TasksModule from '@/pages/TasksModule'
 import InvitationsManagement from '@/pages/InvitationsManagement'
 import InviteAccept from '@/pages/InviteAccept'
+import ResetPassword from '@/pages/ResetPassword'
 import PublicCampaign from '@/pages/PublicCampaign'
 import PeopleList from '@/pages/membership/PeopleList'
 import PersonForm from '@/pages/membership/PersonForm'
@@ -114,6 +115,7 @@ const App = () => (
 
           {/* Rota pública de aceite de convite e definição de senha */}
           <Route path="/convite/:token" element={<InviteAccept />} />
+          <Route path="/redefinir-senha/:token" element={<ResetPassword />} />
           <Route path="/cadastro/:key" element={<PublicSignup />} />
           <Route path="/votar/:key" element={<PublicAssemblyVote />} />
           <Route path="/inscricao/:key" element={<PublicEventSignup />} />

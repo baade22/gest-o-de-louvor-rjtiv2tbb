@@ -295,6 +295,7 @@ routerAdd(
       } else {
         // --- MODO CRIAÇÃO ---
         let userRecord
+        let passwordMailed = false
         try {
           userRecord = $app.findAuthRecordByEmail('_pb_users_auth_', email)
           // Se já existe, atualizamos o nome informado pelo admin se necessário
@@ -302,12 +303,21 @@ routerAdd(
           $app.save(userRecord)
         } catch (_) {
           // Não existe: cria novo usuário de autenticação
+          // Senha aleatória que ninguém conhece (red team 2026-12-29: a senha fixa antiga
+          // estava no repositório público). A pessoa cria a própria senha pelo link do
+          // e-mail abaixo ou por "Esqueci a senha" na tela de login.
           userRecord = new Record(usersCol)
           userRecord.setEmail(email)
-          userRecord.setPassword('Skip@Pass')
+          userRecord.setPassword($security.randomString(40))
           userRecord.setVerified(true)
           userRecord.set('name', name)
           $app.save(userRecord)
+          try {
+            $mails.sendRecordPasswordReset($app, userRecord)
+            passwordMailed = true
+          } catch (err) {
+            console.log('musicians_save: e-mail para criar a senha não saiu: ' + err)
+          }
         }
 
         // Verifica se usuário já é membro desta congregação
@@ -352,7 +362,9 @@ routerAdd(
 
         return e.json(200, {
           success: true,
-          message: 'Pessoa cadastrada com sucesso!',
+          message: passwordMailed
+            ? 'Pessoa cadastrada! Mandamos um e-mail para ela criar a senha.'
+            : 'Pessoa cadastrada com sucesso!',
           member: {
             id: newMember.id,
             church_id: churchId,
