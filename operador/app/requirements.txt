@@ -1,0 +1,7 @@
+# Instale com ./preparar.sh (o vosk entra à parte, com --no-deps)
+sounddevice
+numpy
+av>=12
+cffi
+requests
+tqdm
