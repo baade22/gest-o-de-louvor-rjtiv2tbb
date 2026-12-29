@@ -26,8 +26,14 @@ export default function Login() {
   const [forgotSent, setForgotSent] = useState(false)
 
   const { login, loginWithCode } = useAuth()
-  // 2FA (red team 2026-12-29): quem é MASTER ou mexe no Financeiro recebe um código por e-mail
-  const [mfa, setMfa] = useState<{ mfaId: string; otpId: string } | null>(null)
+  // 2FA (red team 2026-12-29): quem é MASTER ou mexe no Financeiro recebe um código no WhatsApp
+  // (ou por e-mail, se o WhatsApp não der)
+  const [mfa, setMfa] = useState<{
+    mfaId: string
+    otpId: string
+    channel: string
+    to: string
+  } | null>(null)
   const [code, setCode] = useState('')
   const navigate = useNavigate()
   const location = useLocation()
@@ -61,10 +67,26 @@ export default function Login() {
       if (mfaId) {
         try {
           const otp = await pb.collection('users').requestOTP(email)
-          setMfa({ mfaId, otpId: otp.otpId })
+          // O servidor manda o código em segundo plano: pergunta algumas vezes por onde foi
+          let channel = ''
+          let to = ''
+          for (let i = 0; i < 8 && !channel; i++) {
+            await new Promise((r) => setTimeout(r, 700))
+            try {
+              const sent = await pb.send<{ channel?: string; to?: string }>(
+                '/backend/v1/auth/otp-sent',
+                { query: { otp: otp.otpId } },
+              )
+              channel = sent.channel || ''
+              to = sent.to || ''
+            } catch (_) {
+              // tenta de novo; sem resposta, a tela diz "WhatsApp ou e-mail"
+            }
+          }
+          setMfa({ mfaId, otpId: otp.otpId, channel, to })
           setCode('')
         } catch (_) {
-          setError('Não deu para mandar o código por e-mail agora. Tente de novo em instantes.')
+          setError('Não deu para mandar o código agora. Tente de novo em instantes.')
         }
       } else if (res?.status === 429) {
         setError(res.response?.message || 'Muitas tentativas. Aguarde alguns minutos.')
@@ -89,7 +111,7 @@ export default function Login() {
       })
       navigate(from, { replace: true })
     } catch (_) {
-      setError('Código errado ou vencido. Confira o e-mail ou volte e entre de novo.')
+      setError('Código errado ou vencido. Confira a mensagem ou volte e entre de novo.')
     } finally {
       setIsSubmitting(false)
     }
@@ -150,12 +172,22 @@ export default function Login() {
           {mfa ? (
             <form onSubmit={handleCode} className="space-y-4">
               <p className="text-sm text-slate-700">
-                Mandamos um código para <strong>{email}</strong>. Digite abaixo para entrar. Ele
-                vale por poucos minutos.
+                {mfa.channel === 'whatsapp' ? (
+                  <>
+                    Mandamos um código no seu WhatsApp <strong>{mfa.to}</strong>.
+                  </>
+                ) : mfa.channel === 'email' ? (
+                  <>
+                    Mandamos um código para o seu e-mail <strong>{mfa.to || email}</strong>.
+                  </>
+                ) : (
+                  <>Mandamos um código no seu WhatsApp ou no seu e-mail.</>
+                )}{' '}
+                Digite abaixo para entrar. Ele vale por 5 minutos.
               </p>
               <div className="space-y-1.5">
                 <Label htmlFor="otp-code" className="text-xs font-semibold text-slate-700">
-                  Código do e-mail
+                  Código de 6 números
                 </Label>
                 <Input
                   id="otp-code"
