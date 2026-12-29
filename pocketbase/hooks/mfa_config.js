@@ -22,7 +22,10 @@ onBootstrap((e) => {
       host !== '' &&
       host !== '127.0.0.1' &&
       host !== 'localhost'
-    const off = String($os.getenv('LOUVORFLOW_MFA') || '').trim().toLowerCase() === 'off'
+    const off =
+      String($os.getenv('LOUVORFLOW_MFA') || '')
+        .trim()
+        .toLowerCase() === 'off'
     const want = smtpOk && !off
 
     const col = $app.findCollectionByNameOrId('users')
@@ -52,7 +55,9 @@ onBootstrap((e) => {
     col.otp.emailTemplate.subject = subject
     col.otp.emailTemplate.body = body
     $app.save(col)
-    console.log('mfa_config: 2FA ' + (want ? 'LIGADO' : 'desligado') + ' (SMTP: ' + (host || 'nenhum') + ')')
+    console.log(
+      'mfa_config: 2FA ' + (want ? 'LIGADO' : 'desligado') + ' (SMTP: ' + (host || 'nenhum') + ')',
+    )
   } catch (err) {
     console.log('mfa_config: não deu para ajustar o 2FA: ' + err)
   }

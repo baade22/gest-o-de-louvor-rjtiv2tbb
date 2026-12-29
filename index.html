@@ -8,25 +8,8 @@
          da igreja (mesma URL que siteManifestUrl em src/services/site.ts), no resto é o do
          LouvorFlow. O Safari do iPhone guarda o primeiro manifest que vê e ignora trocas
          feitas depois, então não pode haver um <link rel="manifest"> fixo no HTML. -->
-    <script>
-      (function () {
-        var href = '/manifest.webmanifest'
-        try {
-          var p = location.pathname
-          if (p === '/igreja' || p.indexOf('/igreja/') === 0) {
-            var q = new URLSearchParams()
-            var s = (new URLSearchParams(location.search).get('s') || '').toLowerCase().replace(/[^a-z0-9-]/g, '')
-            if (s) q.set('slug', s)
-            q.set('origin', location.origin)
-            href = '%VITE_POCKETBASE_URL%'.replace(/\/$/, '') + '/backend/v1/public/site/manifest?' + q.toString()
-          }
-        } catch (e) {}
-        var l = document.createElement('link')
-        l.rel = 'manifest'
-        l.href = href
-        document.head.appendChild(l)
-      })()
-    </script>
+    <meta name="lf-backend" content="%VITE_POCKETBASE_URL%" />
+    <script src="/manifest-loader.js"></script>
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="theme-color" content="#ffffff" />
     <meta name="mobile-web-app-capable" content="yes" />

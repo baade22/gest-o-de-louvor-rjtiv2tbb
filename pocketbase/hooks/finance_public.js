@@ -20,24 +20,23 @@ routerAdd('GET', '/backend/v1/public/campaign/{id}', (e) => {
   }
   const churchId = campaign.getString('church_id')
 
+  // Soma no próprio banco (antes lia até 20 mil lançamentos a cada visita da página pública)
   let raised = 0
-  let anonymous = 0
-  const people = {}
-  const txs = $app.findRecordsByFilter(
-    'fin_transactions',
-    "campaign_id = {:id} && type = 'ENTRADA' && status != 'ESTORNADO'",
-    '',
-    20000,
-    0,
-    { id: id },
-  )
-  for (const tx of txs) {
-    if (tx.getString('church_id') !== churchId) continue
-    raised += tx.getInt('amount_cents')
-    const person = tx.getString('person_id')
-    if (person) people[person] = true
-    else anonymous++
-  }
+  let participants = 0
+  try {
+    const row = new DynamicModel({ raised: 0, people: 0, anon: 0 })
+    $app
+      .db()
+      .newQuery(
+        "SELECT COALESCE(SUM(amount_cents), 0) AS raised, COUNT(DISTINCT NULLIF(person_id, '')) AS people, " +
+          "COALESCE(SUM(CASE WHEN person_id IS NULL OR person_id = '' THEN 1 ELSE 0 END), 0) AS anon " +
+          "FROM fin_transactions WHERE campaign_id = {:id} AND church_id = {:c} AND type = 'ENTRADA' AND status != 'ESTORNADO'",
+      )
+      .bind({ id: id, c: churchId })
+      .one(row)
+    raised = row.raised
+    participants = row.people + row.anon
+  } catch (_) {}
 
   let churchName = ''
   try {
@@ -64,7 +63,7 @@ routerAdd('GET', '/backend/v1/public/campaign/{id}', (e) => {
     description: campaign.getString('description'),
     goal_cents: campaign.getInt('goal_cents'),
     raised_cents: raised,
-    participants: Object.keys(people).length + anonymous,
+    participants: participants,
     end_date: campaign.getString('end_date'),
     color: campaign.getString('color'),
     church_name: churchName,

@@ -44,7 +44,10 @@ export default function AdminPanelUnlockCard() {
   }
 
   const until = status?.unlocked
-    ? new Date(status.expires_at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+    ? new Date(status.expires_at).toLocaleTimeString('pt-BR', {
+        hour: '2-digit',
+        minute: '2-digit',
+      })
     : ''
 
   return (
@@ -55,8 +58,8 @@ export default function AdminPanelUnlockCard() {
           <span>Painel do banco (super-admin)</span>
         </CardTitle>
         <CardDescription className="text-xs text-slate-500 mt-0.5">
-          Fica fechado para a internet. Libere por 60 minutos só para este aparelho quando
-          precisar entrar nele.
+          Fica fechado para a internet. Libere por 60 minutos só para este aparelho quando precisar
+          entrar nele.
         </CardDescription>
       </CardHeader>
       <CardContent className="p-6 space-y-3">
