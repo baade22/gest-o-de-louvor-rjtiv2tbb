@@ -13,6 +13,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { useToast } from '@/hooks/use-toast'
+import pb from '@/lib/pocketbase/client'
 
 export default function Login() {
   const [email, setEmail] = useState('')
@@ -56,10 +57,21 @@ export default function Login() {
     }
   }
 
-  const handleForgotPassword = (e: React.FormEvent) => {
+  const [forgotSending, setForgotSending] = useState(false)
+  const handleForgotPassword = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!forgotEmail) return
-    setForgotSent(true)
+    const target = forgotEmail.trim()
+    if (!target) return
+    setForgotSending(true)
+    try {
+      // O PocketBase responde igual exista ou não a conta: não revela quem tem cadastro.
+      await pb.collection('users').requestPasswordReset(target)
+    } catch (_) {
+      // Mesmo em erro, a resposta na tela é a mesma.
+    } finally {
+      setForgotSending(false)
+      setForgotSent(true)
+    }
   }
 
   return (
@@ -193,7 +205,7 @@ export default function Login() {
           <DialogHeader>
             <DialogTitle className="text-lg font-bold text-slate-900">Recuperar Acesso</DialogTitle>
             <DialogDescription className="text-xs text-slate-600">
-              Insira o e-mail cadastrado na sua igreja para instruções de redefinição.
+              Digite o e-mail da sua conta. Mandamos um link para criar uma senha nova.
             </DialogDescription>
           </DialogHeader>
 
@@ -202,11 +214,11 @@ export default function Login() {
               <div className="flex items-start gap-3 rounded-xl bg-teal-50 p-4 border border-teal-200 text-teal-800">
                 <Info className="h-5 w-5 shrink-0 text-teal-600 mt-0.5" />
                 <div className="text-sm">
-                  <p className="font-semibold">Instruções enviadas!</p>
+                  <p className="font-semibold">Link enviado!</p>
                   <p className="mt-1 text-xs text-teal-700">
-                    Se houver uma conta associada a <strong>{forgotEmail}</strong>, as instruções
-                    para redefinição foram simuladas. Em caso de dúvidas, contate o administrador da
-                    sua igreja.
+                    Se houver uma conta com o e-mail <strong>{forgotEmail}</strong>, mandamos um
+                    link para criar uma senha nova. Ele vale por 24 horas. Olhe também a caixa de
+                    spam. Em caso de dúvidas, fale com o administrador da sua igreja.
                   </p>
                 </div>
               </div>
@@ -245,9 +257,10 @@ export default function Login() {
                 </Button>
                 <Button
                   type="submit"
+                  disabled={forgotSending}
                   className="rounded-xl bg-teal-700 hover:bg-teal-800 text-white"
                 >
-                  Enviar Instruções
+                  {forgotSending ? 'Enviando…' : 'Enviar link'}
                 </Button>
               </div>
             </form>

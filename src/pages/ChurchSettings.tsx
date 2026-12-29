@@ -8,9 +8,10 @@ import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { useToast } from '@/hooks/use-toast'
+import AdminPanelUnlockCard from '@/components/settings/AdminPanelUnlockCard'
 
 export default function ChurchSettings() {
-  const { currentChurch, refreshAuthData, logout } = useAuth()
+  const { currentChurch, refreshAuthData, logout, isMaster } = useAuth()
   const { toast } = useToast()
 
   const [churchName, setChurchName] = useState(currentChurch?.name || '')
@@ -216,6 +217,8 @@ export default function ChurchSettings() {
           </Button>
         </CardContent>
       </Card>
+
+      {isMaster && <AdminPanelUnlockCard />}
 
       {/* Zona de Perigo - Soft Delete da Igreja */}
       <Card className="rounded-2xl border-red-200 shadow-xs bg-red-50/20">
