@@ -993,6 +993,33 @@ cronAdd('finance_receipts', '* * * * *', () => {
         match(rec)
         continue
       }
+      // Teto de gasto da IA (red team 2026-12-29): no máximo LOUVORFLOW_AI_DAILY_LIMIT
+      // comprovantes (padrão 150) por igreja em 24 horas. Passou disso, espera 1 hora e tenta
+      // de novo, sem chamar a IA.
+      let aiLimit = parseInt(String($os.getenv('LOUVORFLOW_AI_DAILY_LIMIT') || ''), 10)
+      if (!(aiLimit > 0)) aiLimit = 150
+      let aiCount = 0
+      try {
+        aiCount = $app.countRecords(
+          'fin_receipts',
+          $dbx.exp('church_id = {:c} AND created >= {:d}', {
+            c: rec.getString('church_id'),
+            d: new Date(now - 24 * 3600 * 1000).toISOString().replace('T', ' '),
+          }),
+        )
+      } catch (_) {}
+      if (aiCount > aiLimit) {
+        rec.set('status', 'RECEBIDO')
+        rec.set(
+          'reason',
+          'Limite diário da leitura por IA (' +
+            aiLimit +
+            ' comprovantes em 24 h). Tento de novo mais tarde.',
+        )
+        rec.set('next_try', pbNow(now + 60 * 60 * 1000))
+        $app.save(rec)
+        continue
+      }
       let d = null
       try {
         d = readWithAi(rec)
