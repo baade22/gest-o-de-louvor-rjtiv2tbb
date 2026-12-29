@@ -187,3 +187,18 @@ rm -f /opt/louvorflow/pb_data/*.db-wal /opt/louvorflow/pb_data/*.db-shm
 cp /var/backups/louvorflow/antes-do-deploy/AAAAMMDD-HHMMSS/*.db /opt/louvorflow/pb_data/
 docker compose up -d --no-deps pocketbase
 ```
+
+## Cloudflare com nuvem laranja (proteção contra derrubada)
+
+Desde 29/12/2026 o Caddy aceita o IP real do cliente pelo cabeçalho `CF-Connecting-IP`, mas só
+quando o pedido chega de um IP da Cloudflare (bloco global do `deploy/whatsapp/Caddyfile`). Por
+isso `gestao` e `teste` podem ficar com a nuvem **laranja** (SSL/TLS em Full) sem que a trava de
+login junte todo mundo num IP só. Depois de mudar os arquivos do Caddy no servidor:
+
+```bash
+cd ~/louvorflow && git pull
+cp deploy/louvorflow/louvorflow.caddy deploy/louvorflow/teste.caddy deploy/whatsapp/sites/
+cd deploy/whatsapp && docker compose up -d --no-deps --force-recreate caddy
+```
+
+Se a Cloudflare atualizar a lista de IPs (https://www.cloudflare.com/ips/), atualize o Caddyfile.
