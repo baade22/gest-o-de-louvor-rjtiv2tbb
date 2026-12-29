@@ -27,7 +27,34 @@ export function startAgentWebServer(agent: LouvorFlowAgent, port = 8765) {
       return
     }
 
-    const parsedUrl = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`)
+    // Trava contra sites de fora (red team 2026-12-29). O CORS acima só impede um site de LER a
+    // resposta; um formulário comum de qualquer página ainda conseguia ENVIAR um POST para cá e
+    // trocar o servidor do LouvorFlow ou o token do Holyrics. Agora:
+    //  - o endereço chamado (Host) tem de ser localhost/127.0.0.1 (barra DNS rebinding);
+    //  - um Origin, quando vem, tem de ser local;
+    //  - todo POST tem de ser application/json (formulário comum não manda isso sem a
+    //    permissão do CORS, que só a própria origem local tem).
+    const host = String(req.headers.host || '')
+    if (!/^(localhost|127\.0\.0\.1)(:\d+)?$/i.test(host)) {
+      res.writeHead(403, { 'Content-Type': 'application/json' })
+      res.end(JSON.stringify({ success: false, message: 'Acesso só por este computador.' }))
+      return
+    }
+    if (origin && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) {
+      res.writeHead(403, { 'Content-Type': 'application/json' })
+      res.end(JSON.stringify({ success: false, message: 'Origem não permitida.' }))
+      return
+    }
+    if (
+      req.method === 'POST' &&
+      !/^application\/json\b/i.test(String(req.headers['content-type'] || ''))
+    ) {
+      res.writeHead(415, { 'Content-Type': 'application/json' })
+      res.end(JSON.stringify({ success: false, message: 'Envie JSON.' }))
+      return
+    }
+
+    const parsedUrl = new URL(req.url || '/', `http://${host}`)
 
     // 1. API: GET /api/status
     if (req.method === 'GET' && parsedUrl.pathname === '/api/status') {
@@ -217,7 +244,7 @@ function renderHtmlDashboard(status: AgentStatusInfo): string {
     <div class="header">
       <div class="logo">
         <span>LouvorFlow Agent</span>
-        <span class="logo-badge">v0.0.50</span>
+        <span class="logo-badge">v0.0.51</span>
       </div>
       <div style="font-size: 0.8rem; color: var(--text-muted);">
         ${status.machineName}
@@ -495,7 +522,7 @@ function renderHtmlDashboard(status: AgentStatusInfo): string {
       btn.innerText = 'Testando...';
       btn.disabled = true;
       try {
-        const res = await fetch('/api/holyrics/test', { method: 'POST' });
+        const res = await fetch('/api/holyrics/test', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
         const data = await res.json();
         showAlert(alert, data.connected && data.tokenValid ? 'success' : data.connected ? 'amber' : 'error', data.message);
       } catch (e) {
