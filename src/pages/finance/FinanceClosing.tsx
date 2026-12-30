@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import {
   AlertTriangle,
   Check,
@@ -9,30 +9,30 @@ import {
   Lock,
   LockOpen,
   OctagonAlert,
-} from 'lucide-react'
-import { useAuth } from '@/contexts/AuthContext'
-import { useToast } from '@/hooks/use-toast'
-import { cn } from '@/lib/utils'
-import { formatCents } from '@/lib/money'
-import { shiftMonth } from '@/lib/financeSummary'
-import { brtDateTime, brtDay } from '@/lib/bankStatement'
+} from "lucide-react";
+import { useAuth } from "@/contexts/AuthContext";
+import { useToast } from "@/hooks/use-toast";
+import { cn } from "@/lib/utils";
+import { formatCents } from "@/lib/money";
+import { shiftMonth } from "@/lib/financeSummary";
+import { brtDateTime, brtDay } from "@/lib/bankStatement";
 import {
   checkClosing,
   closeMonth,
   listClosings,
   lockedUntil as lastLocked,
   reopenMonth,
-} from '@/services/finance'
+} from "@/services/finance";
 import type {
   FinClosing,
   FinClosingCheck,
   FinClosingItem,
   FinClosingSummary,
-} from '@/types/finance'
-import { Button } from '@/components/ui/button'
-import { Label } from '@/components/ui/label'
-import { Skeleton } from '@/components/ui/skeleton'
-import { Textarea } from '@/components/ui/textarea'
+} from "@/types/finance";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Textarea } from "@/components/ui/textarea";
 import {
   Dialog,
   DialogContent,
@@ -40,7 +40,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from '@/components/ui/dialog'
+} from "@/components/ui/dialog";
 import {
   PageHeader,
   ReadOnlyNotice,
@@ -50,40 +50,50 @@ import {
   monthShort,
   primaryButtonClass,
   useFinanceAccess,
-} from './shared'
+} from "./shared";
 
 const serverMessage = (err: unknown, fallback: string) =>
-  (err as { response?: { message?: string } })?.response?.message || errorMessage(err, fallback)
+  (err as { response?: { message?: string } })?.response?.message ||
+  errorMessage(err, fallback);
 
-const currentMonth = () => brtDay(new Date().toISOString()).slice(0, 7)
-const monthName = (ym: string) => monthLabel(ym).split(' de ')[0].toLowerCase()
+const currentMonth = () => brtDay(new Date().toISOString()).slice(0, 7);
+const monthName = (ym: string) => monthLabel(ym).split(" de ")[0].toLowerCase();
 
 /** Mês sugerido: o primeiro aberto que já terminou, ou o último fechado. */
 function suggestedMonth(locked: string, current: string) {
-  const previous = shiftMonth(current, -1)
-  if (!locked) return previous
-  const next = shiftMonth(locked, 1)
-  return next < current ? next : locked
+  const previous = shiftMonth(current, -1);
+  if (!locked) return previous;
+  const next = shiftMonth(locked, 1);
+  return next < current ? next : locked;
 }
 
-const LEVEL_STYLE: Record<FinClosingItem['level'], { icon: typeof Check; className: string }> = {
-  ok: { icon: Check, className: 'bg-emerald-50 text-emerald-700' },
-  warning: { icon: AlertTriangle, className: 'bg-amber-50 text-amber-700' },
-  blocking: { icon: OctagonAlert, className: 'bg-red-50 text-red-600' },
-  info: { icon: Info, className: 'bg-slate-100 text-slate-500' },
-}
+const LEVEL_STYLE: Record<
+  FinClosingItem["level"],
+  { icon: typeof Check; className: string }
+> = {
+  ok: { icon: Check, className: "bg-emerald-50 text-emerald-700" },
+  warning: { icon: AlertTriangle, className: "bg-amber-50 text-amber-700" },
+  blocking: { icon: OctagonAlert, className: "bg-red-50 text-red-600" },
+  info: { icon: Info, className: "bg-slate-100 text-slate-500" },
+};
 
-function Checklist({ items, readOnly }: { items: FinClosingItem[]; readOnly?: boolean }) {
+function Checklist({
+  items,
+  readOnly,
+}: {
+  items: FinClosingItem[];
+  readOnly?: boolean;
+}) {
   return (
     <ul className="divide-y divide-slate-100">
       {items.map((item) => {
-        const style = LEVEL_STYLE[item.level] || LEVEL_STYLE.info
-        const Icon = style.icon
+        const style = LEVEL_STYLE[item.level] || LEVEL_STYLE.info;
+        const Icon = style.icon;
         return (
           <li key={item.key} className="flex items-start gap-3 px-5 py-3.5">
             <span
               className={cn(
-                'mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full',
+                "mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full",
                 style.className,
               )}
             >
@@ -91,29 +101,114 @@ function Checklist({ items, readOnly }: { items: FinClosingItem[]; readOnly?: bo
             </span>
             <div className="min-w-0 flex-1">
               <p className="font-semibold text-slate-900">{item.title}</p>
-              {item.detail && <p className="mt-0.5 text-sm text-slate-500">{item.detail}</p>}
+              {item.detail && (
+                <p className="mt-0.5 text-sm text-slate-500">{item.detail}</p>
+              )}
+              {!!item.rows?.length && item.level !== "ok" && (
+                <ItemRows item={item} />
+              )}
             </div>
-            {!readOnly && item.link && (item.level === 'blocking' || item.level === 'warning') && (
-              <Button asChild variant="outline" size="sm" className="shrink-0">
-                <Link to={item.link}>
-                  Resolver
-                  <ChevronRight className="h-4 w-4" />
-                </Link>
-              </Button>
-            )}
+            {!readOnly &&
+              item.link &&
+              (item.level === "blocking" || item.level === "warning") && (
+                <Button
+                  asChild
+                  variant="outline"
+                  size="sm"
+                  className="shrink-0"
+                >
+                  <Link to={item.link}>
+                    Resolver
+                    <ChevronRight className="h-4 w-4" />
+                  </Link>
+                </Button>
+              )}
           </li>
-        )
+        );
       })}
     </ul>
-  )
+  );
 }
 
-function Summary({ summary, month }: { summary: FinClosingSummary; month: string }) {
-  const { totals } = summary
+const ROW_HINT: Record<string, string> = {
+  bank_unmatched:
+    "Estes lançamentos foram feitos numa conta bancária, mas nenhum movimento do extrato foi ligado a eles. Por isso não estão no saldo. Na Conciliação, procure o movimento da mesma data e valor e escolha este lançamento; se o banco não tem esse movimento (pagamento que não aconteceu ou que saiu por outra conta), estorne o lançamento.",
+  categories:
+    "Estes lançamentos estão sem categoria ou numa categoria do outro tipo (entrada numa categoria de saída). Abra cada um em Contas a pagar e receber e escolha a categoria certa.",
+  bank_balance:
+    "Saldo que o banco mandou nesse dia comparado com o saldo do LouvorFlow no fim do mesmo dia (só o conciliado). Diferença positiva: o banco tem mais. A tela Saldos e extratos compara com o saldo de hoje; se lá estiver igual, a diferença era só daquele dia.",
+};
+
+/** Lista do que o item contou: o que cada linha é e em que conta falta. */
+function ItemRows({ item }: { item: FinClosingItem }) {
+  const rows = item.rows || [];
+  return (
+    <details className="mt-2 rounded-lg border border-slate-200 bg-slate-50/60">
+      <summary className="cursor-pointer px-3 py-2 text-sm font-medium text-slate-700">
+        Ver {rows.length === 1 ? "o lançamento" : `os ${rows.length}`}
+        {item.count > rows.length ? ` primeiros de ${item.count}` : ""}
+      </summary>
+      {ROW_HINT[item.key] && (
+        <p className="px-3 pb-2 text-xs text-slate-500">{ROW_HINT[item.key]}</p>
+      )}
+      <ul className="divide-y divide-slate-200 border-t border-slate-200 text-sm">
+        {rows.map((r) => (
+          <li key={r.id} className="flex items-start gap-3 px-3 py-2">
+            <span className="w-12 shrink-0 tabular-nums text-slate-500">
+              {r.date.slice(8, 10)}/{r.date.slice(5, 7)}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-slate-800">
+                {r.description || r.kind}
+              </span>
+              <span className="block text-xs text-slate-500">
+                {r.kind}
+                {r.account
+                  ? ` · ${item.key === "bank_unmatched" ? "falta no extrato de " : ""}${r.account}`
+                  : ""}
+              </span>
+            </span>
+            <span
+              className={cn(
+                "shrink-0 tabular-nums",
+                r.cents < 0 ? "text-red-700" : "text-slate-800",
+              )}
+            >
+              {formatCents(r.cents)}
+            </span>
+            {item.key !== "categories" && r.account_id && (
+              <Link
+                to={
+                  item.key === "bank_balance"
+                    ? `/financeiro/saldos?conta=${r.account_id}`
+                    : `/financeiro/conciliacao?conta=${r.account_id}`
+                }
+                className="shrink-0 text-xs font-medium text-teal-700 hover:underline"
+              >
+                Abrir
+              </Link>
+            )}
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
+function Summary({
+  summary,
+  month,
+}: {
+  summary: FinClosingSummary;
+  month: string;
+}) {
+  const { totals } = summary;
   return (
     <div className={cardClass}>
       <div className="border-b border-slate-100 px-5 py-4">
-        <h3 className="font-semibold text-slate-900">Resumo de {monthName(month)}</h3>
+        <h3 className="font-semibold text-slate-900">
+          Resumo de {monthName(month)}
+        </h3>
       </div>
       <dl className="divide-y divide-slate-100 text-sm">
         <div className="flex justify-between px-5 py-3">
@@ -122,11 +217,15 @@ function Summary({ summary, month }: { summary: FinClosingSummary; month: string
         </div>
         <div className="flex justify-between px-5 py-3">
           <dt className="text-slate-500">Entradas</dt>
-          <dd className="tabular-nums text-emerald-700">+ {formatCents(totals.income)}</dd>
+          <dd className="tabular-nums text-emerald-700">
+            + {formatCents(totals.income)}
+          </dd>
         </div>
         <div className="flex justify-between px-5 py-3">
           <dt className="text-slate-500">Saídas</dt>
-          <dd className="tabular-nums text-red-600">− {formatCents(totals.expense)}</dd>
+          <dd className="tabular-nums text-red-600">
+            − {formatCents(totals.expense)}
+          </dd>
         </div>
         <div className="flex justify-between px-5 py-3 font-semibold text-slate-900">
           <dt>Saldo final</dt>
@@ -143,159 +242,168 @@ function Summary({ summary, month }: { summary: FinClosingSummary; month: string
               <li key={a.id} className="flex justify-between gap-3">
                 <span className="truncate text-slate-600">
                   {a.name}
-                  {a.congregation && <span className="text-slate-400"> · {a.congregation}</span>}
+                  {a.congregation && (
+                    <span className="text-slate-400"> · {a.congregation}</span>
+                  )}
                 </span>
-                <span className="tabular-nums text-slate-800">{formatCents(a.closing_cents)}</span>
+                <span className="tabular-nums text-slate-800">
+                  {formatCents(a.closing_cents)}
+                </span>
               </li>
             ))}
           </ul>
         </div>
       )}
     </div>
-  )
+  );
 }
 
 export default function FinanceClosing() {
-  const { currentChurch, isMaster } = useAuth()
-  const churchId = currentChurch?.id
-  const { canEdit } = useFinanceAccess('fechamento')
-  const { toast } = useToast()
+  const { currentChurch, isMaster } = useAuth();
+  const churchId = currentChurch?.id;
+  const { canEdit } = useFinanceAccess("fechamento");
+  const { toast } = useToast();
 
-  const [closings, setClosings] = useState<FinClosing[]>([])
-  const [loadingList, setLoadingList] = useState(true)
-  const [month, setMonth] = useState('')
-  const [check, setCheck] = useState<FinClosingCheck | null>(null)
-  const [checking, setChecking] = useState(false)
-  const [notes, setNotes] = useState('')
-  const [closing, setClosing] = useState(false)
-  const [reopenOpen, setReopenOpen] = useState(false)
-  const [reason, setReason] = useState('')
-  const [reopening, setReopening] = useState(false)
+  const [closings, setClosings] = useState<FinClosing[]>([]);
+  const [loadingList, setLoadingList] = useState(true);
+  const [month, setMonth] = useState("");
+  const [check, setCheck] = useState<FinClosingCheck | null>(null);
+  const [checking, setChecking] = useState(false);
+  const [notes, setNotes] = useState("");
+  const [closing, setClosing] = useState(false);
+  const [reopenOpen, setReopenOpen] = useState(false);
+  const [reason, setReason] = useState("");
+  const [reopening, setReopening] = useState(false);
 
-  const current = currentMonth()
-  const locked = lastLocked(closings)
+  const current = currentMonth();
+  const locked = lastLocked(closings);
 
   const loadClosings = useCallback(async () => {
-    if (!churchId) return
-    setLoadingList(true)
+    if (!churchId) return;
+    setLoadingList(true);
     try {
-      const rows = await listClosings(churchId)
-      setClosings(rows)
-      return rows
+      const rows = await listClosings(churchId);
+      setClosings(rows);
+      return rows;
     } catch (err) {
       toast({
-        title: errorMessage(err, 'Não foi possível carregar os fechamentos.'),
-        variant: 'destructive',
-      })
+        title: errorMessage(err, "Não foi possível carregar os fechamentos."),
+        variant: "destructive",
+      });
     } finally {
-      setLoadingList(false)
+      setLoadingList(false);
     }
-  }, [churchId, toast])
+  }, [churchId, toast]);
 
   useEffect(() => {
     loadClosings().then((rows) => {
-      if (rows) setMonth(suggestedMonth(lastLocked(rows), currentMonth()))
-    })
-  }, [loadClosings])
+      if (rows) setMonth(suggestedMonth(lastLocked(rows), currentMonth()));
+    });
+  }, [loadClosings]);
 
-  const isClosedMonth = !!month && !!locked && month <= locked
+  const isClosedMonth = !!month && !!locked && month <= locked;
   const record = useMemo(
-    () => closings.find((c) => c.status === 'FECHADO' && c.month === month),
+    () => closings.find((c) => c.status === "FECHADO" && c.month === month),
     [closings, month],
-  )
+  );
 
   useEffect(() => {
     if (!churchId || !month || isClosedMonth) {
-      setCheck(null)
-      return
+      setCheck(null);
+      return;
     }
-    let alive = true
-    setChecking(true)
+    let alive = true;
+    setChecking(true);
     checkClosing(churchId, month)
       .then((res) => alive && setCheck(res))
       .catch((err) => {
         if (alive)
           toast({
-            title: serverMessage(err, 'Não foi possível conferir o mês.'),
-            variant: 'destructive',
-          })
+            title: serverMessage(err, "Não foi possível conferir o mês."),
+            variant: "destructive",
+          });
       })
-      .finally(() => alive && setChecking(false))
+      .finally(() => alive && setChecking(false));
     return () => {
-      alive = false
-    }
-  }, [churchId, month, isClosedMonth, toast])
+      alive = false;
+    };
+  }, [churchId, month, isClosedMonth, toast]);
 
   // Faixa de meses: os 6 até o mês passado (ou até o selecionado, se for mais novo)
   const strip = useMemo(() => {
-    const last = shiftMonth(current, -1)
-    return Array.from({ length: 6 }, (_, i) => shiftMonth(last, i - 5))
-  }, [current])
+    const last = shiftMonth(current, -1);
+    return Array.from({ length: 6 }, (_, i) => shiftMonth(last, i - 5));
+  }, [current]);
 
   async function handleClose() {
-    if (!churchId || !check) return
-    setClosing(true)
+    if (!churchId || !check) return;
+    setClosing(true);
     try {
-      await closeMonth(churchId, month, notes.trim())
+      await closeMonth(churchId, month, notes.trim());
       toast({
         title: `${monthLabel(month)} fechado. Os lançamentos até ${monthName(month)} estão travados.`,
-      })
-      setNotes('')
-      const rows = await loadClosings()
-      if (rows) setMonth(month)
+      });
+      setNotes("");
+      const rows = await loadClosings();
+      if (rows) setMonth(month);
     } catch (err) {
       // A resposta pode se perder no caminho (rede do celular, proxy) depois que o servidor
       // já fechou o mês: confere de novo antes de mostrar erro.
-      const rows = await loadClosings()
-      if (rows?.some((c) => c.status === 'FECHADO' && c.month === month)) {
+      const rows = await loadClosings();
+      if (rows?.some((c) => c.status === "FECHADO" && c.month === month)) {
         toast({
           title: `${monthLabel(month)} fechado. Os lançamentos até ${monthName(month)} estão travados.`,
-        })
-        setNotes('')
-        setMonth(month)
+        });
+        setNotes("");
+        setMonth(month);
       } else {
-        const status = (err as { status?: number })?.status
+        const status = (err as { status?: number })?.status;
         toast({
-          title: serverMessage(err, 'Não foi possível fechar o mês.'),
-          description: status ? `Código ${status}. Tente de novo.` : 'Tente de novo.',
-          variant: 'destructive',
-        })
+          title: serverMessage(err, "Não foi possível fechar o mês."),
+          description: status
+            ? `Código ${status}. Tente de novo.`
+            : "Tente de novo.",
+          variant: "destructive",
+        });
       }
     } finally {
-      setClosing(false)
+      setClosing(false);
     }
   }
 
   async function handleReopen() {
-    if (!churchId) return
-    setReopening(true)
+    if (!churchId) return;
+    setReopening(true);
     try {
-      const res = await reopenMonth(churchId, reason.trim())
-      toast({ title: `${monthLabel(res.reopened)} reaberto.` })
-      setReopenOpen(false)
-      setReason('')
-      await loadClosings()
-      setMonth(res.reopened)
+      const res = await reopenMonth(churchId, reason.trim());
+      toast({ title: `${monthLabel(res.reopened)} reaberto.` });
+      setReopenOpen(false);
+      setReason("");
+      await loadClosings();
+      setMonth(res.reopened);
     } catch (err) {
       toast({
-        title: serverMessage(err, 'Não foi possível reabrir o mês.'),
-        variant: 'destructive',
-      })
+        title: serverMessage(err, "Não foi possível reabrir o mês."),
+        variant: "destructive",
+      });
     } finally {
-      setReopening(false)
+      setReopening(false);
     }
   }
 
-  const blocking = check?.items.filter((i) => i.level === 'blocking').length || 0
+  const blocking =
+    check?.items.filter((i) => i.level === "blocking").length || 0;
   // Saldo diferente do banco: o servidor só fecha com a explicação na observação
-  const bankDiff = !!check?.items.some((i) => i.key === 'bank_balance' && i.level === 'warning')
-  const okCount = check?.items.filter((i) => i.level === 'ok').length || 0
+  const bankDiff = !!check?.items.some(
+    (i) => i.key === "bank_balance" && i.level === "warning",
+  );
+  const okCount = check?.items.filter((i) => i.level === "ok").length || 0;
   const alsoCloses =
     check && check.from_month && check.from_month < month
       ? `Também trava ${monthLabel(check.from_month).toLowerCase()} até o mês escolhido.`
       : check && !check.from_month && !locked
-        ? 'É o primeiro fechamento: trava tudo o que foi lançado até o fim do mês.'
-        : ''
+        ? "É o primeiro fechamento: trava tudo o que foi lançado até o fim do mês."
+        : "";
 
   return (
     <div className="flex flex-col gap-5">
@@ -309,12 +417,16 @@ export default function FinanceClosing() {
         <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-700 sm:flex-row sm:items-center">
           <Lock className="h-4 w-4 shrink-0 text-slate-500" />
           <p className="flex-1">
-            Fechado até <b>{monthLabel(locked).toLowerCase()}</b>. Lançamentos, contagens e saldos
-            iniciais até lá não podem ser alterados; dá para anexar comprovante e conciliar com o
-            extrato.
+            Fechado até <b>{monthLabel(locked).toLowerCase()}</b>. Lançamentos,
+            contagens e saldos iniciais até lá não podem ser alterados; dá para
+            anexar comprovante e conciliar com o extrato.
           </p>
           {isMaster && (
-            <Button variant="outline" size="sm" onClick={() => setReopenOpen(true)}>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setReopenOpen(true)}
+            >
               <LockOpen className="h-4 w-4" />
               Reabrir {monthName(locked)}
             </Button>
@@ -322,24 +434,26 @@ export default function FinanceClosing() {
         </div>
       )}
 
-      <div className={cn(cardClass, 'p-4')}>
+      <div className={cn(cardClass, "p-4")}>
         <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
           {loadingList
-            ? strip.map((m) => <Skeleton key={m} className="h-[62px] rounded-lg" />)
+            ? strip.map((m) => (
+                <Skeleton key={m} className="h-[62px] rounded-lg" />
+              ))
             : strip.map((m) => {
-                const closed = !!locked && m <= locked
-                const selected = m === month
+                const closed = !!locked && m <= locked;
+                const selected = m === month;
                 return (
                   <button
                     key={m}
                     type="button"
                     onClick={() => setMonth(m)}
                     className={cn(
-                      'rounded-lg border px-2 py-2.5 text-center text-sm transition',
+                      "rounded-lg border px-2 py-2.5 text-center text-sm transition",
                       closed
-                        ? 'border-slate-200 bg-slate-50 text-slate-400'
-                        : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300',
-                      selected && 'border-teal-600 ring-2 ring-teal-100',
+                        ? "border-slate-200 bg-slate-50 text-slate-400"
+                        : "border-slate-200 bg-white text-slate-700 hover:border-slate-300",
+                      selected && "border-teal-600 ring-2 ring-teal-100",
                     )}
                   >
                     <span className="block font-semibold capitalize text-slate-800">
@@ -351,11 +465,11 @@ export default function FinanceClosing() {
                           <Lock className="h-3 w-3" /> Fechado
                         </>
                       ) : (
-                        'Aberto'
+                        "Aberto"
                       )}
                     </span>
                   </button>
-                )
+                );
               })}
         </div>
       </div>
@@ -364,11 +478,13 @@ export default function FinanceClosing() {
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1.4fr_1fr]">
           <div className={cardClass}>
             <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 px-5 py-4">
-              <h3 className="font-semibold text-slate-900">{monthLabel(month)}</h3>
+              <h3 className="font-semibold text-slate-900">
+                {monthLabel(month)}
+              </h3>
               <span className="text-sm text-slate-500">
                 {record
-                  ? `fechado por ${record.closed_by_name || 'alguém'} em ${brtDateTime(record.closed_at || record.created)}`
-                  : 'travado por um fechamento posterior'}
+                  ? `fechado por ${record.closed_by_name || "alguém"} em ${brtDateTime(record.closed_at || record.created)}`
+                  : "travado por um fechamento posterior"}
               </span>
             </div>
             {record?.checklist?.length ? (
@@ -389,7 +505,9 @@ export default function FinanceClosing() {
               </p>
             )}
           </div>
-          {record?.summary && <Summary summary={record.summary} month={month} />}
+          {record?.summary && (
+            <Summary summary={record.summary} month={month} />
+          )}
         </div>
       )}
 
@@ -397,7 +515,9 @@ export default function FinanceClosing() {
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1.4fr_1fr]">
           <div className={cardClass}>
             <div className="flex flex-wrap items-center gap-3 border-b border-slate-100 px-5 py-4">
-              <h3 className="font-semibold text-slate-900">Conferência de {monthName(month)}</h3>
+              <h3 className="font-semibold text-slate-900">
+                Conferência de {monthName(month)}
+              </h3>
               {check && (
                 <span className="text-sm text-slate-500">
                   {okCount} de {check.items.length} itens ok
@@ -427,21 +547,25 @@ export default function FinanceClosing() {
 
           <div className="flex flex-col gap-5">
             {check && <Summary summary={check.summary} month={month} />}
-            <div className={cn(cardClass, 'flex flex-col gap-3 p-5')}>
+            <div className={cn(cardClass, "flex flex-col gap-3 p-5")}>
               <div>
-                <p className="font-semibold text-slate-900">Fechar {monthName(month)}</p>
+                <p className="font-semibold text-slate-900">
+                  Fechar {monthName(month)}
+                </p>
                 <p className="mt-0.5 text-sm text-slate-500">
-                  Depois de fechado, ninguém altera lançamentos até o fim do mês. Só o MASTER
-                  reabre, explicando o motivo.
+                  Depois de fechado, ninguém altera lançamentos até o fim do
+                  mês. Só o MASTER reabre, explicando o motivo.
                 </p>
               </div>
-              {alsoCloses && <p className="text-sm text-amber-700">{alsoCloses}</p>}
+              {alsoCloses && (
+                <p className="text-sm text-amber-700">{alsoCloses}</p>
+              )}
               {canEdit && (
                 <div className="space-y-1.5">
                   <Label htmlFor="closing-notes">
                     {bankDiff
-                      ? 'Observação (obrigatória: explique a diferença com o banco)'
-                      : 'Observação (opcional)'}
+                      ? "Observação (obrigatória: explique a diferença com o banco)"
+                      : "Observação (opcional)"}
                   </Label>
                   <Textarea
                     id="closing-notes"
@@ -456,7 +580,10 @@ export default function FinanceClosing() {
               <Button
                 className={primaryButtonClass}
                 disabled={
-                  !canEdit || !check?.can_close || closing || (bankDiff && notes.trim().length < 10)
+                  !canEdit ||
+                  !check?.can_close ||
+                  closing ||
+                  (bankDiff && notes.trim().length < 10)
                 }
                 onClick={handleClose}
               >
@@ -470,10 +597,10 @@ export default function FinanceClosing() {
               {check && !check.can_close && (
                 <p className="text-center text-xs text-slate-500">
                   {month >= current
-                    ? 'O mês ainda não terminou.'
+                    ? "O mês ainda não terminou."
                     : blocking
-                      ? `Resolva ${blocking === 1 ? 'a pendência marcada' : `as ${blocking} pendências marcadas`} em vermelho para liberar.`
-                      : check.problems.join(' ')}
+                      ? `Resolva ${blocking === 1 ? "a pendência marcada" : `as ${blocking} pendências marcadas`} em vermelho para liberar.`
+                      : check.problems.join(" ")}
                 </p>
               )}
             </div>
@@ -488,9 +615,14 @@ export default function FinanceClosing() {
           </div>
           <ul className="divide-y divide-slate-100 text-sm">
             {closings.map((c) => (
-              <li key={c.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-5 py-3">
-                <span className="w-36 font-medium text-slate-800">{monthLabel(c.month)}</span>
-                {c.status === 'FECHADO' ? (
+              <li
+                key={c.id}
+                className="flex flex-wrap items-center gap-x-3 gap-y-1 px-5 py-3"
+              >
+                <span className="w-36 font-medium text-slate-800">
+                  {monthLabel(c.month)}
+                </span>
+                {c.status === "FECHADO" ? (
                   <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700">
                     <Lock className="h-3 w-3" /> Fechado
                   </span>
@@ -500,12 +632,14 @@ export default function FinanceClosing() {
                   </span>
                 )}
                 <span className="text-slate-500">
-                  por {c.closed_by_name || 'alguém'} em {brtDateTime(c.closed_at || c.created)}
+                  por {c.closed_by_name || "alguém"} em{" "}
+                  {brtDateTime(c.closed_at || c.created)}
                 </span>
-                {c.status === 'REABERTO' && (
+                {c.status === "REABERTO" && (
                   <span className="w-full text-slate-500 sm:w-auto">
-                    · reaberto por {c.reopened_by_name} em {brtDateTime(c.reopened_at || c.updated)}
-                    : “{c.reopen_reason}”
+                    · reaberto por {c.reopened_by_name} em{" "}
+                    {brtDateTime(c.reopened_at || c.updated)}: “
+                    {c.reopen_reason}”
                   </span>
                 )}
               </li>
@@ -517,9 +651,12 @@ export default function FinanceClosing() {
       <Dialog open={reopenOpen} onOpenChange={setReopenOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Reabrir {locked && monthLabel(locked).toLowerCase()}?</DialogTitle>
+            <DialogTitle>
+              Reabrir {locked && monthLabel(locked).toLowerCase()}?
+            </DialogTitle>
             <DialogDescription>
-              O mês volta a aceitar lançamentos e alterações. O motivo fica registrado no histórico.
+              O mês volta a aceitar lançamentos e alterações. O motivo fica
+              registrado no histórico.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-1.5">
@@ -537,7 +674,10 @@ export default function FinanceClosing() {
             <Button variant="outline" onClick={() => setReopenOpen(false)}>
               Cancelar
             </Button>
-            <Button onClick={handleReopen} disabled={reason.trim().length < 5 || reopening}>
+            <Button
+              onClick={handleReopen}
+              disabled={reason.trim().length < 5 || reopening}
+            >
               {reopening && <Loader2 className="h-4 w-4 animate-spin" />}
               Reabrir
             </Button>
@@ -545,5 +685,5 @@ export default function FinanceClosing() {
         </DialogContent>
       </Dialog>
     </div>
-  )
+  );
 }
