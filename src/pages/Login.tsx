@@ -135,7 +135,7 @@ export default function Login() {
   }
 
   return (
-    <div className="min-h-dvh flex items-center justify-center bg-[radial-gradient(ellipse_at_top,_#f0fdfa,_#f8fafc_60%,_#f1f5f9)] p-4 sm:p-6">
+    <div className="min-h-dvh flex items-center justify-center bg-[radial-gradient(ellipse_at_top,_#eef3fa,_#f8fafc_60%,_#f1f5f9)] p-4 sm:p-6">
       <div className="w-full max-w-md">
         {/* Brand header */}
         <div className="text-center mb-8">

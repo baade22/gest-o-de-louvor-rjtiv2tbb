@@ -314,7 +314,7 @@ export function EventHeader({
 }
 
 function ReadinessRing({ value }: { value: number }) {
-  const color = value >= 70 ? '#0f766e' : value >= 40 ? '#f59e0b' : '#ef4444'
+  const color = value >= 70 ? '#1E4C8A' : value >= 40 ? '#f59e0b' : '#ef4444'
   return (
     <div
       className="grid h-12 w-12 shrink-0 place-items-center rounded-full"

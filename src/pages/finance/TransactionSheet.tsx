@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { brtDay } from '@/lib/bankStatement'
 import { MoneyEcho } from '@/components/MoneyEcho'
 import {
   ArrowDownLeft,
@@ -359,6 +360,13 @@ export function TransactionSheet({
 
   const fieldLabel = "text-xs font-semibold text-slate-600";
 
+  /** "Lançado por Ana em 29/12/2026 · Alterado por Bruno em 30/12/2026" */
+  function authorsLine(tx: FinTransaction) {
+    const created = `Lançado${tx.created_by_name ? ` por ${tx.created_by_name}` : ''} em ${shortDate(brtDay(tx.created), true)}`
+    if (!tx.updated_by_name || tx.updated === tx.created) return created
+    return `${created} · Alterado por ${tx.updated_by_name} em ${shortDate(brtDay(tx.updated), true)}`
+  }
+
   return (
     <Sheet open={open} onOpenChange={(next) => !saving && onOpenChange(next)}>
       <SheetContent className="w-full overflow-y-auto sm:max-w-md">
@@ -372,7 +380,7 @@ export function TransactionSheet({
           </SheetTitle>
           <SheetDescription>
             {editing
-              ? `Lançado em ${shortDate(editing.created, true)}`
+              ? authorsLine(editing)
               : newType === "TRANSFERENCIA"
                 ? "De uma conta da igreja para outra."
                 : "Entrada, saída ou transferência entre contas."}

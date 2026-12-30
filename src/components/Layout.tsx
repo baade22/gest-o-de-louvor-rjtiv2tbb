@@ -632,7 +632,7 @@ export default function Layout() {
       </a>
       {/* BARRA LATERAL (≥ 1024px) */}
       <aside
-        className={`fixed inset-y-0 left-0 z-30 hidden flex-col gap-4 bg-slate-950 py-4 transition-[width] duration-200 lg:flex print:!hidden ${
+        className={`fixed inset-y-0 left-0 z-30 hidden flex-col gap-4 bg-navy py-4 transition-[width] duration-200 lg:flex print:!hidden ${
           collapsed ? 'w-[76px]' : 'w-64'
         }`}
       >
@@ -714,7 +714,7 @@ export default function Layout() {
             className="fixed inset-0 bg-slate-950/60 backdrop-blur-[2px]"
             onClick={() => setMobileDrawerOpen(false)}
           />
-          <div className="relative z-10 flex h-full w-4/5 max-w-xs animate-slide-right flex-col gap-4 bg-slate-950 pb-[max(1rem,env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))] shadow-2xl">
+          <div className="relative z-10 flex h-full w-4/5 max-w-xs animate-slide-right flex-col gap-4 bg-navy pb-[max(1rem,env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))] shadow-2xl">
             <div className="flex items-center justify-between px-4">
               {brand(false)}
               <Button
