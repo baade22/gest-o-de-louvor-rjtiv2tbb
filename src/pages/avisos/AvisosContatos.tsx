@@ -330,7 +330,7 @@ export default function AvisosContatos() {
           </section>
 
           {picked.size > 0 && (
-            <div className="sticky bottom-3 z-30 rounded-2xl border border-slate-200 bg-white/95 backdrop-blur shadow-lg px-4 py-3">
+            <div className="sticky bottom-[calc(var(--tabbar)+0.75rem)] z-20 rounded-2xl border border-slate-200 bg-white/95 backdrop-blur shadow-lg px-4 py-3">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-sm font-semibold text-slate-800 mr-auto">
                   {picked.size} marcado(s)

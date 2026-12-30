@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react'
+import { moneyText } from '@/components/ui/money'
 import { Link } from 'react-router-dom'
 import {
   ArrowDownLeft,
@@ -384,7 +385,7 @@ export default function FinancePanel() {
             icon={Scale}
             tone="bg-indigo-50 text-indigo-700"
             label="Resultado do mês"
-            value={formatCents(totals.result)}
+            value={moneyText(totals.result)}
             hint={
               totals.income ? `Dízimos e ofertas: ${contributionShare}% das entradas` : undefined
             }

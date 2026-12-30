@@ -39,6 +39,44 @@ export default {
         primary: {
           DEFAULT: 'hsl(var(--primary))',
           foreground: 'hsl(var(--primary-foreground))',
+          hover: 'hsl(var(--primary-hover))',
+          soft: 'hsl(var(--primary-soft))',
+          'soft-foreground': 'hsl(var(--primary-soft-foreground))',
+        },
+        surface: {
+          DEFAULT: 'hsl(var(--surface))',
+          muted: 'hsl(var(--surface-muted))',
+        },
+        subtle: { foreground: 'hsl(var(--subtle-foreground))' },
+        success: {
+          DEFAULT: 'hsl(var(--success))',
+          foreground: 'hsl(var(--success-foreground))',
+          soft: 'hsl(var(--success-soft))',
+          'soft-foreground': 'hsl(var(--success-soft-foreground))',
+        },
+        warning: {
+          DEFAULT: 'hsl(var(--warning))',
+          foreground: 'hsl(var(--warning-foreground))',
+          soft: 'hsl(var(--warning-soft))',
+          'soft-foreground': 'hsl(var(--warning-soft-foreground))',
+        },
+        danger: {
+          DEFAULT: 'hsl(var(--danger))',
+          hover: 'hsl(var(--danger-hover))',
+          foreground: 'hsl(var(--danger-foreground))',
+          soft: 'hsl(var(--danger-soft))',
+          'soft-foreground': 'hsl(var(--danger-soft-foreground))',
+        },
+        info: {
+          DEFAULT: 'hsl(var(--info))',
+          soft: 'hsl(var(--info-soft))',
+          'soft-foreground': 'hsl(var(--info-soft-foreground))',
+        },
+        money: {
+          in: 'hsl(var(--money-in))',
+          out: 'hsl(var(--money-out))',
+          neutral: 'hsl(var(--money-neutral))',
+          pending: 'hsl(var(--money-pending))',
         },
         secondary: {
           DEFAULT: 'hsl(var(--secondary))',
