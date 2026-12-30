@@ -122,18 +122,26 @@ routerAdd(
       "church_id = {:c} && status = 'CONFIRMADO' && date < {:e}",
       { c: churchId, e: monthEnd },
     )
+    // Saldo como na tela Saldos: na conta bancária só vale o que foi conciliado com o extrato
+    const guard = require(`${__hooks}/lib/balance_guard.js`)
+    const infos = {}
+    const infoOf = (accountId) => {
+      if (!infos[accountId]) infos[accountId] = guard.reconcileInfo($app, churchId, accountId)
+      return infos[accountId]
+    }
+    const plainTxs = txs.map((t) => guard.plain(t))
+    const counts = (p, accountId) => guard.realized(p, accountId, infoOf(accountId))
     const balanceAt = (accountId, before) => {
       const acc = accounts.find((a) => a.id === accountId)
       let total = acc ? acc.getInt('opening_balance_cents') : 0
-      for (const t of txs) {
-        if (t.getString('date') >= before) continue
-        const amount = t.getInt('amount_cents')
-        const type = t.getString('type')
-        if (type === 'TRANSFERENCIA') {
-          if (t.getString('account_id') === accountId) total -= amount
-          if (t.getString('to_account_id') === accountId) total += amount
-        } else if (t.getString('account_id') === accountId) {
-          total += type === 'SAIDA' ? -amount : amount
+      const day = before.slice(0, 10)
+      for (const p of plainTxs) {
+        if (p.date >= day) continue
+        if (p.type === 'TRANSFERENCIA') {
+          if (p.account_id === accountId && counts(p, accountId)) total -= p.amount_cents
+          if (p.to_account_id === accountId && counts(p, accountId)) total += p.amount_cents
+        } else if (p.account_id === accountId && counts(p, accountId)) {
+          total += p.type === 'SAIDA' ? -p.amount_cents : p.amount_cents
         }
       }
       return total
@@ -144,21 +152,17 @@ routerAdd(
       let income = 0
       let expense = 0
       let moved = false
-      for (const t of txs) {
-        const d = t.getString('date')
-        if (d < monthStart) continue
-        const type = t.getString('type')
-        const amount = t.getInt('amount_cents')
-        if (type === 'TRANSFERENCIA') {
-          if (t.getString('account_id') === a.id || t.getString('to_account_id') === a.id) {
-            moved = true
-          }
+      for (const p of plainTxs) {
+        if (p.date < monthStart.slice(0, 10)) continue
+        if (p.type === 'TRANSFERENCIA') {
+          if (p.account_id === a.id || p.to_account_id === a.id) moved = true
           continue
         }
-        if (t.getString('account_id') !== a.id) continue
+        if (p.account_id !== a.id) continue
         moved = true
-        if (type === 'SAIDA') expense += amount
-        else income += amount
+        if (!counts(p, a.id)) continue
+        if (p.type === 'SAIDA') expense += p.amount_cents
+        else income += p.amount_cents
       }
       const opening = balanceAt(a.id, monthStart)
       const closing = balanceAt(a.id, monthEnd)
@@ -246,6 +250,86 @@ routerAdd(
         : 'Nenhum movimento pendente no período',
       count: linesPending.length,
       link: '/financeiro/conciliacao',
+    })
+
+    // Lançamento em conta bancária que nunca apareceu no extrato: não está no saldo, mas
+    // entraria nos relatórios do período; precisa ser conciliado ou estornado antes de fechar
+    const rangeDay = rangeStart.slice(0, 10)
+    const endDay = monthEnd.slice(0, 10)
+    const inRange = (p) => p.date >= rangeDay && p.date < endDay
+    const fromEklesia = (p) => String(p.notes || '').indexOf('Importado do Eklesia #') !== -1
+    const unmatched = plainTxs.filter((p) => {
+      if (!inRange(p) || fromEklesia(p)) return false
+      if (p.type === 'TRANSFERENCIA') {
+        return (
+          !counts(p, p.account_id) || (!!p.to_account_id && !counts(p, p.to_account_id))
+        )
+      }
+      return !counts(p, p.account_id)
+    })
+    const accName = (id) => {
+      const a = accounts.find((x) => x.id === id)
+      return a ? a.getString('name') : ''
+    }
+    items.push({
+      key: 'bank_unmatched',
+      level: unmatched.length ? 'blocking' : 'ok',
+      title: unmatched.length
+        ? plural(unmatched.length, 'lançamento', 'lançamentos') +
+          ' no banco sem movimento no extrato'
+        : 'Todos os lançamentos do banco estão no extrato',
+      detail: unmatched.length
+        ? unmatched
+            .slice(0, 4)
+            .map((p) => br(p.date) + ' ' + accName(p.account_id) + ' ' + money(p.amount_cents))
+            .join(' · ') + '. Concilie com o extrato ou estorne.'
+        : 'Nada lançado no banco fora do extrato',
+      count: unmatched.length,
+      link: '/financeiro/conciliacao',
+    })
+
+    // Entrada ou saída sem categoria, ou com categoria do outro tipo: a D.R.E. não fecha
+    const catDir = {}
+    for (const c of list('fin_categories', 'church_id = {:c}', { c: churchId })) {
+      catDir[c.id] = c.getString('direction')
+    }
+    const badCategory = txs.filter((t) => {
+      const type = t.getString('type')
+      if (type === 'TRANSFERENCIA') return false
+      const d = ymdOf(t.getString('date'))
+      if (d < rangeDay || d >= endDay) return false
+      const cat = t.getString('category_id')
+      if (!cat || !catDir[cat]) return true
+      if (catDir[cat] === type) return false
+      // Estorno de compra (cartão): entrada na categoria de saída da compra
+      let refund = false
+      try {
+        refund = t.getBool('is_refund')
+      } catch (_) {}
+      return !refund
+    })
+    items.push({
+      key: 'categories',
+      level: badCategory.length ? 'blocking' : 'ok',
+      title: badCategory.length
+        ? plural(badCategory.length, 'lançamento', 'lançamentos') +
+          ' sem categoria ou com categoria do tipo errado'
+        : 'Todos os lançamentos com categoria',
+      detail: badCategory.length
+        ? badCategory
+            .slice(0, 4)
+            .map(
+              (t) =>
+                br(t.getString('date')) +
+                ' ' +
+                (t.getString('description') || '').slice(0, 40) +
+                ' ' +
+                money(t.getInt('amount_cents')),
+            )
+            .join(' · ')
+        : 'Plano de contas completo no período',
+      count: badCategory.length,
+      link: '/financeiro/contas',
     })
 
     // Saldo do extrato (OFX ou API) com data dentro do mês × saldo do LouvorFlow no mesmo dia
@@ -448,6 +532,14 @@ routerAdd(
 
     // ---- close ----
     if (problems.length) return e.json(400, { message: problems.join(' '), ...result })
+    // Saldo diferente do banco: só fecha com a explicação escrita (fica no fechamento)
+    if (diffs.length && String(body.notes || '').trim().length < 10) {
+      return e.json(400, {
+        message:
+          'O saldo está diferente do banco. Explique a diferença na observação para fechar o mês.',
+        ...result,
+      })
+    }
     const col = $app.findCollectionByNameOrId('fin_closings')
     const rec = new Record(col)
     rec.set('church_id', churchId)
@@ -530,6 +622,33 @@ onRecordValidate(
             '). Lance com data de um mês aberto ou peça ao MASTER para reabrir.',
         )
       }
+      // Conciliar um lançamento de mês fechado pode; desfazer não (mudaria o saldo fechado)
+      if (name === 'fin_transactions' && touchesLocked && old) {
+        for (const f of ['bank_line_id', 'to_bank_line_id']) {
+          const was = old.getString(f)
+          if (was && rec.getString(f) !== was) {
+            throw new BadRequestError(
+              'O mês está fechado (até ' +
+                label +
+                '). Para desfazer esta conciliação, peça ao MASTER para reabrir o mês.',
+            )
+          }
+        }
+      }
+    }
+
+    // Movimento do extrato conciliado de mês fechado não volta para pendente nem é ignorado
+    if (name === 'fin_bank_lines' && old && locked(old.getString('date'))) {
+      if (
+        old.getString('status') === 'CONCILIADO' &&
+        rec.getString('status') !== 'CONCILIADO'
+      ) {
+        throw new BadRequestError(
+          'O mês está fechado (até ' +
+            label +
+            '). Para desfazer esta conciliação, peça ao MASTER para reabrir o mês.',
+        )
+      }
     }
 
     if (name === 'fin_accounts') {
@@ -559,4 +678,5 @@ onRecordValidate(
   'fin_transactions',
   'fin_counts',
   'fin_accounts',
+  'fin_bank_lines',
 )

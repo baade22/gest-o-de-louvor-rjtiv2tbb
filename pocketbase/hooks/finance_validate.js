@@ -76,6 +76,70 @@ onRecordValidate(
       if (isGroup) throw new BadRequestError('Escolha uma categoria, não um grupo.')
     }
 
+    // Categoria do mesmo tipo do lançamento: entrada só em categoria de entrada, saída só em
+    // categoria de saída (senão a D.R.E. e o arquivo do contador saem com a conta errada).
+    // Exceção: estorno de compra (is_refund), entrada que abate a despesa da compra.
+    const colName = rec.collection().name
+    const expected = (() => {
+      if (colName === 'fin_transactions') {
+        const t = rec.getString('type')
+        return t === 'ENTRADA' || t === 'SAIDA' ? t : ''
+      }
+      if (colName === 'fin_bills') return rec.getString('kind') === 'RECEBER' ? 'ENTRADA' : 'SAIDA'
+      if (colName === 'fin_counts') return 'ENTRADA'
+      return ''
+    })()
+    let refund = false
+    try {
+      refund = rec.getBool('is_refund')
+    } catch (_) {}
+    const dirOf = (id) => {
+      try {
+        return e.app.findRecordById('fin_categories', id).getString('direction')
+      } catch (_) {
+        return ''
+      }
+    }
+    const changedField = (field) => rec.isNew() || rec.original().getString(field) !== rec.getString(field)
+    const typeChanged =
+      !rec.isNew() &&
+      (rec.original().getString('type') !== rec.getString('type') ||
+        rec.original().getString('kind') !== rec.getString('kind'))
+    if (expected && !refund) {
+      for (const field of catFields || []) {
+        const id = rec.getString(field)
+        if (!id || (!changedField(field) && !typeChanged)) continue
+        const dir = dirOf(id)
+        if (dir && dir !== expected) {
+          throw new BadRequestError(
+            expected === 'ENTRADA'
+              ? 'Escolha uma categoria de entrada.'
+              : 'Escolha uma categoria de saída.',
+          )
+        }
+      }
+    }
+    // Envelopes da contagem: só categorias de entrada
+    if (colName === 'fin_counts') {
+      let envelopes = []
+      try {
+        const raw = rec.get('envelopes')
+        envelopes = JSON.parse(String(raw || '[]'))
+      } catch (_) {
+        try {
+          envelopes = JSON.parse(rec.getString('envelopes') || '[]')
+        } catch (_) {
+          envelopes = []
+        }
+      }
+      for (const env of Array.isArray(envelopes) ? envelopes : []) {
+        const dir = env && env.category_id ? dirOf(String(env.category_id)) : ''
+        if (dir && dir !== 'ENTRADA') {
+          throw new BadRequestError('Há um envelope com categoria de saída. Escolha uma de entrada.')
+        }
+      }
+    }
+
     // Título pago por qualquer caminho (baixa, conciliação, comprovante) está quitado por inteiro
     if (
       rec.collection().name === 'fin_bills' &&
@@ -228,6 +292,17 @@ onRecordValidate((e) => {
         id: rec.id,
       })
       if (kids.length) throw new BadRequestError('Grupo com categorias não muda de tipo.')
+      // Categoria já usada não muda de tipo: os lançamentos antigos ficariam do tipo errado
+      for (const col of ['fin_transactions', 'fin_bills']) {
+        const used = e.app.findRecordsByFilter(col, 'category_id = {:id}', '', 1, 0, {
+          id: rec.id,
+        })
+        if (used.length) {
+          throw new BadRequestError(
+            'Esta categoria já tem lançamentos ou contas e não pode mudar de entrada para saída (ou o contrário). Crie outra categoria.',
+          )
+        }
+      }
     }
   }
   e.next()

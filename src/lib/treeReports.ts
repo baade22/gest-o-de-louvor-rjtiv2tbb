@@ -222,6 +222,8 @@ export interface CashFlowReport {
   days: FlowDay[]
   income: number
   expense: number
+  /** Saldo das transferências que aparecem (entra menos sai); fora de entradas e saídas. */
+  transfers: number
   records: number
 }
 
@@ -337,8 +339,10 @@ export function cashFlowReport(
     openingTotal: opening.reduce((s, r) => s + r.cents, 0),
     closingTotal: closing.reduce((s, r) => s + r.cents, 0),
     days,
-    income: lines.filter((l) => l.cents > 0).reduce((s, l) => s + l.cents, 0),
-    expense: -lines.filter((l) => l.cents < 0).reduce((s, l) => s + l.cents, 0),
+    // Entradas e saídas são receitas e despesas; transferência só muda o dinheiro de conta
+    income: lines.filter((l) => !l.transfer && l.cents > 0).reduce((s, l) => s + l.cents, 0),
+    expense: lines.filter((l) => !l.transfer && l.cents < 0).reduce((s, l) => s - l.cents, 0),
+    transfers: lines.filter((l) => l.transfer).reduce((s, l) => s + l.cents, 0),
     records: lines.length,
   }
 }

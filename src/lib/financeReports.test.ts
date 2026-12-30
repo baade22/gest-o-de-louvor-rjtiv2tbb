@@ -171,23 +171,77 @@ describe('categoryLedger', () => {
 })
 
 describe('billsReport', () => {
-  it('pagas no período e em aberto vencidas até o fim', () => {
-    const bills = [
-      {
-        id: 'a',
-        kind: 'PAGAR',
-        status: 'PAGO',
-        amount_cents: 100,
-        paid_amount_cents: 110,
-        paid_at: d('2026-09-03'),
-        due_date: d('2026-09-01'),
-      },
-      { id: 'b', kind: 'PAGAR', status: 'ABERTO', amount_cents: 50, due_date: d('2026-09-20') },
-      { id: 'c', kind: 'RECEBER', status: 'ABERTO', amount_cents: 70, due_date: d('2026-11-20') },
-    ] as FinBill[]
-    const r = billsReport(bills, '2026-09-01', '2026-09-30')
-    expect(r.paidOut).toBe(110)
-    expect(r.open.map((b) => b.id)).toEqual(['b'])
+  const bills = [
+    {
+      id: 'a',
+      kind: 'PAGAR',
+      status: 'PAGO',
+      amount_cents: 100,
+      paid_amount_cents: 110,
+      settled_cents: 100,
+      paid_at: d('2026-09-03'),
+      due_date: d('2026-09-01'),
+    },
+    { id: 'b', kind: 'PAGAR', status: 'ABERTO', amount_cents: 50, due_date: d('2026-09-20') },
+    { id: 'c', kind: 'RECEBER', status: 'ABERTO', amount_cents: 70, due_date: d('2026-11-20') },
+    // Pago em duas vezes: 60 em setembro (parcial) e 40 em outubro
+    {
+      id: 'p',
+      kind: 'PAGAR',
+      status: 'PAGO',
+      amount_cents: 100,
+      paid_amount_cents: 100,
+      settled_cents: 100,
+      paid_at: d('2026-10-05'),
+      due_date: d('2026-09-10'),
+    },
+    // Ainda em aberto com 60 já pagos
+    {
+      id: 'q',
+      kind: 'PAGAR',
+      status: 'ABERTO',
+      amount_cents: 100,
+      paid_amount_cents: 60,
+      settled_cents: 60,
+      paid_at: d('2026-09-12'),
+      due_date: d('2026-09-15'),
+    },
+  ] as FinBill[]
+  const pay = (id: string, bill: string, date: string, cents: number, status = 'CONFIRMADO') => ({
+    id,
+    type: 'SAIDA' as const,
+    date: d(date),
+    amount_cents: cents,
+    account_id: 'bb',
+    status: status as 'CONFIRMADO',
+    bill_id: bill,
+  })
+  const baixas = [
+    pay('t1', 'a', '2026-09-03', 110),
+    pay('t2', 'p', '2026-09-08', 60),
+    pay('t3', 'p', '2026-10-05', 40),
+    pay('t4', 'q', '2026-09-12', 60),
+    pay('t5', 'q', '2026-09-13', 999, 'ESTORNADO'),
+  ]
+
+  it('pagas pelas baixas do período, com juros, e em aberto pelo que falta', () => {
+    const r = billsReport(bills, baixas, '2026-09-01', '2026-09-30')
+    expect(r.paid.map((p) => [p.id, p.cents, p.partial])).toEqual([
+      ['t1', 110, false],
+      ['t2', 60, true],
+      ['t4', 60, true],
+    ])
+    expect(r.paidOut).toBe(230)
+    expect(r.open.map((o) => [o.bill.id, o.cents])).toEqual([
+      ['q', 40],
+      ['b', 50],
+    ])
+    expect(r.openOut).toBe(90)
+  })
+
+  it('o título pago em dois meses aparece em cada mês só com a sua baixa', () => {
+    const r = billsReport(bills, baixas, '2026-10-01', '2026-10-31')
+    expect(r.paid.map((p) => [p.id, p.cents, p.partial])).toEqual([['t3', 40, false]])
   })
 })
 

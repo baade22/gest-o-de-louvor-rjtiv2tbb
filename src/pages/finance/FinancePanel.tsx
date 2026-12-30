@@ -58,7 +58,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { realizedFilter } from '@/lib/realizedBalance'
+import { onlyRealized, realizedFilter } from '@/lib/realizedBalance'
 import { useReconcileStarts } from './useReconcileStarts'
 import { UnvoidBanner } from './UnvoidBanner'
 import {
@@ -182,12 +182,17 @@ export default function FinancePanel() {
         : accounts,
     [accounts, congregation],
   )
-  const scopedLedger = useMemo(
-    () => onlyAccounts(ledger, congregation ? new Set(scopedAccounts.map((a) => a.id)) : null),
-    [ledger, scopedAccounts, congregation],
-  )
   // Conta bancária: só vale o que foi conciliado com o extrato; o resto é previsto
   const starts = useReconcileStarts(churchId, accounts)
+  // Totais do mês e gráfico com a mesma regra do saldo (e da tela Início)
+  const scopedLedger = useMemo(
+    () =>
+      onlyRealized(
+        onlyAccounts(ledger, congregation ? new Set(scopedAccounts.map((a) => a.id)) : null),
+        starts,
+      ),
+    [ledger, scopedAccounts, congregation, starts],
+  )
   const balances = useMemo(
     () => accountBalances(scopedAccounts, ledger, realizedFilter(starts)),
     [scopedAccounts, ledger, starts],

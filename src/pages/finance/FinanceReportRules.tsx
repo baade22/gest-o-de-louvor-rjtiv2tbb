@@ -65,7 +65,7 @@ const WEEKDAYS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', '
 const RULE_REPORTS: { key: string; title: string }[] = [
   { key: 'cashflow', title: 'Fluxo de caixa (movimento do período)' },
   { key: 'trial', title: 'Balancete' },
-  { key: 'dre', title: 'D.R.E. (resultado)' },
+  { key: 'dre', title: 'D.R.E. (superávit ou déficit)' },
   { key: 'availability', title: 'Disponibilidades (saldo das contas)' },
   { key: 'bills', title: 'Contas pagas e recebidas' },
   { key: 'contributions', title: 'Contribuições' },
