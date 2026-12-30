@@ -891,8 +891,65 @@ cronAdd('finance_receipts', '* * * * *', () => {
     return result
   }
 
+  // Compra no cartão de crédito (migração 0120): o comprovante vai para a linha da fatura
+  // (ou para a compra lançada pelo portador, esperando a fatura). Só quando há uma linha só
+  // com o mesmo valor, até 3 dias de diferença e sem comprovante.
+  const attachToCardLine = (rec, d) => {
+    if (d.method !== 'CARTAO' || !d.amount_cents || !d.date) return null
+    let rows = []
+    try {
+      rows = $app.findRecordsByFilter(
+        'fin_card_lines',
+        "church_id = {:c} && amount_cents = {:a} && attachment = '' && date >= {:f} && date <= {:t}" +
+          " && (status = 'PENDENTE' || status = 'DETALHADA' || status = 'AGUARDANDO')",
+        'date',
+        5,
+        0,
+        {
+          c: rec.getString('church_id'),
+          a: d.amount_cents,
+          f: addDays(d.date, -3) + ' 00:00:00.000Z',
+          t: addDays(d.date, 3) + ' 23:59:59.999Z',
+        },
+      )
+    } catch (_) {
+      return null
+    }
+    if (rows.length !== 1) return null
+    const line = rows[0]
+    const b64 = rec.getString('media_b64')
+    if (!b64) return null
+    const ext = EXT[rec.getString('mime')] || 'jpg'
+    line.set('attachment', $filesystem.fileFromBytes(decode(b64), 'comprovante.' + ext))
+    line.set('receipt_source', 'WHATSAPP')
+    const sug = line.getString('suggestion')
+    if (line.getString('status') === 'PENDENTE' && (!sug || sug === 'null') && d.category_id) {
+      line.set('suggestion', [
+        {
+          category_id: d.category_id,
+          cost_center_id: '',
+          campaign_id: '',
+          supplier_id: '',
+          description: String(d.description || '').slice(0, 200),
+          amount_cents: line.getInt('amount_cents'),
+        },
+      ])
+      line.set('suggest_source', 'COMPROVANTE')
+    }
+    $app.save(line)
+    return line
+  }
+
   const match = (rec) => {
     const d = readJson(rec, 'data', {}) || {}
+    try {
+      const cardLine = attachToCardLine(rec, d)
+      if (cardLine) {
+        return finish(rec, 'CONCILIADO', 'Comprovante anexado à compra no cartão de crédito.', {})
+      }
+    } catch (err) {
+      console.log('comprovantes: não foi possível anexar à compra no cartão: ' + err)
+    }
     const cands = findCandidates(rec, d)
     if (cands.length === 0) {
       // Já conciliado por alguém antes do comprovante: anexa ao lançamento que existe

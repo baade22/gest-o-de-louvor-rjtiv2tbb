@@ -110,7 +110,10 @@ export function useFinanceHome(enabled: boolean) {
     () => accountBalances(accounts, ledger, realizedFilter(starts)),
     [accounts, ledger, starts],
   )
-  const total = Object.values(balances).reduce((s, v) => s + v, 0)
+  // Cartão de crédito não é dinheiro da igreja
+  const total = accounts
+    .filter((a) => a.kind !== 'CARTAO')
+    .reduce((s, a) => s + (balances[a.id] || 0), 0)
   const month = today.slice(0, 7)
   // Totais do mês só com o que já vale no saldo de cada conta
   const monthTotals = useMemo(

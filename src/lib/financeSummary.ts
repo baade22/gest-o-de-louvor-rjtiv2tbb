@@ -4,7 +4,16 @@
 import type { FinAccount, FinCategory, FinDirection, FinTransaction } from '@/types/finance'
 
 type TxLike = Pick<FinTransaction, 'type' | 'amount_cents' | 'account_id' | 'status' | 'date'> &
-  Partial<Pick<FinTransaction, 'category_id' | 'is_anonymous' | 'person_id' | 'to_account_id'>>
+  Partial<
+    Pick<FinTransaction, 'category_id' | 'is_anonymous' | 'person_id' | 'to_account_id' | 'is_refund'>
+  >
+
+/**
+ * Estorno de compra no cartão (migração 0120): entra na conta do cartão como ENTRADA, mas nos
+ * totais desconta a despesa (não é receita da igreja).
+ */
+export const isRefund = (tx: { type: string; is_refund?: boolean }) =>
+  tx.type === 'ENTRADA' && !!tx.is_refund
 
 const counts = (tx: TxLike) => tx.status !== 'ESTORNADO'
 const signed = (tx: TxLike) => (tx.type === 'SAIDA' ? -tx.amount_cents : tx.amount_cents)
@@ -69,7 +78,9 @@ export function periodTotals(
   const totals: PeriodTotals = { income: 0, expense: 0, result: 0, contributions: 0, anonymous: 0 }
   for (const tx of txs) {
     if (!counts(tx)) continue
-    if (tx.type === 'ENTRADA') {
+    if (isRefund(tx)) {
+      totals.expense -= tx.amount_cents
+    } else if (tx.type === 'ENTRADA') {
       totals.income += tx.amount_cents
       if (tx.category_id && contributionIds.has(tx.category_id)) {
         totals.contributions += tx.amount_cents
@@ -98,7 +109,8 @@ export function monthlySeries(
   for (const tx of txs) {
     const bucket = counts(tx) ? byMonth.get(monthOf(tx.date)) : undefined
     if (!bucket) continue
-    if (tx.type === 'ENTRADA') bucket.income += tx.amount_cents
+    if (isRefund(tx)) bucket.expense -= tx.amount_cents
+    else if (tx.type === 'ENTRADA') bucket.income += tx.amount_cents
     else if (tx.type === 'SAIDA') bucket.expense += tx.amount_cents
   }
   return series
@@ -116,7 +128,7 @@ export function contributorStats(
   const people = new Set<string>()
   let anonymous = 0
   for (const tx of txs) {
-    if (!counts(tx) || tx.type !== 'ENTRADA') continue
+    if (!counts(tx) || tx.type !== 'ENTRADA' || isRefund(tx)) continue
     if (!tx.category_id || !contributionIds.has(tx.category_id)) continue
     if (tx.person_id) people.add(tx.person_id)
     else if (tx.is_anonymous) anonymous++

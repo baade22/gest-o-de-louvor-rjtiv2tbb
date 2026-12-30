@@ -4,7 +4,7 @@
 import type { FinCampaign, FinTransaction } from '@/types/finance'
 
 type Tx = Pick<FinTransaction, 'type' | 'amount_cents' | 'status' | 'date'> &
-  Partial<Pick<FinTransaction, 'campaign_id' | 'person_id' | 'is_anonymous'>>
+  Partial<Pick<FinTransaction, 'campaign_id' | 'person_id' | 'is_anonymous' | 'is_refund'>>
 type Campaign = Pick<FinCampaign, 'id'> & Partial<Pick<FinCampaign, 'goal_cents' | 'end_date'>>
 
 export interface CampaignProgress {
@@ -34,7 +34,10 @@ export function campaignProgress(campaign: Campaign, txs: Tx[], today: string): 
   const people = new Set<string>()
   for (const tx of txs) {
     if (tx.campaign_id !== campaign.id || tx.status === 'ESTORNADO') continue
-    if (tx.type === 'ENTRADA') {
+    if (tx.type === 'ENTRADA' && tx.is_refund) {
+      // Estorno de compra no cartão: desconta o gasto, não é arrecadação
+      spent -= tx.amount_cents
+    } else if (tx.type === 'ENTRADA') {
       raised += tx.amount_cents
       entries += 1
       if (tx.person_id && !tx.is_anonymous) people.add(tx.person_id)

@@ -10,6 +10,9 @@
 //             { line_id, create: { category_id, person_id, is_anonymous, supplier_id,
 //               cost_center_id, campaign_id, description, payment_method, transfer_account_id } }
 //             cria o lançamento a partir da linha (transferência quando vier transfer_account_id)
+//             Fatura do cartão de crédito: o débito vira transferência banco → cartão (pela
+//             fatura em aberto ou escolhendo o cartão). Lançar como despesa um débito que parece
+//             fatura de cartão é recusado (code CARD_BILL), a não ser com create.not_card_payment.
 //             Transferência entre contas da igreja: o lançamento concilia o movimento de saída
 //             (bank_line_id) e o de entrada (to_bank_line_id). Ao conciliar um lado, o outro é
 //             conciliado junto quando há um só movimento pendente de mesmo valor na outra conta
@@ -344,6 +347,49 @@ routerAdd(
         })
       }
     }
+    // Fatura do cartão de crédito (migração 0120): o débito no banco é uma transferência
+    // banco → cartão. As compras da fatura entram detalhadas pela tela do cartão; lançar o
+    // débito como despesa contaria tudo de novo numa categoria só.
+    let cardBill = null
+    let cardAccounts = []
+    try {
+      cardAccounts = $app.findRecordsByFilter(
+        'fin_accounts',
+        "church_id = {:c} && kind = 'CARTAO' && is_active = true",
+        '',
+        50,
+        0,
+        { c: churchId },
+      )
+    } catch (_) {}
+    if (mode === 'bill') {
+      const bill = findOr('fin_bills', body.bill_id)
+      const sid = bill ? bill.getString('card_statement_id') : ''
+      if (sid) {
+        const st = findOr('fin_card_statements', sid)
+        cardBill = st ? findOr('fin_accounts', st.getString('account_id')) : null
+        if (!cardBill) return e.json(400, { message: 'Cartão da fatura não encontrado.' })
+      }
+    }
+    if (!isCredit && cardAccounts.length) {
+      const looksCard = require(`${__hooks}/lib/card_statement.js`).looksLikeCardBill(
+        line.getString('description'),
+      )
+      const asExpense =
+        (mode === 'create' && !body.create.transfer_account_id) ||
+        (mode === 'bill' && !cardBill)
+      const pays = cardAccounts.some(
+        (a) => !a.getString('pay_account_id') || a.getString('pay_account_id') === accountId,
+      )
+      if (looksCard && asExpense && pays && !(body.create && body.create.not_card_payment === true)) {
+        return e.json(400, {
+          code: 'CARD_BILL',
+          message:
+            'Este débito parece o pagamento da fatura do cartão. Concilie como "Pagamento da fatura do cartão" (transferência para o cartão): as compras da fatura entram detalhadas pela tela do cartão. Se não for fatura de cartão, marque "Não é fatura de cartão".',
+        })
+      }
+    }
+
     let create = null
     if (mode === 'create') {
       create = body.create
@@ -375,6 +421,23 @@ routerAdd(
           if (tx.getString(lineField(tx, accountId, isCredit))) {
             throw new Error('Lançamento já conciliado.')
           }
+        } else if (mode === 'bill' && cardBill) {
+          // Pagamento da fatura: transferência banco → cartão; a fatura e o título acompanham
+          // sozinhos (lib/card_ledger.js)
+          const bill = txApp.findRecordById('fin_bills', String(body.bill_id))
+          if (bill.getString('status') !== 'ABERTO') throw new Error('Fatura já paga.')
+          tx = new Record(txApp.findCollectionByNameOrId('fin_transactions'))
+          tx.set('church_id', churchId)
+          tx.set('type', 'TRANSFERENCIA')
+          tx.set('date', pbDate)
+          tx.set('amount_cents', abs)
+          tx.set('description', ('Pagamento da fatura · ' + cardBill.getString('name')).slice(0, 200))
+          tx.set('account_id', accountId)
+          tx.set('to_account_id', cardBill.id)
+          tx.set('payment_method', String(body.payment_method || ''))
+          tx.set('status', 'CONFIRMADO')
+          tx.set('created_by', authRecord.id)
+          txApp.save(tx)
         } else if (mode === 'bill') {
           const bill = txApp.findRecordById('fin_bills', String(body.bill_id))
           if (bill.getString('status') !== 'ABERTO') throw new Error('Conta já paga.')

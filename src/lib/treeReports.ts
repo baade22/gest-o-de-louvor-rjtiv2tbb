@@ -21,6 +21,8 @@ export type TreeTx = Pick<
       | 'is_anonymous'
       | 'bank_line_id'
       | 'to_bank_line_id'
+      | 'is_refund'
+      | 'purchase_date'
     >
   >
 
@@ -119,9 +121,12 @@ export function treeTotals(
     if (accounts && !accounts.has(tx.account_id)) continue
     const col = column(tx)
     if (col < 0 || col >= columns) continue
-    const dir = tx.type === 'ENTRADA' ? 'ENTRADA' : 'SAIDA'
+    // Estorno de compra no cartão (is_refund): desconta a despesa da mesma categoria
+    const refund = tx.type === 'ENTRADA' && !!tx.is_refund
+    const dir = tx.type === 'ENTRADA' && !refund ? 'ENTRADA' : 'SAIDA'
+    const amount = refund ? -tx.amount_cents : tx.amount_cents
     records++
-    totals[dir][col] += tx.amount_cents
+    totals[dir][col] += amount
     const cat = tx.category_id ? byId.get(tx.category_id) : undefined
     // Sobe a árvore somando em cada nível
     let id = cat && cat.direction === dir ? cat.id : `${NONE}${dir}`
@@ -129,7 +134,7 @@ export function treeTotals(
     while (id && !seen.has(id)) {
       seen.add(id)
       const n = node(id)
-      n.values[col] += tx.amount_cents
+      n.values[col] += amount
       n.count++
       n.items.push(tx)
       id = byId.get(id)?.parent_id || ''

@@ -55,6 +55,7 @@ import {
   HandHeart,
   Gavel,
   Send,
+  CreditCard,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
@@ -204,6 +205,18 @@ export default function Layout() {
           label: 'Conciliação bancária',
           icon: Landmark,
           allowed: fin('conciliacao'),
+        },
+        {
+          to: '/financeiro/cartoes',
+          label: 'Cartões de crédito',
+          icon: CreditCard,
+          allowed: fin('cartoes'),
+        },
+        {
+          to: '/financeiro/meus-cartoes',
+          label: 'Minhas compras no cartão',
+          icon: CreditCard,
+          allowed: !fin('cartoes') && can('financeiro.cartoes.portador'),
         },
         {
           to: '/financeiro/rendimentos',
