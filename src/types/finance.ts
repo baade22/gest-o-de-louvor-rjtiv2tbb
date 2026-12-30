@@ -367,6 +367,21 @@ export interface FinClosingItem {
   detail: string
   count: number
   link?: string
+  /** O que o item contou, um por linha (o servidor manda até 100). */
+  rows?: FinClosingRow[]
+}
+
+export interface FinClosingRow {
+  id: string
+  /** AAAA-MM-DD */
+  date: string
+  account_id: string
+  /** Conta onde falta o movimento (ou a conta do lançamento). */
+  account: string
+  description: string
+  kind: string
+  /** Entrada positiva, saída negativa; na diferença de saldo, banco menos LouvorFlow. */
+  cents: number
 }
 
 export interface FinClosing extends BaseRecord {

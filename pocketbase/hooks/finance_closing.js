@@ -271,8 +271,29 @@ routerAdd(
       const a = accounts.find((x) => x.id === id)
       return a ? a.getString('name') : ''
     }
+    // Cada um com o lado que falta: a conta cujo extrato não tem o movimento
+    const unmatchedRows = unmatched.slice(0, 100).map((p) => {
+      let missing = p.account_id
+      if (p.type === 'TRANSFERENCIA' && counts(p, p.account_id)) missing = p.to_account_id
+      const t = txs.find((x) => x.id === p.id)
+      const what =
+        p.type === 'TRANSFERENCIA'
+          ? 'Transferência ' + accName(p.account_id) + ' → ' + accName(p.to_account_id)
+          : (p.type === 'SAIDA' ? 'Saída' : 'Entrada') +
+            (t && t.getString('bill_id') ? ' (baixa de conta)' : '')
+      return {
+        id: p.id,
+        date: p.date,
+        account_id: missing,
+        account: accName(missing),
+        description: ((t && t.getString('description')) || what).slice(0, 80),
+        kind: what,
+        cents: p.type === 'SAIDA' ? -p.amount_cents : p.amount_cents,
+      }
+    })
     items.push({
       key: 'bank_unmatched',
+      rows: unmatchedRows,
       level: unmatched.length ? 'blocking' : 'ok',
       title: unmatched.length
         ? plural(unmatched.length, 'lançamento', 'lançamentos') +
@@ -285,7 +306,9 @@ routerAdd(
             .join(' · ') + '. Concilie com o extrato ou estorne.'
         : 'Nada lançado no banco fora do extrato',
       count: unmatched.length,
-      link: '/financeiro/conciliacao',
+      link: unmatchedRows.length
+        ? '/financeiro/conciliacao?conta=' + unmatchedRows[0].account_id
+        : '/financeiro/conciliacao',
     })
 
     // Entrada ou saída sem categoria, ou com categoria do outro tipo: a D.R.E. não fecha
@@ -310,6 +333,16 @@ routerAdd(
     })
     items.push({
       key: 'categories',
+      rows: badCategory.slice(0, 100).map((t) => ({
+        id: t.id,
+        date: ymdOf(t.getString('date')),
+        account_id: t.getString('account_id'),
+        account: accName(t.getString('account_id')),
+        description: (t.getString('description') || '').slice(0, 80),
+        kind: t.getString('category_id') ? 'Categoria do tipo errado' : 'Sem categoria',
+        cents:
+          t.getString('type') === 'SAIDA' ? -t.getInt('amount_cents') : t.getInt('amount_cents'),
+      })),
       level: badCategory.length ? 'blocking' : 'ok',
       title: badCategory.length
         ? plural(badCategory.length, 'lançamento', 'lançamentos') +
@@ -333,14 +366,26 @@ routerAdd(
     })
 
     // Saldo do extrato (OFX ou API) com data dentro do mês × saldo do LouvorFlow no mesmo dia
+    const brtStart = (pbDate) => {
+      const t = new Date(String(pbDate).replace(' ', 'T'))
+      return new Date(t.getTime() + 3 * 3600 * 1000).toISOString().replace('T', ' ')
+    }
+    const brtDay = (pbDate) => {
+      const t = Date.parse(String(pbDate || '').replace(' ', 'T'))
+      if (Number.isNaN(t)) return ymdOf(pbDate)
+      return new Date(t - 3 * 3600 * 1000).toISOString().slice(0, 10)
+    }
     const imports = list(
       'fin_bank_imports',
       'church_id = {:c} && has_balance = true && balance_date >= {:m} && balance_date < {:e}',
-      { c: churchId, m: monthStart, e: monthEnd },
-      '-balance_date',
+      // balance_date é a hora em que o saldo foi lido (UTC); o mês é o de Brasília
+      { c: churchId, m: brtStart(monthStart), e: brtStart(monthEnd) },
+      // Vários saldos no mesmo dia (uma busca por movimento novo): vale o último lido
+      '-balance_date,-created',
     )
     const seen = {}
     const diffs = []
+    const diffRows = []
     const matched = []
     for (const imp of imports) {
       const accId = imp.getString('account_id')
@@ -348,11 +393,29 @@ routerAdd(
       seen[accId] = true
       const acc = accounts.find((a) => a.id === accId)
       if (!acc) continue
-      const day = ymdOf(imp.getString('balance_date'))
+      const day = brtDay(imp.getString('balance_date'))
       const next = new Date(day + 'T12:00:00Z')
       next.setUTCDate(next.getUTCDate() + 1)
       const ours = balanceAt(accId, dayStart(next.toISOString().slice(0, 10)))
       const theirs = imp.getInt('balance_cents')
+      if (ours !== theirs) {
+        diffRows.push({
+          id: imp.id,
+          date: day,
+          account_id: accId,
+          account: acc.getString('name'),
+          description:
+            'Banco ' +
+            money(theirs) +
+            ' · LouvorFlow ' +
+            money(ours) +
+            ' · saldo do banco lido em ' +
+            br(imp.getString('balance_date')) +
+            (imp.getString('file_name') ? ' (' + imp.getString('file_name').slice(0, 40) + ')' : ''),
+          kind: 'Diferença',
+          cents: theirs - ours,
+        })
+      }
       if (ours === theirs) matched.push(acc.getString('name') + ' em ' + br(day))
       else
         diffs.push(
@@ -367,6 +430,7 @@ routerAdd(
     }
     items.push({
       key: 'bank_balance',
+      rows: diffRows,
       level: diffs.length ? 'warning' : matched.length ? 'ok' : 'info',
       title: diffs.length
         ? 'Saldo diferente do banco em ' + plural(diffs.length, 'conta', 'contas')
@@ -379,7 +443,9 @@ routerAdd(
           ? matched.join(' · ')
           : 'Importe o extrato (OFX) ou conecte o banco para conferir o saldo.',
       count: diffs.length,
-      link: '/financeiro/saldos',
+      link: diffRows.length
+        ? '/financeiro/saldos?conta=' + diffRows[0].account_id
+        : '/financeiro/saldos',
     })
 
     const billsOpen = list(
