@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import {
   ArrowDownLeft,
   ArrowLeftRight,
+  CreditCard,
   ArrowUpRight,
   CalendarCheck,
   CheckCheck,
@@ -29,8 +30,9 @@ import { cn } from '@/lib/utils'
 import { formatCents } from '@/lib/money'
 import { decodeOfx, parseOfx } from '@/lib/ofx'
 import { accountBalances, daysBetween } from '@/lib/financeSummary'
-import { ruleFor, sameSide, suggestMatches, suggestTransfers } from '@/lib/reconcile'
+import { ruleFor as baseRuleFor, sameSide, suggestMatches, suggestTransfers } from '@/lib/reconcile'
 import { brtDay } from '@/lib/bankStatement'
+import { looksLikeCardBill } from '@/lib/cardStatement'
 import {
   importStatement,
   listReconcileRules,
@@ -127,6 +129,8 @@ export default function FinanceReconcile() {
   const { confirm, dialog: confirmDialog } = useConfirm()
   const churchId = currentChurch?.id
   const { lookups, reload: reloadLookups } = useFinanceLookups(churchId)
+  // Com cartão de crédito cadastrado, débito de fatura não segue a regra antiga de despesa
+  cardsActive = lookups.accounts.some((a) => a.kind === 'CARTAO' && a.is_active)
   const fileRef = useRef<HTMLInputElement>(null)
 
   const bankAccounts = useMemo(() => {
@@ -1011,6 +1015,12 @@ export default function FinanceReconcile() {
                                     {credit ? 'Lançar como entrada' : 'Lançar como saída'}
                                   </DropdownMenuItem>
                                 )}
+                                {!credit && lookups.accounts.some((a) => a.kind === 'CARTAO' && a.is_active) && (
+                                  <DropdownMenuItem onClick={() => openCreate(line, 'CARTAO')}>
+                                    <CreditCard className="mr-2 h-4 w-4" /> Pagamento da fatura do
+                                    cartão
+                                  </DropdownMenuItem>
+                                )}
                                 <DropdownMenuItem onClick={() => openCreate(line, 'TRANSFERENCIA')}>
                                   <ArrowLeftRight className="mr-2 h-4 w-4" /> Transferência entre
                                   contas
@@ -1206,7 +1216,26 @@ export default function FinanceReconcile() {
 
 // ---- Lançar a partir do movimento ----
 
-type CreateMode = 'LANCAMENTO' | 'TRANSFERENCIA'
+/**
+ * Regra aprendida do movimento. Débito que parece fatura de cartão, numa igreja com cartão
+ * cadastrado: a regra antiga de "lançar como despesa" não vale mais (a fatura é pagamento do
+ * cartão, e as compras entram detalhadas). Fica só a regra de transferência.
+ */
+let cardsActive = false
+const ruleFor: typeof baseRuleFor = (line, rules) => {
+  const r = baseRuleFor(line, rules)
+  if (
+    r &&
+    cardsActive &&
+    line.amount_cents < 0 &&
+    (r as { action?: string }).action === 'LANCAR' &&
+    looksLikeCardBill((line as { description?: string }).description || '')
+  )
+    return undefined
+  return r
+}
+
+type CreateMode = 'LANCAMENTO' | 'TRANSFERENCIA' | 'CARTAO'
 
 /** Decisão guardada no rascunho da conciliação */
 interface Draft {
@@ -1248,8 +1277,12 @@ function CreateFromLineDialog({
   const [description, setDescription] = useState('')
   const [method, setMethod] = useState('PIX')
   const [otherAccount, setOtherAccount] = useState('')
+  const [notCard, setNotCard] = useState(false)
   const [saving, setSaving] = useState(false)
   const { toast } = useToast()
+  // Cartões de crédito (migração 0120): o débito da fatura é pagamento do cartão
+  const cardAccounts = lookups.accounts.filter((a) => a.kind === 'CARTAO' && a.is_active)
+  const cardLike = !credit && cardAccounts.length > 0 && looksLikeCardBill(line?.description || '')
 
   useEffect(() => {
     if (!line) return
@@ -1263,6 +1296,12 @@ function CreateFromLineDialog({
     setDescription((line.description || '').slice(0, 200))
     setMethod(/TARIFA|TAR\b|CESTA|PACOTE/i.test(line.description || '') ? 'OUTRO' : 'PIX')
     setOtherAccount(suggestedAccountId || '')
+    setNotCard(false)
+    if (initialMode === 'CARTAO' || (initialMode === 'LANCAMENTO' && cardLike)) {
+      setMode('CARTAO')
+      const mine = cardAccounts.filter((a) => a.pay_account_id === line.account_id)
+      setOtherAccount((mine[0] || cardAccounts[0])?.id || '')
+    }
     // Só reinicia ao abrir outro movimento
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [line])
@@ -1291,7 +1330,7 @@ function CreateFromLineDialog({
   }
 
   const submit = async () => {
-    if (mode === 'TRANSFERENCIA' && !otherAccount) {
+    if ((mode === 'TRANSFERENCIA' || mode === 'CARTAO') && !otherAccount) {
       toast({ title: 'Escolha a outra conta', variant: 'destructive' })
       return
     }
@@ -1311,9 +1350,17 @@ function CreateFromLineDialog({
     try {
       await onDone({
         create:
-          mode === 'TRANSFERENCIA'
-            ? { transfer_account_id: otherAccount, description, payment_method: 'TRANSFERENCIA' }
+          mode === 'TRANSFERENCIA' || mode === 'CARTAO'
+            ? {
+                transfer_account_id: otherAccount,
+                description:
+                  mode === 'CARTAO'
+                    ? `Pagamento da fatura · ${lookups.accounts.find((a) => a.id === otherAccount)?.name || 'cartão'}`
+                    : description,
+                payment_method: 'TRANSFERENCIA',
+              }
             : {
+                ...(cardLike && notCard ? { not_card_payment: true } : {}),
                 category_id: categoryId,
                 cost_center_id: costCenterId,
                 campaign_id: campaignId,
@@ -1347,7 +1394,12 @@ function CreateFromLineDialog({
         </DialogHeader>
 
         <div className="space-y-4">
-          <div className="grid grid-cols-2 gap-1 rounded-lg bg-slate-100 p-1">
+          <div
+            className={cn(
+              'grid gap-1 rounded-lg bg-slate-100 p-1',
+              !credit && cardAccounts.length ? 'grid-cols-3' : 'grid-cols-2',
+            )}
+          >
             {(
               [
                 {
@@ -1356,6 +1408,9 @@ function CreateFromLineDialog({
                   icon: credit ? ArrowDownLeft : ArrowUpRight,
                 },
                 { value: 'TRANSFERENCIA', label: 'Transferência', icon: ArrowLeftRight },
+                ...(!credit && cardAccounts.length
+                  ? [{ value: 'CARTAO', label: 'Fatura do cartão', icon: CreditCard } as const]
+                  : []),
               ] as const
             ).map(({ value, label, icon: Icon }) => (
               <button
@@ -1373,7 +1428,27 @@ function CreateFromLineDialog({
             ))}
           </div>
 
-          {mode === 'TRANSFERENCIA' ? (
+          {mode === 'CARTAO' ? (
+            <div className="space-y-1.5">
+              <Label className={fieldLabel}>Cartão pago</Label>
+              <Select value={otherAccount} onValueChange={setOtherAccount}>
+                <SelectTrigger className="h-10 rounded-lg">
+                  <SelectValue placeholder="Escolha o cartão" />
+                </SelectTrigger>
+                <SelectContent>
+                  {cardAccounts.map((a) => (
+                    <SelectItem key={a.id} value={a.id}>
+                      {a.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <p className="text-xs text-slate-500">
+                O débito vira pagamento do cartão (transferência banco → cartão). As compras da
+                fatura entram cada uma com a sua categoria, pela tela Cartões de crédito.
+              </p>
+            </div>
+          ) : mode === 'TRANSFERENCIA' ? (
             <div className="space-y-1.5">
               <Label className={fieldLabel}>{credit ? 'Veio da conta' : 'Foi para a conta'}</Label>
               <Select value={otherAccount} onValueChange={setOtherAccount}>
@@ -1394,6 +1469,16 @@ function CreateFromLineDialog({
             </div>
           ) : (
             <>
+              {cardLike && (
+                <label className="flex items-start gap-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900">
+                  <Checkbox checked={notCard} onCheckedChange={(v) => setNotCard(v === true)} />
+                  <span>
+                    Este débito parece o pagamento da fatura do cartão. Fatura de cartão entra pela
+                    aba “Fatura do cartão”, para as compras não contarem duas vezes. Marque só se
+                    não for fatura de cartão.
+                  </span>
+                </label>
+              )}
               <div className="space-y-1.5">
                 <Label className={fieldLabel}>Categoria</Label>
                 {shortcuts.length > 0 && (

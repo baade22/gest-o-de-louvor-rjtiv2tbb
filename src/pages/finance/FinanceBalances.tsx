@@ -60,6 +60,7 @@ import { BankRawDialog } from './BankRawDialog'
 import { LedgerStatement } from './LedgerStatement'
 import { useReconcileStarts } from './useReconcileStarts'
 import { realizedFilter } from '@/lib/realizedBalance'
+import { cardSummary } from '@/services/financeCards'
 import {
   PageHeader,
   ReadOnlyNotice,
@@ -160,7 +161,7 @@ function bankBalance(conn?: FinBankConnection, imp?: FinBankImport, asInvest = f
 }
 
 export default function FinanceBalances() {
-  const { currentChurch, isMaster } = useAuth()
+  const { currentChurch, isMaster, can } = useAuth()
   const { canEdit } = useFinanceAccess('conciliacao')
   const { toast } = useToast()
   const churchId = currentChurch?.id
@@ -185,11 +186,23 @@ export default function FinanceBalances() {
   // Relógio para "há 5 min" e para buscar de novo de tempos em tempos
   const [now, setNow] = useState(Date.now())
   const [rawFor, setRawFor] = useState<FinAccount | null>(null)
+  // Dívida nos cartões de crédito (migração 0120), fora do total em contas
+  const [cardDebt, setCardDebt] = useState<number | null>(null)
+  const seesCards = can('financeiro.cartoes.ver')
+  const hasCards = lookups.accounts.some((a) => a.kind === 'CARTAO' && a.is_active)
+  useEffect(() => {
+    if (!churchId || !seesCards || !hasCards) return
+    cardSummary(churchId)
+      .then((s) => setCardDebt(s.reduce((a, c) => a + Math.max(0, c.debt_cents), 0)))
+      .catch(() => setCardDebt(null))
+  }, [churchId, seesCards, hasCards])
 
   const accounts = useMemo(
     () =>
       lookups.accounts
         .filter((a) => a.is_active)
+        // Cartão de crédito não é dinheiro da igreja: a dívida dele aparece à parte
+        .filter((a) => a.kind !== 'CARTAO')
         .filter((a) => !congregation || (a.congregation || '').trim() === congregation)
         .sort((a, b) => Number(a.kind === 'CAIXA') - Number(b.kind === 'CAIXA')),
     [lookups.accounts, congregation],
@@ -387,6 +400,11 @@ export default function FinanceBalances() {
             <div className="text-xs text-slate-500">
               Bancos {formatCents(bankTotal)} + caixa {formatCents(cashTotal)}
             </div>
+            {cardDebt !== null && (
+              <Link to="/financeiro/cartoes" className="mt-1 block text-xs font-semibold text-rose-700 hover:underline">
+                Dívida nos cartões: {formatCents(cardDebt)}
+              </Link>
+            )}
           </div>
           <div className={cn(cardClass, 'p-4')}>
             <div className="flex items-center gap-2 text-[13px] font-medium text-slate-600">

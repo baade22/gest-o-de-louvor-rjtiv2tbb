@@ -93,6 +93,13 @@ routerAdd(
     if (bill.getString('status') !== 'ABERTO') {
       return e.json(400, { message: 'Esta conta já foi paga ou cancelada.' })
     }
+    // Fatura do cartão: a baixa é a transferência banco → cartão, na Conciliação bancária
+    if (bill.getString('card_statement_id')) {
+      return e.json(400, {
+        message:
+          'Esta é a fatura do cartão: o pagamento entra pela Conciliação bancária, como pagamento da fatura (transferência para o cartão).',
+      })
+    }
     let payAccount = null
     try {
       payAccount = $app.findRecordById('fin_accounts', accountId)

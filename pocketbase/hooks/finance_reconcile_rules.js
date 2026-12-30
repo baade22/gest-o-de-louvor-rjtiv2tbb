@@ -239,6 +239,28 @@ cronAdd('finance_reconcile_rules', '*/2 * * * *', () => {
     if (!rule) continue
     const churchId = line.getString('church_id')
     const isCredit = amount > 0
+    // Fatura de cartão de crédito (migração 0120): com cartão cadastrado, o débito da fatura
+    // é pagamento do cartão. A regra antiga de lançar como despesa não se aplica sozinha.
+    if (!isCredit && rule.getString('action') === 'LANCAR') {
+      let hasCard = false
+      try {
+        hasCard =
+          $app.findRecordsByFilter(
+            'fin_accounts',
+            "church_id = {:c} && kind = 'CARTAO' && is_active = true",
+            '',
+            1,
+            0,
+            { c: churchId },
+          ).length > 0
+      } catch (_) {}
+      if (
+        hasCard &&
+        require(`${__hooks}/lib/card_statement.js`).looksLikeCardBill(line.getString('description'))
+      ) {
+        continue
+      }
+    }
     const abs = Math.abs(amount)
     const ymd = line.getString('date').slice(0, 10)
     const action = rule.getString('action')

@@ -475,12 +475,67 @@ routerAdd(
       link: '/financeiro/contas',
     })
 
+    // Cartão de crédito (migração 0120): faturas do mês ainda em conferência
+    let cardStatements = []
+    try {
+      cardStatements = list(
+        'fin_card_statements',
+        "church_id = {:c} && status = 'CONFERINDO' && due_date >= {:s} && due_date < {:e}",
+        range,
+        'due_date',
+      )
+    } catch (_) {}
+    const cardPending = (st) => {
+      try {
+        return $app.countRecords(
+          'fin_card_lines',
+          $dbx.exp("statement_id = {:s} AND status = 'PENDENTE'", { s: st.id }),
+        )
+      } catch (_) {
+        return 0
+      }
+    }
+    const cardLeft = cardStatements.reduce((a, st) => a + cardPending(st), 0)
+    items.push({
+      key: 'card_statements',
+      level: cardStatements.length ? 'warning' : 'ok',
+      title: cardStatements.length
+        ? plural(cardStatements.length, 'fatura de cartão', 'faturas de cartão') +
+          ' sem conferir' +
+          (cardLeft ? ' (' + plural(cardLeft, 'compra', 'compras') + ' sem detalhar)' : '')
+        : 'Faturas de cartão conferidas',
+      detail: cardStatements.length
+        ? cardStatements
+            .slice(0, 4)
+            .map((st) => {
+              let name = ''
+              try {
+                name = $app.findRecordById('fin_accounts', st.getString('account_id')).getString('name')
+              } catch (_) {}
+              return (name || 'Cartão').slice(0, 30) + ' ' + money(st.getInt('total_cents'))
+            })
+            .join(' · ')
+        : 'Nenhuma fatura do mês esperando conferência',
+      count: cardStatements.length,
+      link: '/financeiro/cartoes',
+    })
+
     const expenses = list(
       'fin_transactions',
       "church_id = {:c} && status = 'CONFIRMADO' && type = 'SAIDA' && attachment = '' && date >= {:s} && date < {:e}",
       range,
       'date',
     ).filter((t) => {
+      // Compra no cartão: o comprovante (ou o motivo de não ter) fica na linha da fatura
+      const cardLine = t.getString('card_line_id')
+      if (cardLine) {
+        try {
+          const l = $app.findRecordById('fin_card_lines', cardLine)
+          return !l.getString('attachment') && !l.getString('no_receipt_reason')
+        } catch (_) {
+          return true
+        }
+      }
       const billId = t.getString('bill_id')
       if (!billId) return true
       try {

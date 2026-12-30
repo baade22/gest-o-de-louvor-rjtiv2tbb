@@ -71,6 +71,9 @@ import FinanceRegistry from '@/pages/finance/FinanceRegistry'
 import FinanceCounts from '@/pages/finance/FinanceCounts'
 import FinanceBills from '@/pages/finance/FinanceBills'
 import FinanceReconcile from '@/pages/finance/FinanceReconcile'
+import FinanceCards from '@/pages/finance/cards/FinanceCards'
+import CardStatementPage from '@/pages/finance/cards/CardStatementPage'
+import MyCardPurchases from '@/pages/finance/cards/MyCardPurchases'
 import FinanceBalances from '@/pages/finance/FinanceBalances'
 import FinanceReceipts from '@/pages/finance/FinanceReceipts'
 import FinanceClosing from '@/pages/finance/FinanceClosing'
@@ -450,6 +453,30 @@ const App = () => (
               element={
                 <RequireAuth requirePermission="financeiro.conciliacao.ver">
                   <FinanceReconcile />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/financeiro/cartoes"
+              element={
+                <RequireAuth requirePermission="financeiro.cartoes.ver">
+                  <FinanceCards />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/financeiro/cartoes/fatura/:id"
+              element={
+                <RequireAuth requirePermission="financeiro.cartoes.ver">
+                  <CardStatementPage />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/financeiro/meus-cartoes"
+              element={
+                <RequireAuth requirePermission={['financeiro.cartoes.portador', 'financeiro.cartoes.ver']}>
+                  <MyCardPurchases />
                 </RequireAuth>
               }
             />

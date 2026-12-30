@@ -128,7 +128,7 @@ export async function listLedger(churchId: string) {
   return pb.collection('fin_transactions').getFullList<FinTransaction>({
     filter: byChurch(churchId),
     fields:
-      'id,type,amount_cents,account_id,to_account_id,category_id,person_id,is_anonymous,status,date,description,bank_line_id,to_bank_line_id',
+      'id,type,amount_cents,account_id,to_account_id,category_id,person_id,is_anonymous,status,date,description,bank_line_id,to_bank_line_id,is_refund',
     sort: 'date',
   })
 }
@@ -488,6 +488,8 @@ export interface ReconcileCreate {
   payment_method?: string
   /** Outra conta, quando o movimento é uma transferência. */
   transfer_account_id?: string
+  /** O débito parece fatura de cartão, mas não é (o servidor recusa sem isso). */
+  not_card_payment?: boolean
 }
 
 export type ReconcileTarget =
@@ -812,7 +814,7 @@ export async function listReportTransactions(churchId: string, to: string) {
       to: `${to} 23:59:59`,
     }),
     fields:
-      'id,type,amount_cents,account_id,to_account_id,category_id,person_id,is_anonymous,status,date,description,payment_method,event_id,supplier_id,bank_line_id,to_bank_line_id,payer_doc,payer_name,bill_id,interest_cents',
+      'id,type,amount_cents,account_id,to_account_id,category_id,person_id,is_anonymous,status,date,description,payment_method,event_id,supplier_id,bank_line_id,to_bank_line_id,payer_doc,payer_name,bill_id,interest_cents,is_refund,purchase_date,card_line_id',
     sort: 'date',
   })
 }
