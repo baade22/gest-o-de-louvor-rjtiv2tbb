@@ -287,6 +287,8 @@ export default function FinanceClosing() {
   }
 
   const blocking = check?.items.filter((i) => i.level === 'blocking').length || 0
+  // Saldo diferente do banco: o servidor só fecha com a explicação na observação
+  const bankDiff = !!check?.items.some((i) => i.key === 'bank_balance' && i.level === 'warning')
   const okCount = check?.items.filter((i) => i.level === 'ok').length || 0
   const alsoCloses =
     check && check.from_month && check.from_month < month
@@ -436,7 +438,11 @@ export default function FinanceClosing() {
               {alsoCloses && <p className="text-sm text-amber-700">{alsoCloses}</p>}
               {canEdit && (
                 <div className="space-y-1.5">
-                  <Label htmlFor="closing-notes">Observação (opcional)</Label>
+                  <Label htmlFor="closing-notes">
+                    {bankDiff
+                      ? 'Observação (obrigatória: explique a diferença com o banco)'
+                      : 'Observação (opcional)'}
+                  </Label>
                   <Textarea
                     id="closing-notes"
                     value={notes}
@@ -449,7 +455,9 @@ export default function FinanceClosing() {
               )}
               <Button
                 className={primaryButtonClass}
-                disabled={!canEdit || !check?.can_close || closing}
+                disabled={
+                  !canEdit || !check?.can_close || closing || (bankDiff && notes.trim().length < 10)
+                }
                 onClick={handleClose}
               >
                 {closing ? (

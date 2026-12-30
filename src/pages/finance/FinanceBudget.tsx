@@ -44,6 +44,8 @@ import {
   primaryButtonClass,
   useFinanceAccess,
 } from './shared'
+import { onlyRealized } from '@/lib/realizedBalance'
+import { useReconcileStarts } from './useReconcileStarts'
 
 const today = () => brtDay(new Date().toISOString())
 const ALL = '__all__'
@@ -364,7 +366,7 @@ export default function FinanceBudget() {
   const [accounts, setAccounts] = useState<FinAccount[]>([])
   const [categories, setCategories] = useState<FinCategory[]>([])
   const [lines, setLines] = useState<FinBudget[]>([])
-  const [txs, setTxs] = useState<FinTransaction[]>([])
+  const [allTxs, setTxs] = useState<FinTransaction[]>([])
   const [loading, setLoading] = useState(true)
   const [editOpen, setEditOpen] = useState(false)
   const [copyOpen, setCopyOpen] = useState(false)
@@ -404,6 +406,9 @@ export default function FinanceBudget() {
     () => [...new Set(accounts.map((a) => a.congregation || '').filter(Boolean))].sort(),
     [accounts],
   )
+  // Realizado = o que já vale no saldo (banco: conciliado), como nos relatórios
+  const starts = useReconcileStarts(churchId, accounts)
+  const txs = useMemo(() => onlyRealized(allTxs, starts), [allTxs, starts])
   const scope = congregation === ALL ? null : congregation
   const report = useMemo(
     () => budgetReport(lines, categories, txs, accounts, { year, today: day, congregation: scope }),

@@ -262,4 +262,10 @@ function balanceOf(app, accountId, skipId) {
   return total;
 }
 
-module.exports = { check: check, balanceOf: balanceOf };
+module.exports = {
+  check: check,
+  balanceOf: balanceOf,
+  plain: plain,
+  reconcileInfo: reconcileInfo,
+  realized: realized,
+};

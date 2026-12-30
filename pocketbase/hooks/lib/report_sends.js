@@ -23,7 +23,7 @@
 // Fica em lib/ (sem .pb.js) para o PocketBase não carregar como hook.
 
 const REPORTS = {
-  dre: 'D.R.E. - Demonstração do Resultado',
+  dre: 'D.R.E. - Demonstração do Resultado do Período',
   cashflow: 'Fluxo de Caixa',
   trial: 'Balancete',
   availability: 'Disponibilidades',

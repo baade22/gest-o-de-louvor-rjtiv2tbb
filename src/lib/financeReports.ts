@@ -119,7 +119,10 @@ export function dreReport(
 export interface ContributionsReport {
   total: number
   nominal: number
+  /** Marcadas como anônimas (envelope sem nome, oferta solta). */
   anonymous: number
+  /** Sem pessoa e sem marca de anônima: falta descobrir quem pagou (ex.: PIX sem cadastro). */
+  unidentified: number
   contributors: number
   byPerson: ReportRow[]
   byCategory: ReportRow[]
@@ -154,6 +157,7 @@ export function contributionsReport(
   const byMethod = new Map<string, { label: string; cents: number; count: number }>()
   let nominal = 0
   let anonymous = 0
+  let unidentified = 0
   for (const tx of txs) {
     if (!valid(tx) || tx.type !== 'ENTRADA' || !inPeriod(tx, from, to)) continue
     if (!tx.category_id || !contribution.has(tx.category_id)) continue
@@ -162,15 +166,17 @@ export function contributionsReport(
     if (named) {
       nominal += tx.amount_cents
       bump(byPerson, tx.person_id!, names.get(tx.person_id!) || 'Pessoa', tx.amount_cents)
-    } else anonymous += tx.amount_cents
+    } else if (tx.is_anonymous) anonymous += tx.amount_cents
+    else unidentified += tx.amount_cents
     bump(byCategory, tx.category_id, contribution.get(tx.category_id)!, tx.amount_cents)
     const method = tx.payment_method || ''
     bump(byMethod, method, method ? METHOD_LABELS[method] : 'Não informada', tx.amount_cents)
   }
   return {
-    total: nominal + anonymous,
+    total: nominal + anonymous + unidentified,
     nominal,
     anonymous,
+    unidentified,
     contributors: byPerson.size,
     byPerson: rowsFrom(byPerson),
     byCategory: rowsFrom(byCategory),
@@ -510,27 +516,71 @@ export function categoryLedger(
 
 // ---- Contas pagas e recebidas ----
 
-export function billsReport(bills: FinBill[], from: string, to: string) {
-  const paid = bills
-    .filter((b) => b.status === 'PAGO' && b.paid_at && inPeriod({ date: b.paid_at }, from, to))
-    .sort((a, b) => day(a.paid_at!).localeCompare(day(b.paid_at!)))
-  const open = bills
+export interface BillPayment {
+  /** Lançamento da baixa. */
+  id: string
+  bill: FinBill
+  /** Dia da baixa (YYYY-MM-DD). */
+  date: string
+  /** O que saiu ou entrou na conta nesta baixa (com juros e multa, sem desconto). */
+  cents: number
+  /** Baixa parcial: o título continua com saldo depois dela. */
+  partial: boolean
+}
+
+export interface OpenBill {
+  bill: FinBill
+  /** O que ainda falta quitar (com baixa parcial, menos que o valor do título). */
+  cents: number
+}
+
+/**
+ * Contas pagas e recebidas pelas baixas (cada lançamento ligado a um título), não pelo título:
+ * baixa parcial aparece no mês em que foi feita, e o título pago em duas vezes aparece em dois
+ * meses. Em aberto: títulos com vencimento até o fim do período e o que falta de cada um.
+ * `txs` já deve vir só com o que vale no saldo (banco: conciliado).
+ */
+export function billsReport(
+  bills: FinBill[],
+  txs: (Tx & { bill_id?: string })[],
+  from: string,
+  to: string,
+) {
+  const byId = new Map(bills.map((b) => [b.id, b]))
+  const paid: BillPayment[] = txs
+    .filter(
+      (tx) =>
+        valid(tx) &&
+        tx.type !== 'TRANSFERENCIA' &&
+        !!tx.bill_id &&
+        byId.has(tx.bill_id) &&
+        inPeriod(tx, from, to),
+    )
+    .map((tx) => {
+      const bill = byId.get(tx.bill_id!)!
+      return {
+        id: tx.id || '',
+        bill,
+        date: day(tx.date),
+        cents: tx.amount_cents,
+        partial: bill.status === 'ABERTO' || day(tx.date) < day(bill.paid_at || ''),
+      }
+    })
+    .sort((a, b) => a.date.localeCompare(b.date))
+  const open: OpenBill[] = bills
     .filter((b) => b.status === 'ABERTO' && day(b.due_date) <= to)
-    .sort((a, b) => day(a.due_date).localeCompare(day(b.due_date)))
-  const sum = (list: FinBill[], kind: FinBill['kind'], field: 'paid' | 'amount') =>
-    list
-      .filter((b) => b.kind === kind)
-      .reduce(
-        (s, b) => s + (field === 'paid' ? b.paid_amount_cents || b.amount_cents : b.amount_cents),
-        0,
-      )
+    .map((b) => ({ bill: b, cents: Math.max(0, b.amount_cents - (b.settled_cents || 0)) }))
+    .filter((o) => o.cents > 0)
+    .sort((a, b) => day(a.bill.due_date).localeCompare(day(b.bill.due_date)))
+  const sum = <T extends { cents: number; bill: FinBill }>(list: T[], kind: FinBill['kind']) =>
+    list.filter((x) => x.bill.kind === kind).reduce((s, x) => s + x.cents, 0)
   return {
     paid,
     open,
-    paidOut: sum(paid, 'PAGAR', 'paid'),
-    paidIn: sum(paid, 'RECEBER', 'paid'),
-    openOut: sum(open, 'PAGAR', 'amount'),
-    openIn: sum(open, 'RECEBER', 'amount'),
+    paidOut: sum(paid, 'PAGAR'),
+    paidIn: sum(paid, 'RECEBER'),
+    openOut: sum(open, 'PAGAR'),
+    openIn: sum(open, 'RECEBER'),
   }
 }
 
