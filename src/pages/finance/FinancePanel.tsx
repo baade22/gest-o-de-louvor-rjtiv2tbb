@@ -438,7 +438,7 @@ export default function FinancePanel() {
                     <CalendarClock
                       className={cn(
                         'h-4 w-4 shrink-0',
-                        days < 0 ? 'text-rose-600' : 'text-amber-600',
+                        days < 0 ? 'text-rose-600' : 'text-amber-700',
                       )}
                     />
                     <span className="w-12 shrink-0 tabular-nums text-slate-500">
@@ -468,7 +468,7 @@ export default function FinancePanel() {
         <div className={cn(cardClass, 'min-w-0')}>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-slate-200 px-5 py-4">
             <h3 className="font-semibold text-slate-900">Entradas e saídas</h3>
-            <span className="text-xs text-slate-400">últimos 6 meses</span>
+            <span className="text-xs text-slate-500">últimos 6 meses</span>
             <div className="ml-auto flex gap-3 text-xs text-slate-600">
               <span className="flex items-center gap-1.5">
                 <i className="h-2.5 w-2.5 rounded-sm bg-emerald-600" />
@@ -503,7 +503,7 @@ export default function FinancePanel() {
               {series.map((s) => (
                 <span
                   key={s.month}
-                  className={s.month === month ? 'font-semibold text-slate-900' : 'text-slate-400'}
+                  className={s.month === month ? 'font-semibold text-slate-900' : 'text-slate-500'}
                 >
                   {monthShort(s.month)}
                 </span>

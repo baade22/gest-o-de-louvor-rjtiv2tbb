@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
-import { Music2, Check, ArrowRight, AlertCircle, Eye, EyeOff } from 'lucide-react'
+import { AudioLines, Check, ArrowRight, AlertCircle, Eye, EyeOff } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -46,7 +46,7 @@ export default function ResetPassword() {
       <Card className="max-w-md w-full rounded-2xl border-slate-200 shadow-sm overflow-hidden">
         <div className="bg-teal-700 p-6 text-white text-center">
           <div className="h-12 w-12 rounded-xl bg-white/10 flex items-center justify-center mx-auto mb-3">
-            <Music2 className="h-6 w-6 text-white" />
+            <AudioLines className="h-6 w-6 text-white" />
           </div>
           <h1 className="text-2xl font-black tracking-tight">LouvorFlow</h1>
           <p className="text-teal-100 text-xs mt-1">Criar ou trocar a senha</p>
@@ -125,7 +125,7 @@ export default function ResetPassword() {
                 ].map(([ok, label]) => (
                   <li
                     key={String(label)}
-                    className={ok ? 'text-emerald-700 font-semibold' : 'text-slate-400'}
+                    className={ok ? 'text-emerald-700 font-semibold' : 'text-slate-500'}
                   >
                     {ok ? '✓ ' : '• '}
                     {label}

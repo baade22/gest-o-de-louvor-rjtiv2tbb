@@ -257,7 +257,7 @@ export default function PublicSiteLayout() {
   if (!site || !ctx) {
     return (
       <div className="grid min-h-screen place-items-center bg-[#f1f3f6]">
-        <Loader2 className="h-6 w-6 animate-spin text-slate-400" />
+        <Loader2 className="h-6 w-6 animate-spin text-slate-500" />
       </div>
     )
   }

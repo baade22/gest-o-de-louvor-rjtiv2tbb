@@ -211,7 +211,7 @@ export default function GroupDetail() {
             </div>
             <div className="text-sm text-slate-600 flex flex-wrap gap-x-4 gap-y-1">
               <span className="flex items-center gap-1.5">
-                <Crown className="h-4 w-4 text-slate-400" />
+                <Crown className="h-4 w-4 text-slate-500" />
                 {leader ? (
                   <Link to={`/membros/${leader.id}`} className="hover:text-teal-800">
                     {leader.name}
@@ -222,13 +222,13 @@ export default function GroupDetail() {
               </span>
               {group.meeting_info && (
                 <span className="flex items-center gap-1.5">
-                  <Clock className="h-4 w-4 text-slate-400" />
+                  <Clock className="h-4 w-4 text-slate-500" />
                   {group.meeting_info}
                 </span>
               )}
               {group.congregation && (
                 <span className="flex items-center gap-1.5">
-                  <MapPin className="h-4 w-4 text-slate-400" />
+                  <MapPin className="h-4 w-4 text-slate-500" />
                   {group.congregation}
                 </span>
               )}
@@ -260,7 +260,7 @@ export default function GroupDetail() {
               variant="ghost"
               size="icon"
               aria-label="Apagar grupo"
-              className="h-9 w-9 text-slate-400 hover:text-red-600"
+              className="h-9 w-9 text-slate-500 hover:text-red-600"
               onClick={removeGroup}
             >
               <Trash2 className="h-4 w-4" />

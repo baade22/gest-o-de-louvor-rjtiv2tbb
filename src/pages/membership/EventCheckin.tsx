@@ -69,7 +69,7 @@ export default function EventCheckin() {
   if (state === 'missing' || !reg || !event) {
     return (
       <div className="max-w-md mx-auto bg-white rounded-2xl border border-slate-200 p-6 text-center space-y-3">
-        <AlertTriangle className="h-10 w-10 text-amber-500 mx-auto" />
+        <AlertTriangle className="h-10 w-10 text-amber-700 mx-auto" />
         <h1 className="text-xl font-bold text-slate-900">Comprovante não encontrado</h1>
         <p className="text-sm text-slate-600">
           O QR não é de uma inscrição desta igreja, ou a inscrição foi cancelada.

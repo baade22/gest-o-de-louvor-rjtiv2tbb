@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react'
+import { portugueseServerMessage } from '@/lib/pocketbase/errors'
 import { Link } from 'react-router-dom'
 import { Tv, ArrowLeft, CalendarDays, Clock, Download, Check } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -65,7 +66,7 @@ export default function ProjectionModule() {
         }
       } catch (err: any) {
         setBackendAllowed(false)
-        setErrorMsg(err.data?.message || err.message || 'Acesso negado pelo backend')
+        setErrorMsg(portugueseServerMessage(err.data?.message || err.message) || 'Você não tem acesso a esta área. Peça ao administrador da igreja.')
         setIsLoading(false)
       }
     }
@@ -196,7 +197,7 @@ export default function ProjectionModule() {
             </CardHeader>
             <CardContent className="p-4">
               {medias.length === 0 ? (
-                <p className="text-xs text-slate-400 py-6 text-center">
+                <p className="text-xs text-slate-500 py-6 text-center">
                   Nenhuma mídia associada a este culto.
                 </p>
               ) : (
@@ -268,7 +269,7 @@ export default function ProjectionModule() {
           </Card>
         </div>
       ) : (
-        <Card className="rounded-2xl border-slate-200 p-8 text-center text-slate-400">
+        <Card className="rounded-2xl border-slate-200 p-8 text-center text-slate-500">
           Nenhum culto futuro agendado.
         </Card>
       )}

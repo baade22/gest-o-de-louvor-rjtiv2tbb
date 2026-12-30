@@ -260,7 +260,7 @@ export default function CardImportDialog({
               ) : source === 'PDF' ? (
                 <Sparkles className="h-5 w-5 text-violet-600" />
               ) : (
-                <FileText className="h-5 w-5 text-slate-400" />
+                <FileText className="h-5 w-5 text-slate-500" />
               )}
               <span>
                 {reading
@@ -284,7 +284,7 @@ export default function CardImportDialog({
             </label>
           ) : (
             <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-dashed border-slate-300 p-3 text-sm text-slate-600">
-              <FileText className="h-5 w-5 text-slate-400" />
+              <FileText className="h-5 w-5 text-slate-500" />
               <span>{file ? file.name : 'Anexar o PDF da fatura (opcional, fica guardado com ela)'}</span>
               <input
                 type="file"
@@ -379,7 +379,7 @@ export default function CardImportDialog({
                     </td>
                     <td>
                       <Button variant="ghost" size="icon" className="h-8 w-8" aria-label="Tirar a linha" onClick={() => setLines((ls) => ls.filter((_, j) => j !== i))}>
-                        <Trash2 className="h-3.5 w-3.5 text-slate-400" />
+                        <Trash2 className="h-3.5 w-3.5 text-slate-500" />
                       </Button>
                     </td>
                   </tr>

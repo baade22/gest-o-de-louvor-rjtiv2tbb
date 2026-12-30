@@ -27,16 +27,16 @@
     --secondary-foreground: 0 0% 100%;
 
     --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
+    --muted-foreground: 215.3 19.3% 34.5%; /* slate-600: 7,6:1 no branco (antes 4,3:1 no cinza) */
 
     --accent: 175 75% 94%; /* Light teal tint */
     --accent-foreground: 175 77% 26%;
 
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
+    --destructive: 0 72.2% 50.6%; /* red-600: 4,8:1 com texto branco */
+    --destructive-foreground: 0 0% 100%;
 
     --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
+    --input: 215 16% 62%; /* borda do campo visível: 3:1 no branco (WCAG 1.4.11) */
     --ring: 175 77% 26%;
 
     --radius: 0.75rem; /* 12px cards radius */
@@ -398,5 +398,17 @@ html {
   select,
   textarea {
     font-size: max(16px, 1em) !important;
+  }
+}
+
+/* Ajustes do iPhone em "Reduzir movimento" (Ajustes > Acessibilidade): sem animações. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

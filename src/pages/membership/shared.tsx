@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react'
+import { portugueseServerMessage } from '@/lib/pocketbase/errors'
 import type { Person, PersonStatus } from '@/types'
 import { getPhotoToken, personPhotoUrl } from '@/services/people'
 import { PERSON_STATUS_LABELS, filterPeople } from '@/lib/membership'
@@ -85,10 +86,10 @@ export function PersonAvatar({
 export function errorMessage(err: unknown, fallback: string): string {
   const e = err as { data?: { message?: string }; message?: string; status?: number }
   if (e?.status === 404) {
-    return 'O cadastro de membros ainda não existe no servidor. Publique a versão nova do backend.'
+    return 'Não encontramos esse cadastro. Ele pode ter sido apagado; atualize a página.'
   }
   if (e?.status === 403) return 'Só administradores da igreja podem ver e editar as fichas.'
-  return e?.data?.message || e?.message || fallback
+  return portugueseServerMessage(e?.data?.message || e?.message) || fallback
 }
 
 export function SummaryCard({
@@ -104,7 +105,7 @@ export function SummaryCard({
     <div className="bg-white rounded-2xl border border-slate-200 p-4">
       <p className="text-xs font-semibold text-slate-500">{label}</p>
       <p className="text-2xl font-extrabold text-slate-900 mt-1">{value}</p>
-      {hint && <p className="text-[11px] text-slate-400 mt-0.5">{hint}</p>}
+      {hint && <p className="text-[11px] text-slate-500 mt-0.5">{hint}</p>}
     </div>
   )
 }
@@ -154,7 +155,7 @@ export function PersonPicker({
                 className="w-full flex items-center gap-2 text-left px-3 py-2 text-sm hover:bg-slate-50"
               >
                 <span className="flex-1 truncate">{p.name}</span>
-                <span className="text-[11px] text-slate-400">{PERSON_STATUS_LABELS[p.status]}</span>
+                <span className="text-[11px] text-slate-500">{PERSON_STATUS_LABELS[p.status]}</span>
               </button>
             </li>
           ))

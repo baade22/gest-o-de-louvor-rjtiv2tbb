@@ -189,7 +189,7 @@ export default function CardLineDialog({
 
         {loading ? (
           <div className="flex justify-center py-10">
-            <Loader2 className="h-5 w-5 animate-spin text-slate-400" />
+            <Loader2 className="h-5 w-5 animate-spin text-slate-500" />
           </div>
         ) : (
           <div className="space-y-3">
@@ -284,7 +284,7 @@ export default function CardLineDialog({
                       aria-label="Tirar esta parte"
                       onClick={() => setRows((rs) => rs.filter((_, j) => j !== i))}
                     >
-                      <Trash2 className="h-4 w-4 text-slate-400" />
+                      <Trash2 className="h-4 w-4 text-slate-500" />
                     </Button>
                   )}
                 </div>

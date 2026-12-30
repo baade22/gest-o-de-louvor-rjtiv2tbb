@@ -20,13 +20,21 @@ export function AmbienteTeste({ ativo = AMBIENTE_TESTE }: { ativo?: boolean }) {
   }, [ativo])
 
   if (!ativo) return null
+  // Moldura laranja em volta da tela inteira + etiqueta no topo: impossível confundir com a
+  // produção, e sem cobrir botões (a moldura não recebe toques).
   return (
-    <div
-      role="status"
-      aria-label="Ambiente de teste"
-      className="pointer-events-none fixed top-[env(safe-area-inset-top)] left-1/2 z-[9999] -translate-x-1/2 rounded-b-md bg-orange-500 px-3 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white shadow-lg opacity-90"
-    >
-      Ambiente de teste
-    </div>
+    <>
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 z-[9998] border-[3px] border-orange-500"
+      />
+      <div
+        role="status"
+        aria-label="Ambiente de teste"
+        className="pointer-events-none fixed top-[env(safe-area-inset-top)] left-1/2 z-[9999] -translate-x-1/2 rounded-b-lg bg-orange-600 px-4 py-1 text-xs font-bold uppercase tracking-wide text-white shadow-lg"
+      >
+        Ambiente de teste · dados de teste
+      </div>
+    </>
   )
 }

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
-import { Music2, ShieldCheck, Check, ArrowRight, AlertCircle, Eye, EyeOff } from 'lucide-react'
+import { AudioLines, ShieldCheck, Check, ArrowRight, AlertCircle, Eye, EyeOff } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -201,7 +201,7 @@ export default function InviteAccept() {
       <Card className="max-w-md w-full rounded-2xl border-slate-200 shadow-sm overflow-hidden">
         <div className="bg-teal-700 p-6 text-white text-center">
           <div className="h-12 w-12 rounded-xl bg-white/10 flex items-center justify-center mx-auto mb-3">
-            <Music2 className="h-6 w-6 text-white" />
+            <AudioLines className="h-6 w-6 text-white" />
           </div>
           <h1 className="text-2xl font-black tracking-tight">LouvorFlow</h1>
           <p className="text-teal-100 text-xs mt-1">Primeiro Acesso • Ativação de Conta</p>
@@ -303,7 +303,7 @@ export default function InviteAccept() {
             {/* Checklist de requisitos de senha em pt-BR */}
             <div className="space-y-1 pt-1 text-[11px]">
               <div
-                className={`flex items-center gap-1.5 ${hasMinLength ? 'text-emerald-700 font-semibold' : 'text-slate-400'}`}
+                className={`flex items-center gap-1.5 ${hasMinLength ? 'text-emerald-700 font-semibold' : 'text-slate-500'}`}
               >
                 <span
                   className={`h-1.5 w-1.5 rounded-full ${hasMinLength ? 'bg-emerald-600' : 'bg-slate-300'}`}
@@ -311,7 +311,7 @@ export default function InviteAccept() {
                 Mínimo de 8 caracteres
               </div>
               <div
-                className={`flex items-center gap-1.5 ${hasLetter ? 'text-emerald-700 font-semibold' : 'text-slate-400'}`}
+                className={`flex items-center gap-1.5 ${hasLetter ? 'text-emerald-700 font-semibold' : 'text-slate-500'}`}
               >
                 <span
                   className={`h-1.5 w-1.5 rounded-full ${hasLetter ? 'bg-emerald-600' : 'bg-slate-300'}`}
@@ -319,7 +319,7 @@ export default function InviteAccept() {
                 Pelo menos uma letra
               </div>
               <div
-                className={`flex items-center gap-1.5 ${hasNumber ? 'text-emerald-700 font-semibold' : 'text-slate-400'}`}
+                className={`flex items-center gap-1.5 ${hasNumber ? 'text-emerald-700 font-semibold' : 'text-slate-500'}`}
               >
                 <span
                   className={`h-1.5 w-1.5 rounded-full ${hasNumber ? 'bg-emerald-600' : 'bg-slate-300'}`}

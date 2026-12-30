@@ -139,7 +139,7 @@ export default function SongsList() {
       {/* Filters row */}
       <div className="flex flex-col sm:flex-row gap-3">
         <div className="relative flex-1">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500" />
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -174,7 +174,7 @@ export default function SongsList() {
         </div>
       ) : filteredSongs.length === 0 ? (
         <Card className="rounded-2xl border-dashed border-2 border-slate-200 bg-white/50 p-12 text-center">
-          <Music2 className="mx-auto h-12 w-12 text-slate-400" />
+          <Music2 className="mx-auto h-12 w-12 text-slate-500" />
           <h3 className="mt-3 text-lg font-bold text-slate-900">
             {search || selectedKey !== 'ALL'
               ? 'Nenhuma música encontrada'
@@ -214,7 +214,7 @@ export default function SongsList() {
                     </h3>
                     {song.youtube_url && (
                       <span title="Possui vídeo no YouTube" className="inline-flex">
-                        <Youtube className="h-4 w-4 text-red-500 shrink-0" />
+                        <Youtube className="h-4 w-4 text-red-600 shrink-0" />
                       </span>
                     )}
                   </div>
@@ -222,10 +222,10 @@ export default function SongsList() {
                     {song.artist} {song.composer ? `• Comp: ${song.composer}` : ''}
                   </p>
 
-                  <div className="flex items-center gap-3 text-xs text-slate-400 mt-2">
+                  <div className="flex items-center gap-3 text-xs text-slate-500 mt-2">
                     {song.bpm && (
                       <span className="flex items-center gap-1">
-                        <Clock className="h-3.5 w-3.5 text-slate-400" />
+                        <Clock className="h-3.5 w-3.5 text-slate-500" />
                         {song.bpm} BPM
                       </span>
                     )}
@@ -261,7 +261,7 @@ export default function SongsList() {
                         variant="ghost"
                         size="icon"
                         aria-label="Mais opções"
-                        className="h-8 w-8 text-slate-400 hover:text-slate-600 rounded-lg"
+                        className="h-8 w-8 text-slate-500 hover:text-slate-600 rounded-lg"
                       >
                         <MoreVertical className="h-4 w-4" />
                       </Button>

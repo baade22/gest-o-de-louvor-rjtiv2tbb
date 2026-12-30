@@ -502,7 +502,7 @@ export default function Signups() {
             <p className="text-sm text-slate-500">Carregando...</p>
           ) : pending.length === 0 ? (
             <div className="bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center space-y-2">
-              <Inbox className="h-8 w-8 text-slate-400 mx-auto" />
+              <Inbox className="h-8 w-8 text-slate-500 mx-auto" />
               <p className="font-semibold text-slate-800">Nenhum cadastro esperando</p>
               <p className="text-sm text-slate-500">
                 {links.length === 0
@@ -536,7 +536,7 @@ export default function Signups() {
         <TabsContent value="links" className="mt-4 space-y-4">
           {links.length === 0 && !isLoading && (
             <div className="bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center space-y-2">
-              <QrCode className="h-8 w-8 text-slate-400 mx-auto" />
+              <QrCode className="h-8 w-8 text-slate-500 mx-auto" />
               <p className="font-semibold text-slate-800">Nenhum QR code ainda</p>
               <p className="text-sm text-slate-500">
                 Dica: um por congregação, assim a ficha já chega com a congregação certa.
@@ -595,7 +595,7 @@ export default function Signups() {
                     <Button
                       size="icon"
                       variant="ghost"
-                      className="h-8 w-8 text-slate-400 hover:text-red-600"
+                      className="h-8 w-8 text-slate-500 hover:text-red-600"
                       aria-label="Apagar do histórico"
                       onClick={() => removeSignup(s)}
                     >

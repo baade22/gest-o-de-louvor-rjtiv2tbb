@@ -87,7 +87,7 @@ export default function FinanceSection({
                               ? 'text-red-600'
                               : days === 1
                                 ? 'text-amber-700'
-                                : 'text-slate-400',
+                                : 'text-slate-500',
                           )}
                         >
                           {dueLabel(days)}

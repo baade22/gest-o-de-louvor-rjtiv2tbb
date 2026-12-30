@@ -204,7 +204,7 @@ export default function EventForm() {
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
               <Label htmlFor="type" className="text-xs font-semibold text-slate-700">
-                Culto <span className="text-red-500">*</span>
+                Culto <span className="text-red-600">*</span>
               </Label>
               <button
                 type="button"
@@ -244,7 +244,7 @@ export default function EventForm() {
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div className="space-y-1.5">
               <Label htmlFor="date" className="text-xs font-semibold text-slate-700">
-                Data <span className="text-red-500">*</span>
+                Data <span className="text-red-600">*</span>
               </Label>
               <Input
                 id="date"

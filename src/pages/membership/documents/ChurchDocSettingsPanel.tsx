@@ -96,7 +96,7 @@ export function ChurchDocSettingsPanel({
           </span>
         )}
         <ChevronDown
-          className={`h-4 w-4 ml-auto text-slate-400 transition-transform ${open ? 'rotate-180' : ''}`}
+          className={`h-4 w-4 ml-auto text-slate-500 transition-transform ${open ? 'rotate-180' : ''}`}
         />
       </button>
       {open && (
@@ -128,7 +128,7 @@ export function ChurchDocSettingsPanel({
                 className="h-14 w-14 object-contain rounded-lg border border-slate-200 bg-white"
               />
             ) : (
-              <div className="h-14 w-14 rounded-lg border border-dashed border-slate-300 text-[10px] text-slate-400 flex items-center justify-center text-center">
+              <div className="h-14 w-14 rounded-lg border border-dashed border-slate-300 text-[10px] text-slate-500 flex items-center justify-center text-center">
                 sem logo
               </div>
             )}

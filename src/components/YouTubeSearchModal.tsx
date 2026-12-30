@@ -89,7 +89,7 @@ export function YouTubeSearchModal({
 
           <form onSubmit={handleSearch} className="flex gap-2 pt-2">
             <div className="relative flex-1">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500" />
               <Input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
@@ -177,7 +177,7 @@ export function YouTubeSearchModal({
                         href={video.videoUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1 text-[10px] text-slate-400 hover:text-red-600 mt-1"
+                        className="inline-flex items-center gap-1 text-[10px] text-slate-500 hover:text-red-600 mt-1"
                         onClick={(e) => e.stopPropagation()}
                       >
                         <span>Abrir no YouTube</span>
@@ -201,12 +201,12 @@ export function YouTubeSearchModal({
           )}
 
           {!isSearching && !hasSearched && (
-            <div className="py-12 text-center text-slate-400">
+            <div className="py-12 text-center text-slate-500">
               <Youtube className="mx-auto h-10 w-10 text-slate-300 mb-2" />
               <p className="text-xs font-medium text-slate-600">
                 Digite um termo acima e clique em &quot;Buscar&quot;.
               </p>
-              <p className="text-[11px] text-slate-400 mt-0.5">
+              <p className="text-[11px] text-slate-500 mt-0.5">
                 Exibe até 10 resultados oficiais da API do YouTube.
               </p>
             </div>

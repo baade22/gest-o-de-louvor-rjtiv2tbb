@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { portugueseServerMessage } from '@/lib/pocketbase/errors'
 import { useSearchParams } from 'react-router-dom'
 import { CheckCheck, Loader2, MessageSquare, Paperclip, ShieldCheck } from 'lucide-react'
 import { useAuth } from '@/contexts/AuthContext'
@@ -47,7 +48,7 @@ const SITUATION: Record<Situation, { label: string; className: string }> = {
 }
 
 const serverMessage = (err: unknown, fallback: string) =>
-  (err as { response?: { message?: string } })?.response?.message || errorMessage(err, fallback)
+  portugueseServerMessage((err as { response?: { message?: string } })?.response?.message) || errorMessage(err, fallback)
 
 const initials = (name: string) =>
   name
@@ -419,7 +420,7 @@ export default function FinanceAudit() {
                               <p
                                 className={cn(
                                   'font-medium text-slate-900',
-                                  voided && 'text-slate-400 line-through',
+                                  voided && 'text-slate-500 line-through',
                                 )}
                               >
                                 {txTitle(tx)}
@@ -437,7 +438,7 @@ export default function FinanceAudit() {
                                   .filter(Boolean)
                                   .join(' · ')}
                                 {tx.attachment && (
-                                  <Paperclip className="ml-1 inline h-3 w-3 text-slate-400" />
+                                  <Paperclip className="ml-1 inline h-3 w-3 text-slate-500" />
                                 )}
                               </p>
                               {/* No celular: data e situação embaixo da descrição */}

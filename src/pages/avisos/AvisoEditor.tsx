@@ -563,7 +563,7 @@ export default function AvisoEditor({ kind }: { kind: 'AVULSO' | 'REGRA_CULTO' }
   if (loading) {
     return (
       <div className="flex justify-center py-20">
-        <Loader2 className="h-6 w-6 animate-spin text-slate-400" />
+        <Loader2 className="h-6 w-6 animate-spin text-slate-500" />
       </div>
     )
   }

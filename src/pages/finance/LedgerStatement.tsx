@@ -253,7 +253,7 @@ export function LedgerStatement({
                       {isCash ? 'Em espécie' : hasStart ? 'Antes da conciliação' : 'Lançado'}
                     </span>
                   )}
-                  {category(tx) && <span className="text-slate-400"> · {category(tx)}</span>}
+                  {category(tx) && <span className="text-slate-500"> · {category(tx)}</span>}
                 </div>
               </div>
               <div className="shrink-0 text-right">

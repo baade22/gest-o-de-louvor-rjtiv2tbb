@@ -120,12 +120,12 @@ function FollowCard({
       <div className="flex items-center gap-1.5 text-xs text-slate-600">
         {owner ? (
           <>
-            <UserRound className="h-3.5 w-3.5 text-slate-400" />
+            <UserRound className="h-3.5 w-3.5 text-slate-500" />
             <span className="truncate">{owner.name}</span>
           </>
         ) : (
           <>
-            <UserX className="h-3.5 w-3.5 text-amber-600" />
+            <UserX className="h-3.5 w-3.5 text-amber-700" />
             <span className="text-amber-700">sem responsável</span>
           </>
         )}
@@ -134,7 +134,7 @@ function FollowCard({
         {wa && (
           <Button size="icon" variant="outline" className="h-8 w-8 rounded-lg" asChild>
             <a href={wa} target="_blank" rel="noreferrer" aria-label={`WhatsApp de ${person.name}`}>
-              <MessageCircle className="h-4 w-4 text-emerald-600" />
+              <MessageCircle className="h-4 w-4 text-emerald-700" />
             </a>
           </Button>
         )}
@@ -309,7 +309,7 @@ export default function FollowUp() {
           onClick={() => setOwnerFilter((v) => (v === 'NINGUEM' ? 'TODOS' : 'NINGUEM'))}
         >
           <span className="flex items-center gap-1.5">
-            <UserX className="h-4 w-4 text-amber-600" />
+            <UserX className="h-4 w-4 text-amber-700" />
             Sem responsável <strong>{noOwnerCount}</strong>
           </span>
         </button>
@@ -357,7 +357,7 @@ export default function FollowUp() {
                   <p className="text-xs text-slate-500 mt-0.5">{stage.hint}</p>
                 </div>
                 {list.length === 0 && (
-                  <p className="text-xs text-slate-400 text-center py-6">Ninguém aqui</p>
+                  <p className="text-xs text-slate-500 text-center py-6">Ninguém aqui</p>
                 )}
                 {list.map((p) => (
                   <FollowCard

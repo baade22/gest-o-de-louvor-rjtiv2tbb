@@ -151,7 +151,7 @@ export default function MusiciansList() {
 
       {/* Search Input */}
       <div className="relative">
-        <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+        <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500" />
         <Input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
@@ -178,7 +178,7 @@ export default function MusiciansList() {
         </div>
       ) : filteredMembers.length === 0 ? (
         <Card className="rounded-2xl border-dashed border-2 border-slate-200 bg-white/50 p-12 text-center">
-          <Users className="mx-auto h-12 w-12 text-slate-400" />
+          <Users className="mx-auto h-12 w-12 text-slate-500" />
           <h3 className="mt-3 text-lg font-bold text-slate-900">
             {search ? 'Nenhum usuário encontrado' : 'Nenhum usuário cadastrado ainda'}
           </h3>
@@ -253,13 +253,13 @@ export default function MusiciansList() {
                     <div className="flex flex-wrap items-center gap-3 text-xs text-slate-500 mt-1">
                       {member.email && (
                         <span className="flex items-center gap-1 truncate">
-                          <Mail className="h-3.5 w-3.5 text-slate-400" />
+                          <Mail className="h-3.5 w-3.5 text-slate-500" />
                           {member.email}
                         </span>
                       )}
                       {member.phone && (
                         <span className="flex items-center gap-1 truncate">
-                          <Phone className="h-3.5 w-3.5 text-slate-400" />
+                          <Phone className="h-3.5 w-3.5 text-slate-500" />
                           {member.phone}
                         </span>
                       )}
@@ -268,7 +268,7 @@ export default function MusiciansList() {
                     {/* Roles tags */}
                     <div className="flex flex-wrap items-center gap-1.5 mt-2">
                       {roles.length === 0 ? (
-                        <span className="text-[11px] text-slate-400 italic">
+                        <span className="text-[11px] text-slate-500 italic">
                           Nenhuma função vinculada
                         </span>
                       ) : (
@@ -309,7 +309,7 @@ export default function MusiciansList() {
                           variant="ghost"
                           size="icon"
                           aria-label="Opções do usuário"
-                          className="h-8 w-8 text-slate-400 hover:text-slate-600 rounded-lg"
+                          className="h-8 w-8 text-slate-500 hover:text-slate-600 rounded-lg"
                         >
                           <MoreVertical className="h-4 w-4" />
                         </Button>

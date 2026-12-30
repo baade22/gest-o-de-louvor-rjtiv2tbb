@@ -515,7 +515,7 @@ export default function FinanceCashFlow() {
                         key={w.start}
                         week={w}
                         expanded={expanded}
-                        icon={<Icon className="h-4 w-4 text-slate-400" />}
+                        icon={<Icon className="h-4 w-4 text-slate-500" />}
                         onToggle={() => setOpen(expanded ? null : w.start)}
                       />
                     )
@@ -600,7 +600,7 @@ function WeekRows({
         <tr className="border-b border-slate-100 bg-slate-50/60">
           <td colSpan={5} className="px-3 py-2 sm:px-4">
             {w.items.length === 0 ? (
-              <p className="py-2 text-sm text-slate-400">Nada nesta semana.</p>
+              <p className="py-2 text-sm text-slate-500">Nada nesta semana.</p>
             ) : (
               <ul className="divide-y divide-slate-100">
                 {w.items.map((i, k) => (

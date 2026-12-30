@@ -690,7 +690,7 @@ export function BankIntegrations({ churchId, isMaster }: { churchId: string; isM
                 </div>
                 <div>
                   <h3 className="text-base font-bold text-slate-900">{bank.name}</h3>
-                  <p className="text-xs font-medium text-slate-400">{bank.product}</p>
+                  <p className="text-xs font-medium text-slate-500">{bank.product}</p>
                 </div>
                 {sets.length === 0 && (
                   <p className="text-xs leading-relaxed text-slate-600">{bank.how}</p>
@@ -748,7 +748,7 @@ export function BankIntegrations({ churchId, isMaster }: { churchId: string; isM
                         <code className="text-slate-700">{s.summary.cert_fingerprint}</code>
                       </p>
                     )}
-                    <p className="text-[11px] text-slate-400">
+                    <p className="text-[11px] text-slate-500">
                       {s.updated_by_name} em {shortDate(s.updated)}
                     </p>
                   </div>
@@ -797,7 +797,7 @@ export function BankIntegrations({ churchId, isMaster }: { churchId: string; isM
             </div>
             <div>
               <h3 className="text-base font-bold text-slate-900">Conector bancário</h3>
-              <p className="text-xs font-medium text-slate-400">
+              <p className="text-xs font-medium text-slate-500">
                 Roda no GitHub,{' '}
                 {info.connector.has_github_token || info.server_github
                   ? 'de hora em hora (7h às 22h)'
@@ -873,7 +873,7 @@ export function BankIntegrations({ churchId, isMaster }: { churchId: string; isM
           <ul className="mt-3 divide-y divide-slate-100 text-xs">
             {info.audit.slice(0, 15).map((a) => (
               <li key={a.id} className="flex flex-wrap items-baseline gap-x-2 py-1.5">
-                <span className="w-28 shrink-0 tabular-nums text-slate-400">
+                <span className="w-28 shrink-0 tabular-nums text-slate-500">
                   {shortDate(a.created)}
                 </span>
                 <span
@@ -888,7 +888,7 @@ export function BankIntegrations({ churchId, isMaster }: { churchId: string; isM
                 <span className="min-w-0 flex-1 truncate text-slate-500">
                   {[a.user_name, a.detail].filter(Boolean).join(' · ')}
                 </span>
-                <span className="text-slate-400">{a.ip}</span>
+                <span className="text-slate-500">{a.ip}</span>
               </li>
             ))}
           </ul>

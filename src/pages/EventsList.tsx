@@ -186,7 +186,7 @@ export default function EventsList() {
           </div>
         ) : upcomingEvents.length === 0 ? (
           <Card className="rounded-2xl border-dashed border-2 border-slate-200 bg-white/50 p-10 text-center">
-            <CalendarDays className="mx-auto h-10 w-10 text-slate-400" />
+            <CalendarDays className="mx-auto h-10 w-10 text-slate-500" />
             <h3 className="mt-3 text-base font-bold text-slate-800">
               Nenhum culto futuro agendado
             </h3>
@@ -229,7 +229,7 @@ export default function EventsList() {
                       </span>
                       {ev.start_time && (
                         <span className="flex items-center gap-1 text-slate-600">
-                          <Clock className="h-3.5 w-3.5 text-slate-400" />
+                          <Clock className="h-3.5 w-3.5 text-slate-500" />
                           {ev.start_time}
                           {ev.end_time ? ` às ${ev.end_time}` : ''}
                         </span>
@@ -237,7 +237,7 @@ export default function EventsList() {
                     </p>
 
                     {ev.description && (
-                      <p className="text-xs text-slate-400 line-clamp-1 mt-1">{ev.description}</p>
+                      <p className="text-xs text-slate-500 line-clamp-1 mt-1">{ev.description}</p>
                     )}
                   </div>
                 </div>
@@ -260,7 +260,7 @@ export default function EventsList() {
                           variant="ghost"
                           size="icon"
                           aria-label="Opções do evento"
-                          className="h-8 w-8 text-slate-400 hover:text-slate-600 rounded-lg"
+                          className="h-8 w-8 text-slate-500 hover:text-slate-600 rounded-lg"
                         >
                           <MoreVertical className="h-4 w-4" />
                         </Button>
@@ -341,7 +341,7 @@ export default function EventsList() {
                         {ev.title}
                       </span>
                     </div>
-                    <p className="text-xs text-slate-400 mt-0.5">
+                    <p className="text-xs text-slate-500 mt-0.5">
                       {formatDateDisplay(ev.date)} {ev.start_time ? `• ${ev.start_time}` : ''}
                     </p>
                   </div>
@@ -353,12 +353,12 @@ export default function EventsList() {
                         size="icon"
                         aria-label={`Excluir ${ev.title}`}
                         onClick={(e) => handleDeleteEvent(ev.id, e)}
-                        className="h-8 w-8 text-slate-400 hover:bg-red-50 hover:text-red-600"
+                        className="h-8 w-8 text-slate-500 hover:bg-red-50 hover:text-red-600"
                       >
                         <Trash2 className="h-4 w-4" />
                       </Button>
                     )}
-                    <ChevronRight className="h-4 w-4 text-slate-400" />
+                    <ChevronRight className="h-4 w-4 text-slate-500" />
                   </div>
                 </div>
               ))}

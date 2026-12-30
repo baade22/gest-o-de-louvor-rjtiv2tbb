@@ -74,7 +74,7 @@ export function EventWhatsAppMessage({
       {dialog}
       <div>
         <h3 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
-          <MessageCircle className="h-4 w-4 text-emerald-600" />
+          <MessageCircle className="h-4 w-4 text-emerald-700" />
           Mensagem para os inscritos
         </h3>
         <p className="text-xs text-slate-500 mt-0.5">

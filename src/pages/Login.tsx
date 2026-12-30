@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { useAuth } from '@/contexts/AuthContext'
-import { Music2, Lock, Mail, Eye, EyeOff, AlertCircle, ArrowRight, Info } from 'lucide-react'
+import { AudioLines, Lock, Mail, Eye, EyeOff, AlertCircle, ArrowRight, Info } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -135,18 +135,18 @@ export default function Login() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-radial-[at_top] from-teal-50 via-slate-50 to-slate-100 p-4 sm:p-6">
+    <div className="min-h-dvh flex items-center justify-center bg-[radial-gradient(ellipse_at_top,_#f0fdfa,_#f8fafc_60%,_#f1f5f9)] p-4 sm:p-6">
       <div className="w-full max-w-md">
         {/* Brand header */}
         <div className="text-center mb-8">
-          <div className="inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-teal-700 text-white shadow-xl shadow-teal-700/20 mb-4">
-            <Music2 className="h-7 w-7" />
+          <div className="inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-teal-400 to-teal-700 text-white shadow-xl shadow-teal-700/20 mb-4">
+            <AudioLines className="h-7 w-7" />
           </div>
           <h1 className="text-3xl font-extrabold tracking-tight text-slate-900">
             Louvor<span className="text-teal-700">Flow</span>
           </h1>
           <p className="mt-2 text-sm text-slate-600">
-            Plataforma SaaS para gestão de ministérios de louvor
+            Gestão da igreja: cultos, pessoas, eventos e financeiro
           </p>
         </div>
 
@@ -155,7 +155,7 @@ export default function Login() {
           <div className="mb-6">
             <h2 className="text-xl font-bold text-slate-900">Acesse sua conta</h2>
             <p className="text-xs text-slate-500 mt-1">
-              Informe suas credenciais para entrar na sua igreja.
+              Entre com o e-mail e a senha que você recebeu da sua igreja.
             </p>
           </div>
 
@@ -223,10 +223,10 @@ export default function Login() {
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="space-y-1.5">
                 <Label htmlFor="email" className="text-xs font-semibold text-slate-700">
-                  E-mail institucional ou de músico
+                  E-mail
                 </Label>
                 <div className="relative">
-                  <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                  <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500" />
                   <Input
                     id="email"
                     type="email"
@@ -252,13 +252,13 @@ export default function Login() {
                       setForgotEmail(email)
                       setForgotPasswordOpen(true)
                     }}
-                    className="text-xs text-teal-700 hover:text-teal-800 font-medium hover:underline focus:outline-none"
+                    className="-my-2 inline-flex min-h-[40px] items-center rounded-md px-1 text-sm text-teal-700 hover:text-teal-800 font-medium hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-700"
                   >
                     Esqueci minha senha
                   </button>
                 </div>
                 <div className="relative">
-                  <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                  <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500" />
                   <Input
                     id="password"
                     type={showPassword ? 'text' : 'password'}
@@ -266,14 +266,14 @@ export default function Login() {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="••••••••"
-                    className="pl-10 pr-10 h-11 rounded-xl border-slate-200 focus-visible:ring-teal-700"
+                    className="pl-10 pr-12 h-11 rounded-xl border-slate-200 focus-visible:ring-teal-700"
                     required
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
                     aria-label={showPassword ? 'Ocultar senha' : 'Exibir senha'}
-                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 focus:outline-none"
+                    className="absolute right-1 top-1/2 -translate-y-1/2 inline-flex h-10 w-10 items-center justify-center rounded-lg text-slate-500 hover:text-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-700"
                   >
                     {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </button>
@@ -324,7 +324,7 @@ export default function Login() {
           {forgotSent ? (
             <div className="space-y-4 py-3">
               <div className="flex items-start gap-3 rounded-xl bg-teal-50 p-4 border border-teal-200 text-teal-800">
-                <Info className="h-5 w-5 shrink-0 text-teal-600 mt-0.5" />
+                <Info className="h-5 w-5 shrink-0 text-teal-700 mt-0.5" />
                 <div className="text-sm">
                   <p className="font-semibold">Link enviado!</p>
                   <p className="mt-1 text-xs text-teal-700">

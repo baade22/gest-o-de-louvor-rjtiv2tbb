@@ -96,7 +96,7 @@ export default function SiteWatch() {
 
       {loading ? (
         <div className="grid place-items-center py-16">
-          <Loader2 className="h-6 w-6 animate-spin text-slate-400" />
+          <Loader2 className="h-6 w-6 animate-spin text-slate-500" />
         </div>
       ) : list.length === 0 ? (
         <p className="c-card p-8 text-center font-medium text-[var(--c-gray)]">

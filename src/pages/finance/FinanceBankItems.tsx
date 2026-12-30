@@ -1,4 +1,5 @@
 // Rendimentos bancários e Despesas bancárias (tarifas, IOF...), como no Eklesia.
+import { MoneyEcho } from '@/components/MoneyEcho'
 // A lista mostra todo lançamento das categorias de rendimento (ou de despesa bancária) da
 // conta no período, venha de onde vier: conciliação, regra das tarifas, avulso ou importação.
 // "Novo" lança do extrato (já sai conciliado) ou avulso (concilia depois, aqui mesmo).
@@ -295,13 +296,13 @@ export default function FinanceBankItems({ kind }: { kind: BankItemKind }) {
                   const r = reconcileState(t)
                   const value = kind === 'DESPESA' ? t.amount_cents : signed(t)
                   const state = voided ? (
-                    <span className="text-slate-400">Estornado</span>
+                    <span className="text-slate-500">Estornado</span>
                   ) : r.state === 'PENDING' ? (
                     <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-700">
                       A conciliar
                     </span>
                   ) : (
-                    <span className={r.state === 'FREE' ? 'text-slate-400' : 'tabular-nums'}>
+                    <span className={r.state === 'FREE' ? 'text-slate-500' : 'tabular-nums'}>
                       {r.label}
                     </span>
                   )
@@ -721,6 +722,7 @@ function NewItemDialog({
                   onChange={(e) => setAmount(e.target.value)}
                   className="text-right"
                 />
+                <MoneyEcho value={amount} />
               </div>
             </div>
           )}

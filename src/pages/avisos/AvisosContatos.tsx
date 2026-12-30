@@ -175,7 +175,7 @@ export default function AvisosContatos() {
 
       {loading && !data ? (
         <div className="flex justify-center py-16">
-          <Loader2 className="h-6 w-6 animate-spin text-slate-400" />
+          <Loader2 className="h-6 w-6 animate-spin text-slate-500" />
         </div>
       ) : !data ? (
         <div className="bg-white border border-red-200 rounded-2xl p-5 space-y-2">
@@ -257,7 +257,7 @@ export default function AvisosContatos() {
           <section className="space-y-2">
             <div className="flex items-center gap-2">
               <div className="relative flex-1">
-                <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
                 <Input
                   value={q}
                   onChange={(e) => setQ(e.target.value)}
@@ -275,7 +275,7 @@ export default function AvisosContatos() {
 
             {data.contacts.length === 0 ? (
               <div className="bg-white rounded-2xl border border-dashed border-slate-300 p-8 text-center space-y-2">
-                <Users className="h-8 w-8 mx-auto text-slate-400" />
+                <Users className="h-8 w-8 mx-auto text-slate-500" />
                 <p className="text-sm text-slate-700">
                   Ainda não há números. Comece por “Carregar de um grupo”.
                 </p>

@@ -161,7 +161,7 @@ export default function PendingInvitations({
                 </div>
                 <div className="flex flex-wrap items-center gap-3 text-xs text-slate-500">
                   <span className="flex items-center gap-1">
-                    <Mail className="h-3.5 w-3.5 text-slate-400" />
+                    <Mail className="h-3.5 w-3.5 text-slate-500" />
                     {inv.email}
                   </span>
                   {isPending && <span>Vale até {formatDate(inv.expires_at)}</span>}
@@ -178,7 +178,7 @@ export default function PendingInvitations({
                       className="rounded-xl text-xs font-semibold gap-1.5"
                     >
                       {copiedId === inv.id ? (
-                        <Check className="h-3.5 w-3.5 text-emerald-600" />
+                        <Check className="h-3.5 w-3.5 text-emerald-700" />
                       ) : (
                         <Copy className="h-3.5 w-3.5 text-slate-500" />
                       )}

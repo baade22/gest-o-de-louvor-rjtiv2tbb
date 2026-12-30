@@ -222,7 +222,7 @@ export default function IntegrationsSettings() {
   if (!can('admin.integracoes.ver')) {
     return (
       <div className="max-w-2xl mx-auto py-12 text-center space-y-4">
-        <ShieldCheck className="mx-auto h-12 w-12 text-slate-400" />
+        <ShieldCheck className="mx-auto h-12 w-12 text-slate-500" />
         <h2 className="text-xl font-bold text-slate-800">Acesso Restrito</h2>
         <p className="text-sm text-slate-500">
           A Central de Integrações é restrita a administradores da congregação. Músicos e líderes
@@ -306,7 +306,7 @@ export default function IntegrationsSettings() {
               <h3 className="text-base font-bold text-slate-900 flex items-center gap-1.5">
                 YouTube
               </h3>
-              <p className="text-xs text-slate-400 font-medium">YouTube Data API v3</p>
+              <p className="text-xs text-slate-500 font-medium">YouTube Data API v3</p>
             </div>
 
             <p className="text-xs text-slate-600 leading-relaxed">
@@ -325,7 +325,7 @@ export default function IntegrationsSettings() {
                 </div>
 
                 {youtubeIntegration?.last_tested_at && (
-                  <p className="text-[11px] text-slate-400">
+                  <p className="text-[11px] text-slate-500">
                     Última validação:{' '}
                     {new Date(youtubeIntegration.last_tested_at).toLocaleString('pt-BR', {
                       dateStyle: 'short',
@@ -373,12 +373,12 @@ export default function IntegrationsSettings() {
         {/* CARD 2: WHATSAPP (conectado por QR Code, tela própria) */}
         <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs flex flex-col justify-between">
           <div className="space-y-3">
-            <div className="h-10 w-10 rounded-xl bg-emerald-50 flex items-center justify-center text-emerald-600">
+            <div className="h-10 w-10 rounded-xl bg-emerald-50 flex items-center justify-center text-emerald-700">
               <MessageSquare className="h-6 w-6" />
             </div>
             <div>
               <h3 className="text-base font-bold text-slate-900">WhatsApp</h3>
-              <p className="text-xs text-slate-400 font-medium">Conectado por QR Code</p>
+              <p className="text-xs text-slate-500 font-medium">Conectado por QR Code</p>
             </div>
             <p className="text-xs text-slate-600 leading-relaxed">
               Avisos automáticos de escala, lembrete na véspera, inscrição e pagamento de eventos e
@@ -474,7 +474,7 @@ export default function IntegrationsSettings() {
                 }`}
               >
                 {testResult.success ? (
-                  <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600 mt-0.5" />
+                  <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-700 mt-0.5" />
                 ) : (
                   <AlertTriangle className="h-4 w-4 shrink-0 text-red-600 mt-0.5" />
                 )}

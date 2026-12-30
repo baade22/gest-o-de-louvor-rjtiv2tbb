@@ -303,9 +303,9 @@ export function EklesiaImportDialog({
               )}
             >
               {reading ? (
-                <Loader2 className="h-6 w-6 animate-spin text-slate-400" />
+                <Loader2 className="h-6 w-6 animate-spin text-slate-500" />
               ) : (
-                <FileUp className="h-6 w-6 text-slate-400" />
+                <FileUp className="h-6 w-6 text-slate-500" />
               )}
               <span className="text-sm font-semibold text-slate-700">Escolher arquivo CSV</span>
               <input
@@ -390,7 +390,7 @@ export function EklesiaImportDialog({
                       key={r.code}
                       className={cn(
                         'flex items-center gap-2 px-3 py-2 text-xs',
-                        !on && 'bg-slate-50 text-slate-400',
+                        !on && 'bg-slate-50 text-slate-500',
                       )}
                     >
                       <Checkbox

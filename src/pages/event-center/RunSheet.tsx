@@ -346,7 +346,7 @@ function IconAction({
       disabled={disabled}
       onClick={onClick}
       className={cn(
-        'grid h-7 w-7 place-items-center rounded-md text-slate-400 transition-colors hover:bg-slate-100 disabled:opacity-30',
+        'grid h-7 w-7 place-items-center rounded-md text-slate-500 transition-colors hover:bg-slate-100 disabled:opacity-30',
         danger ? 'hover:text-red-600' : 'hover:text-slate-700',
       )}
     >

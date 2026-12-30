@@ -415,7 +415,7 @@ export function louvorTodos(input: LouvorTodoInput): HomeTodo[] {
       detail: `${ev.date.slice(8, 10)}/${ev.date.slice(5, 7)}`,
       when: days === 0 ? 'hoje' : days === 1 ? 'amanhã' : `em ${days} dias`,
       action: 'Abrir',
-      to: `/events/${ev.id}`,
+      to: `/events/${ev.id}/escala`,
     })
   }
   return out

@@ -1,4 +1,5 @@
 // Campanhas: arrecadações com meta e prazo (reforma, missões, congresso).
+import { MoneyEcho } from '@/components/MoneyEcho'
 // A entrada conta para a campanha quando ela é escolhida no lançamento, na baixa da conta
 // ou na conciliação.
 
@@ -342,6 +343,7 @@ function CampaignDialog({
                 onChange={(e) => set({ goal: e.target.value })}
                 className="h-10 rounded-lg"
               />
+              <MoneyEcho value={form.goal} />
             </div>
             <div className="space-y-1.5">
               <Label className={label}>Congregação</Label>
@@ -803,7 +805,7 @@ export default function FinanceCampaigns() {
             ))}
           </div>
           {rows.length === 0 ? (
-            <p className="px-4 py-8 text-center text-sm text-slate-400">
+            <p className="px-4 py-8 text-center text-sm text-slate-500">
               Nenhum lançamento nesta campanha ainda. Escolha a campanha ao lançar a entrada.
             </p>
           ) : (
@@ -825,7 +827,7 @@ export default function FinanceCampaigns() {
                     return (
                       <tr
                         key={t.id}
-                        className={cn('border-b border-slate-100', voided && 'text-slate-400')}
+                        className={cn('border-b border-slate-100', voided && 'text-slate-500')}
                       >
                         <td className="hidden px-4 py-2.5 tabular-nums sm:table-cell">
                           {shortDate(t.date)}

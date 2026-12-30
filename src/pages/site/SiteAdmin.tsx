@@ -807,7 +807,7 @@ function HighlightsTab({
                       aria-label="Subir"
                       onClick={() => move(i, -1)}
                       disabled={i === 0}
-                      className="text-slate-400 disabled:opacity-30"
+                      className="text-slate-500 disabled:opacity-30"
                     >
                       <ArrowUp className="h-4 w-4" />
                     </button>
@@ -816,7 +816,7 @@ function HighlightsTab({
                       aria-label="Descer"
                       onClick={() => move(i, 1)}
                       disabled={i === items.length - 1}
-                      className="text-slate-400 disabled:opacity-30"
+                      className="text-slate-500 disabled:opacity-30"
                     >
                       <ArrowDown className="h-4 w-4" />
                     </button>
@@ -1099,9 +1099,9 @@ function NoticesTab({ churchId, canEdit }: { churchId: string; canEdit: boolean 
         <div className="divide-y divide-slate-100 rounded-xl border border-slate-200">
           {items.map((n) => (
             <div key={n.id} className="flex flex-wrap items-center gap-3 p-3">
-              <Megaphone className="h-5 w-5 text-slate-400" />
+              <Megaphone className="h-5 w-5 text-slate-500" />
               <div className="min-w-[10rem] flex-1">
-                <p className={cn('font-semibold', !n.active && 'text-slate-400 line-through')}>
+                <p className={cn('font-semibold', !n.active && 'text-slate-500 line-through')}>
                   {n.title}
                 </p>
                 <p className="line-clamp-1 text-sm text-slate-500">
@@ -1290,9 +1290,9 @@ function PagesTab({ churchId, canEdit }: { churchId: string; canEdit: boolean })
         <div className="divide-y divide-slate-100 rounded-xl border border-slate-200">
           {items.map((p) => (
             <div key={p.id} className="flex flex-wrap items-center gap-3 p-3">
-              <FileText className="h-5 w-5 text-slate-400" />
+              <FileText className="h-5 w-5 text-slate-500" />
               <div className="min-w-[10rem] flex-1">
-                <p className={cn('font-semibold', !p.active && 'text-slate-400 line-through')}>
+                <p className={cn('font-semibold', !p.active && 'text-slate-500 line-through')}>
                   {p.title}
                 </p>
                 <p className="text-sm text-slate-500">/igreja/p/{p.slug}</p>
@@ -1436,7 +1436,7 @@ function AgendaTab({
         <div className="divide-y divide-slate-100 rounded-xl border border-slate-200">
           {events.map((e) => (
             <div key={e.id} className="flex flex-wrap items-center gap-3 p-3">
-              <CalendarDays className="h-5 w-5 text-slate-400" />
+              <CalendarDays className="h-5 w-5 text-slate-500" />
               <div className="min-w-[10rem] flex-1">
                 <p className="font-semibold">{e.title}</p>
                 <p className="text-sm text-slate-500">
@@ -1447,7 +1447,7 @@ function AgendaTab({
                 </p>
               </div>
               {busy === e.id ? (
-                <Loader2 className="h-4 w-4 animate-spin text-slate-400" />
+                <Loader2 className="h-4 w-4 animate-spin text-slate-500" />
               ) : (
                 <Switch
                   checked={e.show_on_site}

@@ -72,7 +72,7 @@ export function TodoList({
           </span>
         )}
         {showArea && todos.length > 1 && (
-          <span className="hidden text-xs text-slate-400 md:inline">
+          <span className="hidden text-xs text-slate-500 md:inline">
             de todas as suas áreas, o mais urgente primeiro
           </span>
         )}
@@ -108,7 +108,7 @@ export function TodoList({
                   </span>
                   <div className="min-w-0 flex-1">
                     {showArea && (
-                      <div className="text-[10.5px] font-bold uppercase tracking-wider text-slate-400">
+                      <div className="text-[10.5px] font-bold uppercase tracking-wider text-slate-500">
                         {AREA_LABELS[t.area]}
                       </div>
                     )}
@@ -215,7 +215,7 @@ export function Panel({
     <section className={cn(cardClass, 'min-w-0')}>
       <div className="flex items-center gap-2 border-b border-slate-100 px-4 py-3.5 sm:px-5">
         <h3 className="text-[15px] font-semibold text-slate-900">{title}</h3>
-        {sub && <span className="text-xs text-slate-400">{sub}</span>}
+        {sub && <span className="text-xs text-slate-500">{sub}</span>}
         {link && (
           <Link
             to={link.to}
@@ -313,7 +313,7 @@ export function AreaCard({
       <div className="flex w-full items-center gap-2">
         <Icon className={cn('h-[18px] w-[18px]', tone)} />
         <span className="font-semibold text-slate-900">{title}</span>
-        <ChevronRight className="ml-auto h-4 w-4 text-slate-400" />
+        <ChevronRight className="ml-auto h-4 w-4 text-slate-500" />
       </div>
       {loading ? (
         <Skeleton className="h-16 w-full rounded-lg" />

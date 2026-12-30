@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
+import { MoneyEcho } from '@/components/MoneyEcho'
 import { useSearchParams } from 'react-router-dom'
 import {
   AlertTriangle,
@@ -367,7 +368,7 @@ export default function FinanceBills() {
             ))}
           </div>
           <div className={cn('relative sm:ml-auto sm:w-64', status === 'TODOS' && 'hidden')}>
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -455,10 +456,10 @@ export default function FinanceBills() {
                         {counterpartOf(bill)}
                       </span>
                       {bill.recurrence_group && (
-                        <Repeat className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                        <Repeat className="h-3.5 w-3.5 shrink-0 text-slate-500" />
                       )}
                       {bill.attachment && (
-                        <Paperclip className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                        <Paperclip className="h-3.5 w-3.5 shrink-0 text-slate-500" />
                       )}
                     </div>
                     <div className="truncate text-xs text-slate-500">
@@ -859,6 +860,7 @@ function BillSheet({
                 onChange={(e) => set({ amount: e.target.value })}
                 className="h-12 rounded-lg text-xl font-bold"
               />
+              <MoneyEcho value={form.amount} />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="bill-due" className={fieldLabel}>
@@ -1059,12 +1061,12 @@ function BillSheet({
             <Label className={fieldLabel}>Boleto ou documento (opcional)</Label>
             {file ? (
               <div className="flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm">
-                <Paperclip className="h-4 w-4 text-slate-400" />
+                <Paperclip className="h-4 w-4 text-slate-500" />
                 <span className="truncate">{file.name}</span>
                 <button
                   type="button"
                   onClick={() => setFile(null)}
-                  className="ml-auto text-slate-400"
+                  className="ml-auto text-slate-500"
                   aria-label="Tirar anexo"
                 >
                   <X className="h-4 w-4" />

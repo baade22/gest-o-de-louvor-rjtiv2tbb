@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { portugueseServerMessage } from '@/lib/pocketbase/errors'
 import { Link, useSearchParams } from 'react-router-dom'
 import {
   AlertTriangle,
@@ -76,7 +77,7 @@ const README_URL =
   'https://github.com/baade22/gest-o-de-louvor-rjtiv2tbb/blob/main/bank-sync/README.md'
 
 const serverMessage = (err: unknown, fallback: string) =>
-  (err as { response?: { message?: string } })?.response?.message || errorMessage(err, fallback)
+  portugueseServerMessage((err as { response?: { message?: string } })?.response?.message) || errorMessage(err, fallback)
 
 const today = () => brtDay(new Date().toISOString())
 // Datas do PocketBase ("2026-01-01 12:00:00.000Z") <-> dia do campo de data
@@ -391,7 +392,7 @@ export default function FinanceBalances() {
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <div className={cn(cardClass, 'border-teal-200 bg-teal-50/40 p-4')}>
             <div className="flex items-center gap-2 text-[13px] font-medium text-slate-600">
-              <Wallet className="h-4 w-4 text-teal-600" />
+              <Wallet className="h-4 w-4 text-teal-700" />
               Total em contas e caixa
             </div>
             <div className="mt-2 text-[22px] font-bold tabular-nums text-slate-900">
@@ -408,7 +409,7 @@ export default function FinanceBalances() {
           </div>
           <div className={cn(cardClass, 'p-4')}>
             <div className="flex items-center gap-2 text-[13px] font-medium text-slate-600">
-              <Landmark className="h-4 w-4 text-slate-400" />
+              <Landmark className="h-4 w-4 text-slate-500" />
               Saldo nos bancos
             </div>
             <div className="mt-2 text-[22px] font-bold tabular-nums text-slate-900">
@@ -422,7 +423,7 @@ export default function FinanceBalances() {
           </div>
           <div className={cn(cardClass, 'p-4')}>
             <div className="flex items-center gap-2 text-[13px] font-medium text-slate-600">
-              <Wallet className="h-4 w-4 text-slate-400" />
+              <Wallet className="h-4 w-4 text-slate-500" />
               Conciliado no LouvorFlow
             </div>
             <div className="mt-2 text-[22px] font-bold tabular-nums text-slate-900">
@@ -442,7 +443,7 @@ export default function FinanceBalances() {
               className={cn(
                 'mt-2 text-[22px] font-bold tabular-nums',
                 !withBank.length
-                  ? 'text-slate-400'
+                  ? 'text-slate-500'
                   : totalBank === totalSystem
                     ? 'text-emerald-700'
                     : 'text-amber-700',

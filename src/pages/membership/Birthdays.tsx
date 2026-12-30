@@ -70,7 +70,7 @@ function CelebrationRow({
             )}
             {describe(c)}
             {c.person.congregation && (
-              <span className="text-slate-400">· {c.person.congregation}</span>
+              <span className="text-slate-500">· {c.person.congregation}</span>
             )}
           </p>
         </div>
@@ -163,7 +163,7 @@ export default function Birthdays() {
             onClick={() => setSettingsOpen(true)}
             disabled={!greetings.church}
           >
-            <MessageSquareText className="h-4 w-4 text-emerald-600" />
+            <MessageSquareText className="h-4 w-4 text-emerald-700" />
             Mensagens
           </Button>
           <Select value={congregation} onValueChange={setCongregation}>

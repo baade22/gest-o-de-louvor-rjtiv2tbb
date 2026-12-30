@@ -17,7 +17,7 @@ interface RouteGuardProps {
 
 const Blocked: React.FC<{ title: string; text: string }> = ({ title, text }) => (
   <div className="flex min-h-[70vh] flex-col items-center justify-center p-6 text-center">
-    <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-amber-100 text-amber-600">
+    <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-amber-100 text-amber-700">
       <ShieldAlert className="h-8 w-8" />
     </div>
     <h2 className="text-2xl font-bold text-slate-900">{title}</h2>

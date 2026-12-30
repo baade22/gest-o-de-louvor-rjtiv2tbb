@@ -351,7 +351,7 @@ export function RichTextEditor({
             {value.trim() ? (
               <RichText text={value} defaultAlign={defaultAlign} />
             ) : (
-              <p className="text-slate-400">Nada escrito ainda.</p>
+              <p className="text-slate-500">Nada escrito ainda.</p>
             )}
           </div>
         </div>

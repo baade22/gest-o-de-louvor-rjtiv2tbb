@@ -190,7 +190,7 @@ export default function FinanceCards() {
               >
                 <div className="flex items-center justify-between">
                   <span className="flex items-center gap-2 font-semibold text-slate-900">
-                    <CreditCard className="h-4 w-4 text-slate-400" /> {a.name}
+                    <CreditCard className="h-4 w-4 text-slate-500" /> {a.name}
                   </span>
                   {a.card_brand && <span className="text-xs text-slate-500">{a.card_brand}</span>}
                 </div>

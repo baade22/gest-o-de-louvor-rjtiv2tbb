@@ -109,7 +109,7 @@ export function TasksTab({
           <div
             className={cn(
               'text-sm font-medium',
-              isDone ? 'text-slate-400 line-through' : 'text-slate-900',
+              isDone ? 'text-slate-500 line-through' : 'text-slate-900',
             )}
           >
             {task.title}
@@ -136,7 +136,7 @@ export function TasksTab({
             onClick={() => setToDelete(task)}
             aria-label={`Excluir tarefa ${task.title}`}
             title="Excluir tarefa"
-            className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-slate-400 transition-colors hover:bg-red-50 hover:text-red-600"
+            className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-slate-500 transition-colors hover:bg-red-50 hover:text-red-600"
           >
             <Trash2 className="h-4 w-4" />
           </button>

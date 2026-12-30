@@ -83,6 +83,21 @@ const STATUS: Record<ReportSend['status'], { label: string; cls: string }> = {
   CANCELADO: { label: 'Cancelado', cls: 'bg-slate-100 text-slate-600' },
 }
 
+/**
+ * "Enviado" só quando alguém recebeu: com destinatários de fora ou com erro,
+ * diz quantos receberam de fato ("Enviado para 1 de 3", "Ninguém recebeu").
+ */
+function sendStatus(s: Pick<ReportSend, 'status' | 'recipients_result'>) {
+  const base = STATUS[s.status]
+  const list = s.recipients_result || []
+  if (s.status !== 'ENVIADO' || list.length === 0) return base
+  const sent = list.filter((x) => x.status === 'ENVIADO' || x.status === 'NA_FILA').length
+  if (sent === 0) return { label: 'Ninguém recebeu', cls: 'bg-red-50 text-red-700' }
+  if (sent < list.length)
+    return { label: `Enviado para ${sent} de ${list.length}`, cls: 'bg-amber-50 text-amber-800' }
+  return base
+}
+
 type Draft = Omit<ReportRule, 'id' | 'church_id' | 'created_by_name'> & { id?: string }
 
 const SUGGESTIONS: Draft[] = [
@@ -237,7 +252,7 @@ export default function FinanceReportRules() {
       </PageHeader>
 
       <div className="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-600">
-        <Lock className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
+        <Lock className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" />
         <span>
           Só o MASTER cria e muda os envios. Cada pessoa só recebe se tiver a tela Relatórios (o
           lembrete pede a tela Fechamento) e a congregação do envio; isso é conferido de novo na
@@ -402,11 +417,11 @@ export default function FinanceReportRules() {
           Últimos envios
         </h2>
         {sends.length === 0 ? (
-          <p className="px-4 py-6 text-center text-sm text-slate-400">Nenhum envio ainda.</p>
+          <p className="px-4 py-6 text-center text-sm text-slate-500">Nenhum envio ainda.</p>
         ) : (
           <ul className="divide-y divide-slate-100">
             {sends.map((s) => {
-              const st = STATUS[s.status]
+              const st = sendStatus(s)
               const got = (s.recipients_result || []).filter((x) => x.status !== 'FORA')
               const out = (s.recipients_result || []).filter((x) => x.status === 'FORA')
               return (

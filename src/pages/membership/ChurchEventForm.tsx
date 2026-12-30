@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react'
+import { MoneyEcho } from '@/components/MoneyEcho'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '@/contexts/AuthContext'
 import {
@@ -87,7 +88,7 @@ function Field({
   return (
     <div className={`space-y-1.5 ${className}`}>
       <Label htmlFor={id} className="text-xs font-semibold text-slate-700">
-        {label} {required && <span className="text-red-500">*</span>}
+        {label} {required && <span className="text-red-600">*</span>}
       </Label>
       {children}
       {hint && <p className="text-xs text-slate-500">{hint}</p>}
@@ -293,7 +294,7 @@ function CoverPicker({
         {preview ? (
           <img src={preview} alt="" className="h-full w-full object-cover" />
         ) : (
-          <span className="text-xs text-slate-400 flex flex-col items-center gap-1">
+          <span className="text-xs text-slate-500 flex flex-col items-center gap-1">
             <ImageIcon className="h-5 w-5" />
             Sem imagem
           </span>
@@ -849,6 +850,7 @@ export default function ChurchEventForm() {
               placeholder="0,00"
               className={inputClass}
             />
+            <MoneyEcho value={form.price} />
           </Field>
           <Field
             id="ev-cap"
@@ -937,7 +939,7 @@ export default function ChurchEventForm() {
                   type="button"
                   variant="ghost"
                   size="icon"
-                  className="text-slate-400 hover:text-red-600"
+                  className="text-slate-500 hover:text-red-600"
                   aria-label="Tirar cupom"
                   onClick={() =>
                     set(
@@ -1050,7 +1052,7 @@ export default function ChurchEventForm() {
                 type="button"
                 variant="ghost"
                 size="icon"
-                className="text-slate-400 hover:text-red-600"
+                className="text-slate-500 hover:text-red-600"
                 aria-label="Tirar pergunta"
                 onClick={() =>
                   set(
@@ -1133,7 +1135,7 @@ export default function ChurchEventForm() {
               type="button"
               variant="ghost"
               size="icon"
-              className="text-slate-400 hover:text-red-600"
+              className="text-slate-500 hover:text-red-600"
               aria-label="Tirar da equipe"
               onClick={() =>
                 set(

@@ -527,7 +527,7 @@ function RegistryTab({
         groups.map((group) => (
           <div key={group.name}>
             {group.name && (
-              <div className="bg-slate-50 px-4 py-2 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+              <div className="bg-slate-50 px-4 py-2 text-[11px] font-bold uppercase tracking-wider text-slate-500">
                 {group.name}
               </div>
             )}
@@ -546,7 +546,7 @@ function RegistryTab({
                   style={depth ? { paddingLeft: `${16 + Math.min(depth, 6) * 20}px` } : undefined}
                 >
                   {config.tree && (
-                    <span className="shrink-0 text-slate-400" aria-hidden>
+                    <span className="shrink-0 text-slate-500" aria-hidden>
                       {row.is_group ? (
                         <FolderOpen className="h-4 w-4" />
                       ) : (
@@ -563,7 +563,7 @@ function RegistryTab({
                     >
                       {row.name}
                       {!row.is_active && (
-                        <span className="ml-2 text-xs font-medium text-slate-400">arquivado</span>
+                        <span className="ml-2 text-xs font-medium text-slate-500">arquivado</span>
                       )}
                     </div>
                     {config.summary(row) && (

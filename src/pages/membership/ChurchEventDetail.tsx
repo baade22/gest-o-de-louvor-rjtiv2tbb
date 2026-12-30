@@ -392,7 +392,7 @@ export default function ChurchEventDetail() {
           <Button
             variant="ghost"
             size="icon"
-            className="rounded-xl text-slate-400 hover:text-red-600"
+            className="rounded-xl text-slate-500 hover:text-red-600"
             onClick={removeEvent}
             aria-label="Apagar evento"
           >
@@ -469,7 +469,7 @@ export default function ChurchEventDetail() {
         <TabsContent value="inscritos" className="mt-4 space-y-3">
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative flex-1 min-w-52">
-              <Search className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="h-4 w-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
               <Input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
@@ -543,7 +543,7 @@ export default function ChurchEventDetail() {
                       </Badge>
                     )}
                     {r.attended && (
-                      <CheckCircle2 className="h-4 w-4 text-emerald-600" aria-label="Presente" />
+                      <CheckCircle2 className="h-4 w-4 text-emerald-700" aria-label="Presente" />
                     )}
                   </div>
                   <p className="text-xs text-slate-500 truncate">
@@ -586,7 +586,7 @@ export default function ChurchEventDetail() {
                       <Button
                         size="icon"
                         variant="ghost"
-                        className="h-7 w-7 text-slate-400"
+                        className="h-7 w-7 text-slate-500"
                         aria-label="Desfazer pagamento"
                         onClick={() =>
                           patchReg(r, { paid: false, payment_method: '', paid_amount: 0 })
@@ -618,7 +618,7 @@ export default function ChurchEventDetail() {
                   <Button
                     size="icon"
                     variant="ghost"
-                    className="h-8 w-8 text-emerald-600 hover:text-emerald-700"
+                    className="h-8 w-8 text-emerald-700 hover:text-emerald-700"
                     aria-label={`Mandar mensagem no WhatsApp para ${r.name}`}
                     title={
                       r.paid && r.payment_method !== 'ISENTO'
@@ -635,7 +635,7 @@ export default function ChurchEventDetail() {
                 <Button
                   size="icon"
                   variant="ghost"
-                  className="h-8 w-8 text-slate-400 hover:text-red-600"
+                  className="h-8 w-8 text-slate-500 hover:text-red-600"
                   aria-label={`Cancelar inscrição de ${r.name}`}
                   onClick={() => removeReg(r)}
                 >
@@ -649,7 +649,7 @@ export default function ChurchEventDetail() {
         <TabsContent value="presenca" className="mt-4 space-y-3">
           <div className="flex flex-wrap items-center gap-3">
             <div className="relative flex-1 min-w-52">
-              <Search className="h-5 w-5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="h-5 w-5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
               <Input
                 value={checkinSearch}
                 onChange={(e) => setCheckinSearch(e.target.value)}
@@ -681,7 +681,7 @@ export default function ChurchEventDetail() {
                 }`}
               >
                 {r.attended ? (
-                  <CheckCircle2 className="h-6 w-6 text-emerald-600 shrink-0" />
+                  <CheckCircle2 className="h-6 w-6 text-emerald-700 shrink-0" />
                 ) : (
                   <Circle className="h-6 w-6 text-slate-300 shrink-0" />
                 )}

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { portugueseServerMessage } from '@/lib/pocketbase/errors'
 import { Link } from 'react-router-dom'
 import {
   AlertTriangle,
@@ -81,7 +82,7 @@ const STATUS: Record<FinReceiptStatus, { label: string; className: string }> = {
 const BUSY: FinReceiptStatus[] = ['RECEBIDO', 'LENDO', 'CONFIRMANDO']
 
 const serverMessage = (err: unknown, fallback: string) =>
-  (err as { response?: { message?: string } })?.response?.message || errorMessage(err, fallback)
+  portugueseServerMessage((err as { response?: { message?: string } })?.response?.message) || errorMessage(err, fallback)
 
 const phoneLabel = (p: string) => {
   const d = p.replace(/^55/, '')
@@ -304,7 +305,7 @@ function Thumb({ receipt }: { receipt: FinReceipt }) {
       className="flex h-24 w-20 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-slate-50"
     >
       {isPdf ? (
-        <FileText className="h-8 w-8 text-slate-400" />
+        <FileText className="h-8 w-8 text-slate-500" />
       ) : url ? (
         <img src={url} alt="Comprovante" className="h-full w-full object-cover" />
       ) : (
@@ -565,7 +566,7 @@ function InboundCard({ status }: { status: FinReceiptsStatus }) {
         </div>
       )}
       {status.inbound_base && (
-        <div className="break-all text-[11.5px] text-slate-400">
+        <div className="break-all text-[11.5px] text-slate-500">
           Endereço: {status.inbound_base}
         </div>
       )}
@@ -636,7 +637,7 @@ function SendersCard({
             className="flex items-center gap-3 rounded-lg border border-slate-200 px-3 py-2"
           >
             <div className="min-w-0 flex-1">
-              <div className={cn('truncate text-sm font-medium', !s.is_active && 'text-slate-400')}>
+              <div className={cn('truncate text-sm font-medium', !s.is_active && 'text-slate-500')}>
                 {s.name}
               </div>
               <div className="flex items-center gap-1 text-xs text-slate-500">
@@ -663,7 +664,7 @@ function SendersCard({
                 <button
                   type="button"
                   title="Remover"
-                  className="text-slate-400 hover:text-rose-600"
+                  className="text-slate-500 hover:text-rose-600"
                   onClick={() => act(() => deleteReceiptSender(churchId, s.id), 'Número removido')}
                 >
                   <Trash2 className="h-4 w-4" />

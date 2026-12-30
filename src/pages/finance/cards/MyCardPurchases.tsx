@@ -1,4 +1,5 @@
 // Minhas compras no cartão da igreja (portador): lançar a compra na hora, com a foto do
+import { MoneyEcho } from '@/components/MoneyEcho'
 // comprovante, e acompanhar o que a tesouraria fez com ela. Quando a fatura chega, a compra se
 // liga sozinha à linha da fatura.
 
@@ -171,6 +172,7 @@ export default function MyCardPurchases() {
             <div className="space-y-1">
               <Label className={label}>Valor</Label>
               <Input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0,00" className="h-10" />
+              <MoneyEcho value={amount} />
             </div>
           </div>
           <div className="space-y-1">
@@ -268,7 +270,7 @@ export default function MyCardPurchases() {
             )}
             {l.status === 'AGUARDANDO' && (
               <Button size="icon" variant="ghost" className="h-8 w-8" aria-label="Apagar" disabled={busy === l.id} onClick={() => run(l.id, () => dropCapture(l.id), 'Compra apagada')}>
-                <Trash2 className="h-4 w-4 text-slate-400" />
+                <Trash2 className="h-4 w-4 text-slate-500" />
               </Button>
             )}
           </div>

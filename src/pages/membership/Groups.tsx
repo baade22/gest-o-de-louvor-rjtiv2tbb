@@ -110,7 +110,7 @@ export default function Groups() {
             Mostrar inativos
           </label>
           <div className="relative sm:ml-auto w-full sm:w-56">
-            <Search className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="h-4 w-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -133,7 +133,7 @@ export default function Groups() {
         </div>
       ) : groups.length === 0 ? (
         <div className="bg-white rounded-2xl border border-dashed border-slate-300 p-12 text-center space-y-2">
-          <UsersRound className="h-10 w-10 text-slate-400 mx-auto" />
+          <UsersRound className="h-10 w-10 text-slate-500 mx-auto" />
           <p className="font-semibold text-slate-800">Nenhum grupo ainda</p>
           <p className="text-sm text-slate-500 max-w-md mx-auto">
             Crie os ministérios e departamentos da igreja. Há modelos prontos (infantil, recepção,
@@ -176,7 +176,7 @@ export default function Groups() {
                   </div>
                   <div className="text-xs text-slate-500 space-y-1">
                     <p className="flex items-center gap-1.5">
-                      <Crown className="h-3.5 w-3.5 text-slate-400" />
+                      <Crown className="h-3.5 w-3.5 text-slate-500" />
                       {leader ? (
                         leader.name
                       ) : (
@@ -185,14 +185,14 @@ export default function Groups() {
                     </p>
                     {g.meeting_info && (
                       <p className="flex items-center gap-1.5">
-                        <Clock className="h-3.5 w-3.5 text-slate-400" />
+                        <Clock className="h-3.5 w-3.5 text-slate-500" />
                         {g.meeting_info}
                       </p>
                     )}
                   </div>
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-700 pt-0.5">
                     <span className="flex items-center gap-1">
-                      <Users className="h-3.5 w-3.5 text-slate-400" />
+                      <Users className="h-3.5 w-3.5 text-slate-500" />
                       <strong>{counts.get(g.id) || 0}</strong> participantes
                     </span>
                     {suggestions > 0 && (
@@ -202,7 +202,7 @@ export default function Groups() {
                       </span>
                     )}
                     {g.congregation && (
-                      <span className="ml-auto text-slate-400">{g.congregation}</span>
+                      <span className="ml-auto text-slate-500">{g.congregation}</span>
                     )}
                     {!g.active && <span className="ml-auto text-slate-500">Inativo</span>}
                   </div>

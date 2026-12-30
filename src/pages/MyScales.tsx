@@ -184,7 +184,7 @@ export default function MyScales() {
         </div>
       ) : filteredScales.length === 0 ? (
         <div className="bg-white rounded-2xl border-dashed border-2 border-slate-200 p-12 text-center">
-          <CalendarCheck2 className="mx-auto h-12 w-12 text-slate-400 mb-3" />
+          <CalendarCheck2 className="mx-auto h-12 w-12 text-slate-500 mb-3" />
           <h3 className="text-base font-bold text-slate-800">
             Nenhuma escala encontrada nesta categoria
           </h3>
@@ -231,7 +231,7 @@ export default function MyScales() {
                     )}
                     {ev?.start_time && (
                       <span className="flex items-center gap-1 text-slate-600">
-                        <Clock className="h-3.5 w-3.5 text-slate-400" />
+                        <Clock className="h-3.5 w-3.5 text-slate-500" />
                         {ev.start_time}
                         {ev.end_time ? ` às ${ev.end_time}` : ''}
                       </span>

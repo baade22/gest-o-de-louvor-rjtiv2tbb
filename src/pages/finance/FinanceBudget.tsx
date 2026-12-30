@@ -101,7 +101,7 @@ function BudgetTable({
         )}
       </div>
       {rows.length === 0 ? (
-        <p className="border-t border-slate-100 px-4 py-6 text-center text-sm text-slate-400">
+        <p className="border-t border-slate-100 px-4 py-6 text-center text-sm text-slate-500">
           {planningOnly ? 'Nada previsto.' : 'Nada previsto nem realizado.'}
         </p>
       ) : (

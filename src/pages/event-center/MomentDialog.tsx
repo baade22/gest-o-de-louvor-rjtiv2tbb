@@ -221,7 +221,7 @@ export function MomentDialog({
                     <span className="min-w-0 flex-1 truncate">
                       {s.expand?.song_id?.title || 'Música'}
                     </span>
-                    <span className="text-xs text-slate-400">Música</span>
+                    <span className="text-xs text-slate-500">Música</span>
                   </label>
                 ))}
                 {medias.map((m) => (
@@ -234,7 +234,7 @@ export function MomentDialog({
                       onCheckedChange={() => setMediaIds(toggle(mediaIds, m.id))}
                     />
                     <span className="min-w-0 flex-1 truncate">{m.name}</span>
-                    <span className="text-xs text-slate-400">Mídia</span>
+                    <span className="text-xs text-slate-500">Mídia</span>
                   </label>
                 ))}
               </div>

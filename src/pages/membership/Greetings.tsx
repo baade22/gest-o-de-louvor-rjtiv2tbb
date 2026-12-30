@@ -90,7 +90,7 @@ export function GreetButton({
       {compact ? (
         <span
           className={`h-8 w-8 grid place-items-center rounded-lg ${
-            sent ? 'text-slate-400 hover:bg-slate-50' : 'text-emerald-700 hover:bg-emerald-50'
+            sent ? 'text-slate-500 hover:bg-slate-50' : 'text-emerald-700 hover:bg-emerald-50'
           }`}
         >
           {sent ? <Check className="h-4 w-4" /> : <MessageCircle className="h-4 w-4" />}
@@ -102,9 +102,9 @@ export function GreetButton({
           className={`rounded-xl text-xs gap-1.5 ${sent ? 'text-slate-500 border-slate-200' : ''}`}
         >
           {sent ? (
-            <Check className="h-3.5 w-3.5 text-slate-400" />
+            <Check className="h-3.5 w-3.5 text-slate-500" />
           ) : (
-            <MessageCircle className="h-3.5 w-3.5 text-emerald-600" />
+            <MessageCircle className="h-3.5 w-3.5 text-emerald-700" />
           )}
           <span className="hidden sm:inline">{label}</span>
         </Button>
