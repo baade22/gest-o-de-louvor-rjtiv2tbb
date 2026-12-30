@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useState } from "react";
 import {
   ArrowDownLeft,
   ArrowLeftRight,
@@ -8,35 +8,37 @@ import {
   Paperclip,
   UserRound,
   X,
-} from 'lucide-react'
+} from "lucide-react";
 import {
   Sheet,
   SheetContent,
   SheetHeader,
   SheetTitle,
   SheetDescription,
-} from '@/components/ui/sheet'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Textarea } from '@/components/ui/textarea'
+} from "@/components/ui/sheet";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '@/components/ui/select'
-import { useToast } from '@/hooks/use-toast'
-import { cn } from '@/lib/utils'
-import { getLocalTodayYMD } from '@/lib/dateUtils'
-import { centsToInput, parseMoneyToCents } from '@/lib/money'
+} from "@/components/ui/select";
+import { useToast } from "@/hooks/use-toast";
+import { useConfirm } from "@/components/ConfirmDialog";
+import { cn } from "@/lib/utils";
+import { getLocalTodayYMD } from "@/lib/dateUtils";
+import { centsToInput, formatCents, parseMoneyToCents } from "@/lib/money";
 import {
   createTransaction,
   saveRegistry,
   updateTransaction,
   type TransactionInput,
-} from '@/services/finance'
+  findSimilarTransactions,
+} from "@/services/finance";
 import type {
   FinAccount,
   FinCampaign,
@@ -46,64 +48,79 @@ import type {
   FinTransaction,
   FinTransactionType,
   Person,
-} from '@/types/finance'
-import { PAYMENT_METHOD_LABELS, SearchPicker, errorMessage, shortDate } from './shared'
+} from "@/types/finance";
+import {
+  PAYMENT_METHOD_LABELS,
+  SearchPicker,
+  errorMessage,
+  shortDate,
+} from "./shared";
 
 export interface FinanceLookups {
-  accounts: FinAccount[]
+  accounts: FinAccount[];
   /** Categorias que recebem lançamento (sem grupos). */
-  categories: FinCategory[]
+  categories: FinCategory[];
   /** Grupos totalizadores do plano de contas. */
-  categoryGroups?: FinCategory[]
-  costCenters: FinCostCenter[]
-  suppliers: FinSupplier[]
-  people: Person[]
-  events: { id: string; title: string; date: string }[]
-  campaigns?: FinCampaign[]
+  categoryGroups?: FinCategory[];
+  costCenters: FinCostCenter[];
+  suppliers: FinSupplier[];
+  people: Person[];
+  events: { id: string; title: string; date: string }[];
+  campaigns?: FinCampaign[];
 }
 
 interface Props {
-  open: boolean
-  onOpenChange: (open: boolean) => void
-  churchId: string
-  lookups: FinanceLookups
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  churchId: string;
+  lookups: FinanceLookups;
   /** Lançamento em edição; vazio para um novo. */
-  editing?: FinTransaction | null
-  onSaved: () => void
+  editing?: FinTransaction | null;
+  onSaved: () => void;
   /** Avisa quando uma pessoa ou fornecedor foi cadastrado direto no formulário. */
-  onLookupsChanged: () => void
+  onLookupsChanged: () => void;
   /** Tipo de um lançamento novo (ex.: a tela de Transferência abre já como transferência). */
-  newType?: FinTransactionType
+  newType?: FinTransactionType;
 }
 
-const NONE = '__none__'
+const NONE = "__none__";
 
 const defaultMethod = (type: FinTransactionType) =>
-  type === 'ENTRADA' ? 'DINHEIRO' : type === 'SAIDA' ? 'PIX' : 'TRANSFERENCIA'
+  type === "ENTRADA" ? "DINHEIRO" : type === "SAIDA" ? "PIX" : "TRANSFERENCIA";
 
 const TYPE_OPTIONS = [
-  { type: 'ENTRADA', label: 'Entrada', icon: ArrowDownLeft, tone: 'text-emerald-700' },
-  { type: 'SAIDA', label: 'Saída', icon: ArrowUpRight, tone: 'text-rose-700' },
-  { type: 'TRANSFERENCIA', label: 'Transferência', icon: ArrowLeftRight, tone: 'text-indigo-700' },
-] as const
+  {
+    type: "ENTRADA",
+    label: "Entrada",
+    icon: ArrowDownLeft,
+    tone: "text-emerald-700",
+  },
+  { type: "SAIDA", label: "Saída", icon: ArrowUpRight, tone: "text-rose-700" },
+  {
+    type: "TRANSFERENCIA",
+    label: "Transferência",
+    icon: ArrowLeftRight,
+    tone: "text-indigo-700",
+  },
+] as const;
 
-const emptyForm = (type: FinTransactionType = 'ENTRADA') => ({
+const emptyForm = (type: FinTransactionType = "ENTRADA") => ({
   type,
   date: getLocalTodayYMD(),
-  amount: '',
-  description: '',
-  account_id: '',
-  to_account_id: '',
-  category_id: '',
-  cost_center_id: '',
-  campaign_id: '',
+  amount: "",
+  description: "",
+  account_id: "",
+  to_account_id: "",
+  category_id: "",
+  cost_center_id: "",
+  campaign_id: "",
   payment_method: defaultMethod(type),
-  person_id: '',
+  person_id: "",
   is_anonymous: false,
-  supplier_id: '',
-  event_id: '',
-  notes: '',
-})
+  supplier_id: "",
+  event_id: "",
+  notes: "",
+});
 
 export function TransactionSheet({
   open,
@@ -115,117 +132,135 @@ export function TransactionSheet({
   onSaved,
   onLookupsChanged,
 }: Props) {
-  const { toast } = useToast()
-  const [form, setForm] = useState(emptyForm())
-  const [file, setFile] = useState<File | null>(null)
-  const [saving, setSaving] = useState(false)
+  const { toast } = useToast();
+  const [form, setForm] = useState(emptyForm());
+  const [file, setFile] = useState<File | null>(null);
+  const [saving, setSaving] = useState(false);
+  const { confirm, dialog } = useConfirm();
 
-  const activeAccounts = lookups.accounts.filter((a) => a.is_active || a.id === form.account_id)
+  const activeAccounts = lookups.accounts.filter(
+    (a) => a.is_active || a.id === form.account_id,
+  );
   const activeCostCenters = lookups.costCenters.filter(
     (c) => c.is_active || c.id === form.cost_center_id,
-  )
+  );
   const openCampaigns = (lookups.campaigns || []).filter(
-    (c) => c.status === 'ATIVA' || c.id === form.campaign_id,
-  )
+    (c) => c.status === "ATIVA" || c.id === form.campaign_id,
+  );
 
   useEffect(() => {
-    if (!open) return
-    setFile(null)
+    if (!open) return;
+    setFile(null);
     if (editing) {
       setForm({
         type: editing.type,
         date: editing.date.slice(0, 10),
         amount: centsToInput(editing.amount_cents),
-        description: editing.description || '',
+        description: editing.description || "",
         account_id: editing.account_id,
-        to_account_id: editing.to_account_id || '',
-        category_id: editing.category_id || '',
-        cost_center_id: editing.cost_center_id || '',
-        campaign_id: editing.campaign_id || '',
-        payment_method: editing.payment_method || '',
-        person_id: editing.person_id || '',
+        to_account_id: editing.to_account_id || "",
+        category_id: editing.category_id || "",
+        cost_center_id: editing.cost_center_id || "",
+        campaign_id: editing.campaign_id || "",
+        payment_method: editing.payment_method || "",
+        person_id: editing.person_id || "",
         is_anonymous: editing.is_anonymous,
-        supplier_id: editing.supplier_id || '',
-        event_id: editing.event_id || '',
-        notes: editing.notes || '',
-      })
+        supplier_id: editing.supplier_id || "",
+        event_id: editing.event_id || "",
+        notes: editing.notes || "",
+      });
     } else {
-      const base = emptyForm()
-      const firstAccount = lookups.accounts.find((a) => a.is_active)
+      const base = emptyForm();
+      const firstAccount = lookups.accounts.find((a) => a.is_active);
       setForm({
         ...base,
-        account_id: firstAccount?.id || '',
-        ...(newType ? { type: newType, payment_method: defaultMethod(newType) } : {}),
-      })
+        account_id: firstAccount?.id || "",
+        ...(newType
+          ? { type: newType, payment_method: defaultMethod(newType) }
+          : {}),
+      });
     }
     // Só reinicia ao abrir: recarregar cadastros (ex.: pessoa criada aqui) não pode apagar o que foi digitado.
     // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, editing])
+  }, [open, editing]);
 
   const categories = useMemo(
     () =>
       lookups.categories.filter(
-        (c) => c.direction === form.type && (c.is_active || c.id === form.category_id),
+        (c) =>
+          c.direction === form.type &&
+          (c.is_active || c.id === form.category_id),
       ),
     [lookups.categories, form.type, form.category_id],
-  )
-  const category = lookups.categories.find((c) => c.id === form.category_id)
-  const isTransfer = form.type === 'TRANSFERENCIA'
-  const isContribution = form.type === 'ENTRADA' && Boolean(category?.is_contribution)
+  );
+  const category = lookups.categories.find((c) => c.id === form.category_id);
+  const isTransfer = form.type === "TRANSFERENCIA";
+  const isContribution =
+    form.type === "ENTRADA" && Boolean(category?.is_contribution);
 
-  const set = (patch: Partial<typeof form>) => setForm((f) => ({ ...f, ...patch }))
+  const set = (patch: Partial<typeof form>) =>
+    setForm((f) => ({ ...f, ...patch }));
 
   const switchType = (type: FinTransactionType) => {
-    if (type === form.type) return
+    if (type === form.type) return;
     set({
       type,
-      category_id: '',
-      to_account_id: '',
-      person_id: '',
+      category_id: "",
+      to_account_id: "",
+      person_id: "",
       is_anonymous: false,
-      supplier_id: '',
+      supplier_id: "",
       payment_method: defaultMethod(type),
-    })
-  }
+    });
+  };
 
   const createPerson = async (name: string) => {
-    const p = await saveRegistry<Person>('people', churchId, { name })
-    onLookupsChanged()
-    return p.id
-  }
+    const p = await saveRegistry<Person>("people", churchId, { name });
+    onLookupsChanged();
+    return p.id;
+  };
 
   const createSupplier = async (name: string) => {
-    const s = await saveRegistry<FinSupplier>('fin_suppliers', churchId, { name })
-    onLookupsChanged()
-    return s.id
-  }
+    const s = await saveRegistry<FinSupplier>("fin_suppliers", churchId, {
+      name,
+    });
+    onLookupsChanged();
+    return s.id;
+  };
 
   const handleSave = async (e: React.SyntheticEvent, keepOpen = false) => {
-    e.preventDefault()
-    const cents = parseMoneyToCents(form.amount)
+    e.preventDefault();
+    const cents = parseMoneyToCents(form.amount);
     if (!cents || cents <= 0) {
-      toast({ title: 'Informe o valor', description: 'Ex.: 150,00', variant: 'destructive' })
-      return
+      toast({
+        title: "Informe o valor",
+        description: "Ex.: 150,00",
+        variant: "destructive",
+      });
+      return;
     }
     if (!form.account_id) {
-      toast({ title: 'Escolha a conta', variant: 'destructive' })
-      return
+      toast({ title: "Escolha a conta", variant: "destructive" });
+      return;
     }
-    if (isTransfer && (!form.to_account_id || form.to_account_id === form.account_id)) {
-      toast({ title: 'Escolha a conta de destino', variant: 'destructive' })
-      return
+    if (
+      isTransfer &&
+      (!form.to_account_id || form.to_account_id === form.account_id)
+    ) {
+      toast({ title: "Escolha a conta de destino", variant: "destructive" });
+      return;
     }
     if (!isTransfer && !form.category_id) {
-      toast({ title: 'Escolha a categoria', variant: 'destructive' })
-      return
+      toast({ title: "Escolha a categoria", variant: "destructive" });
+      return;
     }
     if (isContribution && !form.is_anonymous && !form.person_id) {
       toast({
-        title: 'Quem contribuiu?',
-        description: 'Escolha a pessoa ou marque como anônimo.',
-        variant: 'destructive',
-      })
-      return
+        title: "Quem contribuiu?",
+        description: "Escolha a pessoa ou marque como anônimo.",
+        variant: "destructive",
+      });
+      return;
     }
 
     const input: TransactionInput = {
@@ -234,52 +269,94 @@ export function TransactionSheet({
       amount_cents: cents,
       description: form.description.trim(),
       account_id: form.account_id,
-      to_account_id: isTransfer ? form.to_account_id : '',
-      category_id: isTransfer ? '' : form.category_id,
-      cost_center_id: isTransfer ? '' : form.cost_center_id,
-      campaign_id: isTransfer ? '' : form.campaign_id,
+      to_account_id: isTransfer ? form.to_account_id : "",
+      category_id: isTransfer ? "" : form.category_id,
+      cost_center_id: isTransfer ? "" : form.cost_center_id,
+      campaign_id: isTransfer ? "" : form.campaign_id,
       payment_method: form.payment_method,
-      person_id: isContribution && !form.is_anonymous ? form.person_id : '',
+      person_id: isContribution && !form.is_anonymous ? form.person_id : "",
       is_anonymous: isContribution && form.is_anonymous,
-      supplier_id: form.type === 'SAIDA' ? form.supplier_id : '',
-      event_id: isTransfer ? '' : form.event_id,
+      supplier_id: form.type === "SAIDA" ? form.supplier_id : "",
+      event_id: isTransfer ? "" : form.event_id,
       notes: form.notes.trim(),
       attachment: file,
-    }
+    };
 
-    setSaving(true)
+    if (!editing) {
+      let twins: Awaited<ReturnType<typeof findSimilarTransactions>> = [];
+      try {
+        twins = await findSimilarTransactions(churchId, input);
+      } catch (_) {
+        // Sem a conferência não impede de lançar
+      }
+      if (twins.length) {
+        const fromBank = twins.some((t) => t.bank_line_id || t.to_bank_line_id);
+        confirm({
+          title: isTransfer
+            ? "Essa transferência já existe?"
+            : "Esse lançamento já existe?",
+          description: (
+            <>
+              Já há{" "}
+              {twins.length === 1
+                ? "um lançamento igual"
+                : `${twins.length} lançamentos iguais`}{" "}
+              (mesmas contas e valor):{" "}
+              {twins
+                .slice(0, 3)
+                .map((t) =>
+                  `${shortDate(t.date)} ${t.description || ""} ${formatCents(t.amount_cents)}`.trim(),
+                )
+                .join(" · ")}
+              .{" "}
+              {fromBank
+                ? "Ele veio do extrato do banco pela conciliação. Lançar de novo conta o valor duas vezes."
+                : "Confira se não é o mesmo antes de lançar de novo."}
+            </>
+          ),
+          confirmLabel: "Lançar mesmo assim",
+          onConfirm: () => persist(input, keepOpen),
+        });
+        return;
+      }
+    }
+    await persist(input, keepOpen);
+  };
+
+  const persist = async (input: TransactionInput, keepOpen: boolean) => {
+    setSaving(true);
     try {
-      if (editing) await updateTransaction(editing.id, input)
-      else await createTransaction(churchId, input)
-      toast({ title: editing ? 'Lançamento atualizado' : 'Lançamento salvo' })
-      onSaved()
+      if (editing) await updateTransaction(editing.id, input);
+      else await createTransaction(churchId, input);
+      toast({ title: editing ? "Lançamento atualizado" : "Lançamento salvo" });
+      onSaved();
       if (keepOpen && !editing) {
         // Mantém tipo, data, conta, categoria e culto para lançar o próximo mais rápido.
         setForm((f) => ({
           ...f,
-          amount: '',
-          description: '',
-          person_id: '',
+          amount: "",
+          description: "",
+          person_id: "",
           is_anonymous: false,
-          notes: '',
-        }))
-        setFile(null)
+          notes: "",
+        }));
+        setFile(null);
       } else {
-        onOpenChange(false)
+        onOpenChange(false);
       }
     } catch (err) {
-      console.error(err)
+      console.error(err);
       toast({
-        title: 'Não foi possível salvar',
-        description: errorMessage(err, 'Tente de novo em instantes.'),
-        variant: 'destructive',
-      })
+        title: "Não foi possível salvar",
+        description: errorMessage(err, "Tente de novo em instantes."),
+        variant: "destructive",
+      });
     } finally {
-      setSaving(false)
+      setSaving(false);
     }
-  }
+  };
 
-  const fieldLabel = 'text-xs font-semibold text-slate-600'
+  const fieldLabel = "text-xs font-semibold text-slate-600";
 
   return (
     <Sheet open={open} onOpenChange={(next) => !saving && onOpenChange(next)}>
@@ -287,25 +364,25 @@ export function TransactionSheet({
         <SheetHeader>
           <SheetTitle>
             {editing
-              ? 'Editar lançamento'
-              : newType === 'TRANSFERENCIA'
-                ? 'Nova transferência'
-                : 'Novo lançamento'}
+              ? "Editar lançamento"
+              : newType === "TRANSFERENCIA"
+                ? "Nova transferência"
+                : "Novo lançamento"}
           </SheetTitle>
           <SheetDescription>
             {editing
               ? `Lançado em ${shortDate(editing.created, true)}`
-              : newType === 'TRANSFERENCIA'
-                ? 'De uma conta da igreja para outra.'
-                : 'Entrada, saída ou transferência entre contas.'}
+              : newType === "TRANSFERENCIA"
+                ? "De uma conta da igreja para outra."
+                : "Entrada, saída ou transferência entre contas."}
           </SheetDescription>
         </SheetHeader>
 
         <form onSubmit={(e) => handleSave(e)} className="mt-5 space-y-4">
           <div
             className={cn(
-              'grid grid-cols-3 gap-1 rounded-lg bg-slate-100 p-1',
-              !editing && newType && 'hidden',
+              "grid grid-cols-3 gap-1 rounded-lg bg-slate-100 p-1",
+              !editing && newType && "hidden",
             )}
           >
             {TYPE_OPTIONS.map(({ type, label, icon: Icon, tone }) => (
@@ -314,12 +391,16 @@ export function TransactionSheet({
                 type="button"
                 // Lançamento de um tipo não vira transferência (e vice-versa) na edição
                 disabled={
-                  !!editing && (type === 'TRANSFERENCIA') !== (editing.type === 'TRANSFERENCIA')
+                  !!editing &&
+                  (type === "TRANSFERENCIA") !==
+                    (editing.type === "TRANSFERENCIA")
                 }
                 onClick={() => switchType(type)}
                 className={cn(
-                  'flex items-center justify-center gap-1.5 rounded-md py-2 text-[13px] font-semibold transition-colors disabled:opacity-40',
-                  form.type === type ? 'bg-white shadow-xs ' + tone : 'text-slate-500',
+                  "flex items-center justify-center gap-1.5 rounded-md py-2 text-[13px] font-semibold transition-colors disabled:opacity-40",
+                  form.type === type
+                    ? "bg-white shadow-xs " + tone
+                    : "text-slate-500",
                 )}
               >
                 <Icon className="h-4 w-4" />
@@ -361,7 +442,10 @@ export function TransactionSheet({
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
                 <Label className={fieldLabel}>Sai da conta</Label>
-                <Select value={form.account_id} onValueChange={(v) => set({ account_id: v })}>
+                <Select
+                  value={form.account_id}
+                  onValueChange={(v) => set({ account_id: v })}
+                >
                   <SelectTrigger className="h-10 rounded-lg">
                     <SelectValue placeholder="Origem" />
                   </SelectTrigger>
@@ -376,7 +460,10 @@ export function TransactionSheet({
               </div>
               <div className="space-y-1.5">
                 <Label className={fieldLabel}>Vai para a conta</Label>
-                <Select value={form.to_account_id} onValueChange={(v) => set({ to_account_id: v })}>
+                <Select
+                  value={form.to_account_id}
+                  onValueChange={(v) => set({ to_account_id: v })}
+                >
                   <SelectTrigger className="h-10 rounded-lg">
                     <SelectValue placeholder="Destino" />
                   </SelectTrigger>
@@ -392,13 +479,17 @@ export function TransactionSheet({
                 </Select>
               </div>
               <p className="col-span-2 text-xs text-slate-500">
-                Ex.: depósito do dinheiro do caixa no banco. Não conta como entrada nem saída.
+                Ex.: depósito do dinheiro do caixa no banco. Não conta como
+                entrada nem saída.
               </p>
             </div>
           ) : (
             <div className="space-y-1.5">
               <Label className={fieldLabel}>Categoria</Label>
-              <Select value={form.category_id} onValueChange={(v) => set({ category_id: v })}>
+              <Select
+                value={form.category_id}
+                onValueChange={(v) => set({ category_id: v })}
+              >
                 <SelectTrigger className="h-10 rounded-lg">
                   <SelectValue placeholder="Escolha a categoria" />
                 </SelectTrigger>
@@ -412,7 +503,8 @@ export function TransactionSheet({
               </Select>
               {categories.length === 0 && (
                 <p className="text-xs text-amber-700">
-                  Nenhuma categoria de {form.type === 'ENTRADA' ? 'entrada' : 'saída'}. Cadastre em
+                  Nenhuma categoria de{" "}
+                  {form.type === "ENTRADA" ? "entrada" : "saída"}. Cadastre em
                   Cadastros.
                 </p>
               )}
@@ -427,18 +519,22 @@ export function TransactionSheet({
                   type="button"
                   onClick={() => set({ is_anonymous: false })}
                   className={cn(
-                    'flex items-center justify-center gap-1.5 rounded-md py-1.5 text-sm font-semibold',
-                    !form.is_anonymous ? 'bg-teal-700 text-white' : 'text-slate-500',
+                    "flex items-center justify-center gap-1.5 rounded-md py-1.5 text-sm font-semibold",
+                    !form.is_anonymous
+                      ? "bg-teal-700 text-white"
+                      : "text-slate-500",
                   )}
                 >
                   <UserRound className="h-4 w-4" /> Pessoa
                 </button>
                 <button
                   type="button"
-                  onClick={() => set({ is_anonymous: true, person_id: '' })}
+                  onClick={() => set({ is_anonymous: true, person_id: "" })}
                   className={cn(
-                    'flex items-center justify-center gap-1.5 rounded-md py-1.5 text-sm font-semibold',
-                    form.is_anonymous ? 'bg-teal-700 text-white' : 'text-slate-500',
+                    "flex items-center justify-center gap-1.5 rounded-md py-1.5 text-sm font-semibold",
+                    form.is_anonymous
+                      ? "bg-teal-700 text-white"
+                      : "text-slate-500",
                   )}
                 >
                   <EyeOff className="h-4 w-4" /> Anônimo
@@ -459,7 +555,7 @@ export function TransactionSheet({
             </div>
           )}
 
-          {form.type === 'SAIDA' && (
+          {form.type === "SAIDA" && (
             <div className="space-y-1.5">
               <Label className={fieldLabel}>Fornecedor (opcional)</Label>
               <SearchPicker
@@ -479,9 +575,14 @@ export function TransactionSheet({
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
                 <Label className={fieldLabel}>
-                  {form.type === 'ENTRADA' ? 'Entrou na conta' : 'Saiu da conta'}
+                  {form.type === "ENTRADA"
+                    ? "Entrou na conta"
+                    : "Saiu da conta"}
                 </Label>
-                <Select value={form.account_id} onValueChange={(v) => set({ account_id: v })}>
+                <Select
+                  value={form.account_id}
+                  onValueChange={(v) => set({ account_id: v })}
+                >
                   <SelectTrigger className="h-10 rounded-lg">
                     <SelectValue placeholder="Conta" />
                   </SelectTrigger>
@@ -498,18 +599,22 @@ export function TransactionSheet({
                 <Label className={fieldLabel}>Forma</Label>
                 <Select
                   value={form.payment_method || NONE}
-                  onValueChange={(v) => set({ payment_method: v === NONE ? '' : v })}
+                  onValueChange={(v) =>
+                    set({ payment_method: v === NONE ? "" : v })
+                  }
                 >
                   <SelectTrigger className="h-10 rounded-lg">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value={NONE}>Não informar</SelectItem>
-                    {Object.entries(PAYMENT_METHOD_LABELS).map(([key, label]) => (
-                      <SelectItem key={key} value={key}>
-                        {label}
-                      </SelectItem>
-                    ))}
+                    {Object.entries(PAYMENT_METHOD_LABELS).map(
+                      ([key, label]) => (
+                        <SelectItem key={key} value={key}>
+                          {label}
+                        </SelectItem>
+                      ),
+                    )}
                   </SelectContent>
                 </Select>
               </div>
@@ -517,12 +622,17 @@ export function TransactionSheet({
           )}
 
           {!isTransfer && (
-            <div className={cn('grid gap-3', activeCostCenters.length > 1 && 'grid-cols-2')}>
+            <div
+              className={cn(
+                "grid gap-3",
+                activeCostCenters.length > 1 && "grid-cols-2",
+              )}
+            >
               <div className="space-y-1.5">
                 <Label className={fieldLabel}>Culto (opcional)</Label>
                 <Select
                   value={form.event_id || NONE}
-                  onValueChange={(v) => set({ event_id: v === NONE ? '' : v })}
+                  onValueChange={(v) => set({ event_id: v === NONE ? "" : v })}
                 >
                   <SelectTrigger className="h-10 rounded-lg">
                     <SelectValue />
@@ -543,7 +653,9 @@ export function TransactionSheet({
                   <Label className={fieldLabel}>Centro de custo</Label>
                   <Select
                     value={form.cost_center_id || NONE}
-                    onValueChange={(v) => set({ cost_center_id: v === NONE ? '' : v })}
+                    onValueChange={(v) =>
+                      set({ cost_center_id: v === NONE ? "" : v })
+                    }
                   >
                     <SelectTrigger className="h-10 rounded-lg">
                       <SelectValue />
@@ -567,7 +679,7 @@ export function TransactionSheet({
               <Label className={fieldLabel}>Campanha (opcional)</Label>
               <Select
                 value={form.campaign_id || NONE}
-                onValueChange={(v) => set({ campaign_id: v === NONE ? '' : v })}
+                onValueChange={(v) => set({ campaign_id: v === NONE ? "" : v })}
               >
                 <SelectTrigger className="h-10 rounded-lg">
                   <SelectValue />
@@ -592,11 +704,11 @@ export function TransactionSheet({
               id="fin-desc"
               maxLength={200}
               placeholder={
-                form.type === 'ENTRADA'
-                  ? 'Ex.: Oferta do culto de domingo'
+                form.type === "ENTRADA"
+                  ? "Ex.: Oferta do culto de domingo"
                   : isTransfer
-                    ? 'Ex.: Depósito do caixa'
-                    : 'Ex.: Conta de luz de outubro'
+                    ? "Ex.: Depósito do caixa"
+                    : "Ex.: Conta de luz de outubro"
               }
               value={form.description}
               onChange={(e) => set({ description: e.target.value })}
@@ -621,7 +733,9 @@ export function TransactionSheet({
             ) : (
               <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-dashed border-slate-300 px-3 py-2.5 text-sm text-slate-500 hover:border-slate-400">
                 <Paperclip className="h-4 w-4" />
-                {editing?.attachment ? 'Trocar comprovante anexado' : 'Anexar foto ou PDF'}
+                {editing?.attachment
+                  ? "Trocar comprovante anexado"
+                  : "Anexar foto ou PDF"}
                 <input
                   type="file"
                   accept="image/*,application/pdf"
@@ -669,6 +783,7 @@ export function TransactionSheet({
           </div>
         </form>
       </SheetContent>
+      {dialog}
     </Sheet>
-  )
+  );
 }

@@ -264,6 +264,32 @@ cronAdd('finance_reconcile_rules', '*/2 * * * *', () => {
     const abs = Math.abs(amount)
     const ymd = line.getString('date').slice(0, 10)
     const action = rule.getString('action')
+    // Já existe lançamento feito à mão para este movimento (mesmo valor e lado, até 5 dias):
+    // a regra não cria outro nem ignora a linha. Fica pendente e a tela sugere "Conciliar" com
+    // o que existe, senão o valor entraria em dobro.
+    try {
+      const sideFilter = isCredit
+        ? "((type = 'ENTRADA' && account_id = {:a} && bank_line_id = '') || (type = 'TRANSFERENCIA' && to_account_id = {:a} && to_bank_line_id = ''))"
+        : "((type = 'SAIDA' || type = 'TRANSFERENCIA') && account_id = {:a} && bank_line_id = '')"
+      const existing = $app.findRecordsByFilter(
+        'fin_transactions',
+        "church_id = {:c} && status = 'CONFIRMADO' && amount_cents = {:v} && date >= {:from} && date <= {:to} && " +
+          sideFilter,
+        '',
+        1,
+        0,
+        {
+          c: churchId,
+          a: accountId,
+          v: abs,
+          from: shift(ymd, -5) + ' 00:00:00.000Z',
+          to: shift(ymd, 5) + ' 23:59:59.999Z',
+        },
+      )
+      if (existing.length) continue
+    } catch (_) {
+      continue
+    }
     try {
       const userId = ownerOf(churchId)
       if (!userId && action !== 'IGNORAR') continue
