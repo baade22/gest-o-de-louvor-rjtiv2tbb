@@ -133,6 +133,9 @@ export interface FinTransaction extends BaseRecord {
   status: FinTransactionStatus
   void_reason?: string
   created_by: string
+  /** Quem lançou e quem alterou por último (gravados pelo servidor, migração 0121). */
+  created_by_name?: string
+  updated_by_name?: string
   /** Compra no cartão: linha da fatura e parte dela (criado pelo servidor, migração 0120). */
   card_line_id?: string
   card_split_id?: string

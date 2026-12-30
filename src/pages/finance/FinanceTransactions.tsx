@@ -33,6 +33,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
+import { Money } from '@/components/ui/money'
 import { TransactionSheet } from './TransactionSheet'
 import { EklesiaImportDialog } from './EklesiaImportDialog'
 import { ReceiptDialog, canIssueReceipt, type ReceiptData } from './ReceiptDialog'
@@ -307,7 +308,7 @@ export default function FinanceTransactions({
                     </div>
                     <div className="truncate text-xs text-slate-500">
                       {voided
-                        ? `Estornado${tx.void_reason ? `: ${tx.void_reason}` : ''}`
+                        ? `Estornado${tx.updated_by_name ? ` por ${tx.updated_by_name}` : ''}${tx.void_reason ? `: ${tx.void_reason}` : ''}`
                         : detail(tx)}
                     </div>
                   </div>
@@ -317,20 +318,12 @@ export default function FinanceTransactions({
                       {tx.payment_method ? PAYMENT_METHOD_LABELS[tx.payment_method] : ''}
                     </div>
                   </div>
-                  <div
-                    className={cn(
-                      'w-28 shrink-0 text-right font-semibold tabular-nums',
-                      voided
-                        ? 'text-slate-500 line-through'
-                        : isIn
-                          ? 'text-emerald-700'
-                          : isTransfer
-                            ? 'text-slate-700'
-                            : 'text-rose-700',
-                    )}
-                  >
-                    {isIn || isTransfer ? '' : '− '}
-                    {formatCents(tx.amount_cents)}
+                  <div className="w-28 shrink-0 text-right font-semibold">
+                    <Money
+                      cents={isIn || isTransfer ? tx.amount_cents : -tx.amount_cents}
+                      tone={isIn ? 'in' : isTransfer ? 'neutral' : 'out'}
+                      voided={voided}
+                    />
                   </div>
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>

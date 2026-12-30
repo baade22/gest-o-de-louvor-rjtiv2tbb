@@ -1,4 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react'
+import { StatusBadge as UiStatusBadge, type StatusTone } from '@/components/ui/status-badge'
+import { Clock, X as XIcon } from 'lucide-react'
 import { MoneyEcho } from '@/components/MoneyEcho'
 import { useSearchParams } from 'react-router-dom'
 import {
@@ -68,25 +70,21 @@ const envelopesOf = (c: Pick<FinCount, 'envelopes'>): FinCountEnvelope[] =>
 const countTotal = (c: Pick<FinCount, 'cash_cents' | 'envelopes'>) =>
   (c.cash_cents || 0) + envelopesOf(c).reduce((s, e) => s + (e.amount_cents || 0), 0)
 
-const STATUS: Record<FinCount['status'], { label: string; tone: string }> = {
-  CONTADO: { label: 'Aguardando conferência', tone: 'bg-amber-50 text-amber-800 ring-amber-200' },
-  APROVADO: {
-    label: 'Aprovada e lançada',
-    tone: 'bg-emerald-50 text-emerald-800 ring-emerald-200',
-  },
-  CANCELADO: { label: 'Cancelada', tone: 'bg-slate-100 text-slate-500 ring-slate-200' },
+const STATUS: Record<
+  FinCount['status'],
+  { label: string; tone: StatusTone; icon: React.ComponentType<{ className?: string }> }
+> = {
+  CONTADO: { label: 'Aguardando conferência', tone: 'warning', icon: Clock },
+  APROVADO: { label: 'Aprovada e lançada', tone: 'success', icon: Check },
+  CANCELADO: { label: 'Cancelada', tone: 'neutral', icon: XIcon },
 }
 
 function StatusBadge({ status }: { status: FinCount['status'] }) {
+  const st = STATUS[status]
   return (
-    <span
-      className={cn(
-        'inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1',
-        STATUS[status].tone,
-      )}
-    >
-      {STATUS[status].label}
-    </span>
+    <UiStatusBadge tone={st.tone} icon={st.icon} className="shrink-0">
+      {st.label}
+    </UiStatusBadge>
   )
 }
 

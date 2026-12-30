@@ -31,6 +31,27 @@ export default {
         display: ['Inter', 'system-ui', 'sans-serif'],
       },
       colors: {
+        // Azul IBMA (escolhido pelo Pedro em 30/12/2026, igual ao site e app da igreja).
+        // O nome "teal" fica para não mexer nas centenas de classes teal-* das telas: os tons
+        // agora são azuis. teal-700 = #1E4C8A (8,6:1 no branco), o azul principal.
+        teal: {
+          50: '#EEF3FA',
+          100: '#DDE7F4',
+          200: '#BCCFE9',
+          300: '#93B1DB',
+          400: '#6690CA',
+          500: '#3F70B4',
+          600: '#2D5E9F',
+          700: '#1E4C8A',
+          800: '#163A6B',
+          900: '#122F57',
+          950: '#0C1F3A',
+        },
+        // Azul-marinho do menu lateral (o mesmo do site da igreja)
+        navy: {
+          DEFAULT: '#14223A',
+          800: '#1B2C49',
+        },
         border: 'hsl(var(--border))',
         input: 'hsl(var(--input))',
         ring: 'hsl(var(--ring))',

@@ -20,7 +20,7 @@
     --popover-foreground: 222.2 84% 4.9%;
 
     /* LouvorFlow Teal & Violet Palette */
-    --primary: 175 77% 26%; /* #0F766E teal-700 */
+    --primary: 214 64% 33%; /* #1E4C8A Azul IBMA */
     --primary-foreground: 0 0% 100%;
 
     --secondary: 262 83% 58%; /* #7C3AED violet-600 */
@@ -29,23 +29,23 @@
     --muted: 210 40% 96.1%;
     --muted-foreground: 215.3 19.3% 34.5%; /* slate-600: 7,6:1 no branco (antes 4,3:1 no cinza) */
 
-    --accent: 175 75% 94%; /* Light teal tint */
-    --accent-foreground: 175 77% 26%;
+    --accent: 214 56% 95%; /* azul bem claro */
+    --accent-foreground: 214 66% 25%;
 
     --destructive: 0 72.2% 50.6%; /* red-600: 4,8:1 com texto branco */
     --destructive-foreground: 0 0% 100%;
 
     --border: 214.3 31.8% 91.4%;
     --input: 215 16% 62%; /* borda do campo visível: 3:1 no branco (WCAG 1.4.11) */
-    --ring: 175 77% 26%;
+    --ring: 214 64% 33%;
 
     --radius: 0.75rem; /* 12px cards radius */
 
     /* ---- Cores com nome (revisão de design 30/12/2026). Mesmos tons usados hoje nas telas;
        use estas em vez de emerald/amber/red/sky soltos. ---- */
-    --primary-hover: 176 69% 22%; /* teal-800 */
-    --primary-soft: 166 76% 97%; /* teal-50 */
-    --primary-soft-foreground: 176 69% 22%;
+    --primary-hover: 214 66% 25%; /* #163A6B */
+    --primary-soft: 214 56% 95%; /* #EEF3FA */
+    --primary-soft-foreground: 214 66% 25%;
     --surface: 0 0% 100%;
     --surface-muted: 210 40% 98%; /* slate-50 */
     --subtle-foreground: 215 16% 47%; /* slate-500: legendas (4,8:1 no branco) */
