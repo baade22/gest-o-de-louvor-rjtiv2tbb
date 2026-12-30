@@ -134,7 +134,7 @@ export function NotificationsBell() {
 
         <div className="max-h-[360px] overflow-y-auto divide-y divide-slate-100">
           {notifications.length === 0 ? (
-            <div className="p-6 text-center text-slate-400">
+            <div className="p-6 text-center text-slate-500">
               <Bell className="h-6 w-6 mx-auto mb-1.5 opacity-30" />
               <p className="text-xs">Nenhuma notificação por aqui.</p>
             </div>
@@ -174,7 +174,7 @@ export function NotificationsBell() {
                       {!n.read && <span className="h-2 w-2 rounded-full bg-teal-600 shrink-0" />}
                     </div>
                     <p className="text-xs text-slate-600 mt-0.5 line-clamp-2">{n.message}</p>
-                    <span className="text-[10px] text-slate-400 mt-1 block">
+                    <span className="text-[10px] text-slate-500 mt-1 block">
                       {n.created ? new Date(n.created).toLocaleString('pt-BR') : ''}
                     </span>
                   </div>

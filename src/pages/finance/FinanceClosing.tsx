@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { portugueseServerMessage } from "@/lib/pocketbase/errors"
 import { Link } from "react-router-dom";
 import {
   AlertTriangle,
@@ -30,6 +31,7 @@ import type {
   FinClosingSummary,
 } from "@/types/finance";
 import { Button } from "@/components/ui/button";
+import { useConfirm } from "@/components/ConfirmDialog";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
@@ -53,7 +55,7 @@ import {
 } from "./shared";
 
 const serverMessage = (err: unknown, fallback: string) =>
-  (err as { response?: { message?: string } })?.response?.message ||
+  portugueseServerMessage((err as { response?: { message?: string } })?.response?.message) ||
   errorMessage(err, fallback);
 
 const currentMonth = () => brtDay(new Date().toISOString()).slice(0, 7);
@@ -234,7 +236,7 @@ function Summary({
       </dl>
       {summary.accounts.length > 0 && (
         <div className="border-t border-slate-100 px-5 py-3">
-          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">
+          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
             Saldo final por conta
           </p>
           <ul className="space-y-1.5 text-sm">
@@ -243,7 +245,7 @@ function Summary({
                 <span className="truncate text-slate-600">
                   {a.name}
                   {a.congregation && (
-                    <span className="text-slate-400"> · {a.congregation}</span>
+                    <span className="text-slate-500"> · {a.congregation}</span>
                   )}
                 </span>
                 <span className="tabular-nums text-slate-800">
@@ -263,6 +265,7 @@ export default function FinanceClosing() {
   const churchId = currentChurch?.id;
   const { canEdit } = useFinanceAccess("fechamento");
   const { toast } = useToast();
+  const { confirm: confirmClose, dialog: closeDialog } = useConfirm();
 
   const [closings, setClosings] = useState<FinClosing[]>([]);
   const [loadingList, setLoadingList] = useState(true);
@@ -335,6 +338,49 @@ export default function FinanceClosing() {
     return Array.from({ length: 6 }, (_, i) => shiftMonth(last, i - 5));
   }, [current]);
 
+  // Pede uma última confirmação listando todos os meses que vão travar
+  function askClose() {
+    if (!check) return;
+    const months: string[] = [];
+    if (check.from_month && check.from_month < month) {
+      let m = check.from_month;
+      while (m <= month && months.length < 36) {
+        months.push(monthLabel(m));
+        m = shiftMonth(m, 1);
+      }
+    } else {
+      months.push(monthLabel(month));
+    }
+    const firstTime = !check.from_month && !locked;
+    confirmClose({
+      title:
+        months.length > 1
+          ? `Fechar ${months.length} meses?`
+          : `Fechar ${monthLabel(month).toLowerCase()}?`,
+      description: (
+        <span className="block space-y-2">
+          <span className="block">
+            {firstTime
+              ? "É o primeiro fechamento: tudo o que foi lançado até o fim do mês fica travado."
+              : months.length > 1
+                ? `Vão ficar travados: ${months.join(", ").toLowerCase()}.`
+                : "Os lançamentos deste mês ficam travados."}
+          </span>
+          <span className="block">
+            Depois de fechado, ninguém consegue criar, alterar ou estornar
+            lançamentos desses meses. Para mudar algo será preciso reabrir o
+            mês, com motivo, e isso fica registrado.
+          </span>
+        </span>
+      ),
+      confirmLabel:
+        months.length > 1
+          ? `Fechar ${months.length} meses`
+          : `Fechar ${monthName(month)}`,
+      onConfirm: handleClose,
+    });
+  }
+
   async function handleClose() {
     if (!churchId || !check) return;
     setClosing(true);
@@ -361,8 +407,8 @@ export default function FinanceClosing() {
         toast({
           title: serverMessage(err, "Não foi possível fechar o mês."),
           description: status
-            ? `Código ${status}. Tente de novo.`
-            : "Tente de novo.",
+            ? "O mês não foi fechado. Tente de novo."
+            : "Sem resposta do servidor. Confira a internet e tente de novo.",
           variant: "destructive",
         });
       }
@@ -407,6 +453,7 @@ export default function FinanceClosing() {
 
   return (
     <div className="flex flex-col gap-5">
+      {closeDialog}
       <PageHeader
         title="Fechamento do mês"
         subtitle="Confira tudo, feche e o mês fica travado para edição."
@@ -451,7 +498,7 @@ export default function FinanceClosing() {
                     className={cn(
                       "rounded-lg border px-2 py-2.5 text-center text-sm transition",
                       closed
-                        ? "border-slate-200 bg-slate-50 text-slate-400"
+                        ? "border-slate-200 bg-slate-50 text-slate-500"
                         : "border-slate-200 bg-white text-slate-700 hover:border-slate-300",
                       selected && "border-teal-600 ring-2 ring-teal-100",
                     )}
@@ -489,7 +536,7 @@ export default function FinanceClosing() {
             </div>
             {record?.checklist?.length ? (
               <>
-                <p className="px-5 pt-3 text-xs font-semibold uppercase tracking-wide text-slate-400">
+                <p className="px-5 pt-3 text-xs font-semibold uppercase tracking-wide text-slate-500">
                   Conferência no dia do fechamento
                 </p>
                 <Checklist items={record.checklist} readOnly />
@@ -585,7 +632,7 @@ export default function FinanceClosing() {
                   closing ||
                   (bankDiff && notes.trim().length < 10)
                 }
-                onClick={handleClose}
+                onClick={askClose}
               >
                 {closing ? (
                   <Loader2 className="h-4 w-4 animate-spin" />

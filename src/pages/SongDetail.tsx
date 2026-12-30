@@ -466,7 +466,7 @@ export default function SongDetail() {
             <p className="text-sm font-medium text-slate-600 mt-1">
               {song.artist}
               {song.composer && (
-                <span className="text-slate-400 font-normal"> • Comp: {song.composer}</span>
+                <span className="text-slate-500 font-normal"> • Comp: {song.composer}</span>
               )}
             </p>
           </div>
@@ -481,7 +481,7 @@ export default function SongDetail() {
                 variant="outline"
                 className="bg-slate-50 text-slate-700 border-slate-200 font-semibold px-3 py-1 text-xs rounded-xl flex items-center gap-1.5"
               >
-                <Clock className="h-3.5 w-3.5 text-slate-400" />
+                <Clock className="h-3.5 w-3.5 text-slate-500" />
                 {song.bpm} BPM
               </Badge>
             )}
@@ -556,7 +556,7 @@ export default function SongDetail() {
           </div>
         ) : (
           <div className="py-10 text-center rounded-xl bg-slate-50 border border-dashed border-slate-200">
-            <Youtube className="mx-auto h-8 w-8 text-slate-400 mb-2" />
+            <Youtube className="mx-auto h-8 w-8 text-slate-500 mb-2" />
             <p className="text-xs font-semibold text-slate-700">
               Nenhum vídeo vinculado a esta música.
             </p>
@@ -608,7 +608,7 @@ export default function SongDetail() {
                               title="Vídeo Principal"
                               className="inline-flex items-center gap-0.5 text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 shrink-0"
                             >
-                              <Star className="h-2.5 w-2.5 fill-amber-500 text-amber-500" />
+                              <Star className="h-2.5 w-2.5 fill-amber-500 text-amber-700" />
                               Principal
                             </span>
                           )}
@@ -637,7 +637,7 @@ export default function SongDetail() {
                         rel="noreferrer"
                         title="Abrir no YouTube"
                         aria-label="Abrir no YouTube"
-                        className="p-1.5 text-slate-400 hover:text-red-600 rounded-lg hover:bg-white transition-colors"
+                        className="p-1.5 text-slate-500 hover:text-red-600 rounded-lg hover:bg-white transition-colors"
                       >
                         <ExternalLink className="h-3.5 w-3.5" />
                       </a>
@@ -651,7 +651,7 @@ export default function SongDetail() {
                               onClick={() => handleSetPrimary(vid.id)}
                               title="Definir como principal"
                               aria-label="Definir como principal"
-                              className="h-7 w-7 rounded-lg text-slate-400 hover:text-amber-600 hover:bg-white"
+                              className="h-7 w-7 rounded-lg text-slate-500 hover:text-amber-700 hover:bg-white"
                             >
                               <Star className="h-3.5 w-3.5" />
                             </Button>
@@ -662,7 +662,7 @@ export default function SongDetail() {
                             onClick={() => handleRemoveVideo(vid.id)}
                             title="Remover vídeo"
                             aria-label="Remover vídeo"
-                            className="h-7 w-7 rounded-lg text-slate-400 hover:text-red-600 hover:bg-white"
+                            className="h-7 w-7 rounded-lg text-slate-500 hover:text-red-600 hover:bg-white"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </Button>
@@ -777,7 +777,7 @@ export default function SongDetail() {
                 onClick={handleResetTranspose}
                 aria-label="Restaurar tom original"
                 title="Restaurar tom original"
-                className="h-8 w-8 text-slate-400 hover:text-slate-600"
+                className="h-8 w-8 text-slate-500 hover:text-slate-600"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
               </Button>
@@ -839,7 +839,7 @@ export default function SongDetail() {
                 {transposedChords}
               </pre>
             ) : (
-              <div className="py-12 text-center text-slate-400">
+              <div className="py-12 text-center text-slate-500">
                 <Music2 className="mx-auto h-8 w-8 mb-2 opacity-50" />
                 <p className="text-sm font-medium">Nenhuma cifra cadastrada para esta música.</p>
                 {canManageContent && (
@@ -865,7 +865,7 @@ export default function SongDetail() {
                 {song.lyrics}
               </div>
             ) : (
-              <div className="py-12 text-center text-slate-400">
+              <div className="py-12 text-center text-slate-500">
                 <p className="text-sm font-medium">Nenhuma letra cadastrada para esta música.</p>
                 {canManageContent && (
                   <Link to={`/songs/${song.id}/edit`}>

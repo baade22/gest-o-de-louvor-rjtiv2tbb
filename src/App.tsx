@@ -1,6 +1,6 @@
 /* Main App Component - Handles routing, auth provider and route guards */
 import React from 'react'
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Navigate, useParams } from 'react-router-dom'
 import { Toaster } from '@/components/ui/toaster'
 import { Toaster as Sonner } from '@/components/ui/sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
@@ -103,6 +103,11 @@ import MemberGiving from '@/pages/site/member/MemberGiving'
 import CardCheck from '@/pages/site/member/CardCheck'
 import SiteAdmin from '@/pages/site/SiteAdmin'
 import SitePrayers from '@/pages/site/SitePrayers'
+
+function EventRedirect() {
+  const { id } = useParams()
+  return <Navigate to={`/events/${id}/escala`} replace />
+}
 
 const App = () => (
   <BrowserRouter>
@@ -264,6 +269,9 @@ const App = () => (
                 </RequireAuth>
               }
             />
+
+            {/* Links antigos para o culto (/events/:id) abrem a Central do culto */}
+            <Route path="/events/:id" element={<EventRedirect />} />
 
             {/* Minhas Escalas */}
             <Route

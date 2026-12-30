@@ -11,6 +11,7 @@ import {
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { useToast } from '@/hooks/use-toast'
+import { portugueseServerMessage } from '@/lib/pocketbase/errors'
 
 interface ConfirmDialogProps {
   open: boolean
@@ -23,6 +24,8 @@ interface ConfirmDialogProps {
   onConfirm: () => Promise<unknown> | unknown
   /** Conteúdo extra abaixo da descrição (ex.: lista de consequências). */
   children?: React.ReactNode
+  /** Mantém o botão de confirmar desligado (ex.: falta preencher o motivo). */
+  confirmDisabled?: boolean
 }
 
 /**
@@ -38,6 +41,7 @@ export function ConfirmDialog({
   destructive = false,
   onConfirm,
   children,
+  confirmDisabled = false,
 }: ConfirmDialogProps) {
   const [busy, setBusy] = useState(false)
   const { toast } = useToast()
@@ -51,7 +55,9 @@ export function ConfirmDialog({
       console.error(err)
       toast({
         title: 'Não deu certo',
-        description: err?.message || 'Tente de novo em instantes.',
+        description:
+          portugueseServerMessage(err?.response?.message || err?.message) ||
+          'Nada foi alterado. Tente de novo em instantes.',
         variant: 'destructive',
       })
     } finally {
@@ -79,7 +85,7 @@ export function ConfirmDialog({
           </AlertDialogCancel>
           <Button
             onClick={handleConfirm}
-            disabled={busy}
+            disabled={busy || confirmDisabled}
             className={
               destructive
                 ? 'rounded-lg bg-red-600 text-white hover:bg-red-700'

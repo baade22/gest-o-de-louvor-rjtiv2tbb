@@ -153,7 +153,7 @@ export function ReadOnlyNotice() {
   const { can } = useAuth()
   return (
     <div className="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-600">
-      <Lock className="h-4 w-4 shrink-0 text-slate-400" />
+      <Lock className="h-4 w-4 shrink-0 text-slate-500" />
       {can('financeiro.auditoria.auditar')
         ? 'Você acompanha o financeiro como conselho fiscal. Aprovações e ressalvas ficam em Auditoria.'
         : 'Nesta tela seu perfil de acesso só permite consultar. Para mudar, peça ao MASTER.'}
@@ -219,10 +219,10 @@ export function SearchPicker({
           role="combobox"
           className="h-10 w-full justify-between rounded-lg border-slate-200 font-normal"
         >
-          <span className={cn('truncate', !selected && 'text-slate-400')}>
+          <span className={cn('truncate', !selected && 'text-slate-500')}>
             {selected ? selected.label : placeholder}
           </span>
-          <ChevronsUpDown className="h-4 w-4 shrink-0 text-slate-400" />
+          <ChevronsUpDown className="h-4 w-4 shrink-0 text-slate-500" />
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
@@ -248,7 +248,7 @@ export function SearchPicker({
                 >
                   <Check className={cn('h-4 w-4', o.id === value ? 'opacity-100' : 'opacity-0')} />
                   <span className="truncate">{o.label}</span>
-                  {o.hint && <span className="ml-auto text-xs text-slate-400">{o.hint}</span>}
+                  {o.hint && <span className="ml-auto text-xs text-slate-500">{o.hint}</span>}
                 </CommandItem>
               ))}
             </CommandGroup>

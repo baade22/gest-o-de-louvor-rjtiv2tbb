@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { MoneyEcho } from '@/components/MoneyEcho'
 import {
   ArrowDownLeft,
   ArrowLeftRight,
@@ -423,6 +424,7 @@ export function TransactionSheet({
                 onChange={(e) => set({ amount: e.target.value })}
                 className="h-12 rounded-lg text-xl font-bold"
               />
+              <MoneyEcho value={form.amount} />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="fin-date" className={fieldLabel}>
@@ -720,12 +722,12 @@ export function TransactionSheet({
             <Label className={fieldLabel}>Comprovante (opcional)</Label>
             {file ? (
               <div className="flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm">
-                <Paperclip className="h-4 w-4 text-slate-400" />
+                <Paperclip className="h-4 w-4 text-slate-500" />
                 <span className="truncate">{file.name}</span>
                 <button
                   type="button"
                   onClick={() => setFile(null)}
-                  className="ml-auto text-slate-400"
+                  className="ml-auto text-slate-500"
                 >
                   <X className="h-4 w-4" />
                 </button>

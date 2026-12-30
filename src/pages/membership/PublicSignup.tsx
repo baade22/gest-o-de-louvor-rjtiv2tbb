@@ -31,7 +31,7 @@ function Field({
   return (
     <div className={`space-y-1.5 ${className}`}>
       <Label htmlFor={id} className="text-sm font-semibold text-slate-700">
-        {label} {required && <span className="text-red-500">*</span>}
+        {label} {required && <span className="text-red-600">*</span>}
       </Label>
       {children}
       {hint && <p className="text-xs text-slate-500">{hint}</p>}

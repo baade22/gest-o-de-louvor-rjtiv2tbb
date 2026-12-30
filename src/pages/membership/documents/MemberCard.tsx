@@ -118,7 +118,7 @@ export function MemberCardBack({ person, church }: { person: Person; church: Chu
           <p className="text-[2.2mm] text-slate-500">{church.doc_signer_title || 'Pastor'}</p>
         </div>
         {church.doc_city && (
-          <p className="text-[2.1mm] text-slate-400 text-center mt-[1mm]">
+          <p className="text-[2.1mm] text-slate-500 text-center mt-[1mm]">
             {church.name} · {church.doc_city}
           </p>
         )}

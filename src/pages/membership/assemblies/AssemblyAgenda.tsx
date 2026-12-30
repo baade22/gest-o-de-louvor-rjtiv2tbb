@@ -226,7 +226,7 @@ export default function AssemblyAgenda({ ctx }: { ctx: AssemblyCtx }) {
                               )}
                               {miss.length > 0 && (
                                 <span title={`Falta na ficha: ${miss.join(', ')}`}>
-                                  <AlertTriangle className="h-3.5 w-3.5 text-amber-600" />
+                                  <AlertTriangle className="h-3.5 w-3.5 text-amber-700" />
                                 </span>
                               )}
                               {canEdit && (

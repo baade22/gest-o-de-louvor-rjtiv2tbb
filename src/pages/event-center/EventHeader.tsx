@@ -153,14 +153,14 @@ export function EventHeader({
               <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-slate-600">
                 {event.start_time && (
                   <span className="inline-flex items-center gap-1.5">
-                    <Clock className="h-4 w-4 text-slate-400" />
+                    <Clock className="h-4 w-4 text-slate-500" />
                     {event.start_time}
                     {event.end_time ? ` – ${event.end_time}` : ''}
                   </span>
                 )}
                 {when && (
                   <span className="inline-flex items-center gap-1.5">
-                    <Hourglass className="h-4 w-4 text-slate-400" />
+                    <Hourglass className="h-4 w-4 text-slate-500" />
                     {when}
                   </span>
                 )}

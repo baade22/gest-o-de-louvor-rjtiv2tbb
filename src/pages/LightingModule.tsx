@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react'
+import { portugueseServerMessage } from '@/lib/pocketbase/errors'
 import { Link } from 'react-router-dom'
 import { Sun, ArrowLeft, CalendarDays, Clock } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -68,7 +69,7 @@ export default function LightingModule() {
         }
       } catch (err: any) {
         setBackendAllowed(false)
-        setErrorMsg(err.data?.message || err.message || 'Acesso negado pelo backend')
+        setErrorMsg(portugueseServerMessage(err.data?.message || err.message) || 'Você não tem acesso a esta área. Peça ao administrador da igreja.')
         setIsLoading(false)
       }
     }
@@ -137,13 +138,13 @@ export default function LightingModule() {
           <Card className="rounded-2xl border-slate-200 p-5 bg-white shadow-xs">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
-                <span className="text-xs font-bold text-amber-600 uppercase tracking-wider">
+                <span className="text-xs font-bold text-amber-700 uppercase tracking-wider">
                   Próximo Culto
                 </span>
                 <h3 className="text-xl font-bold text-slate-900 mt-1">{nextEvent.title}</h3>
                 <p className="text-xs text-slate-500 flex items-center gap-3 mt-1">
                   <span className="flex items-center gap-1 font-semibold text-slate-700">
-                    <CalendarDays className="h-3.5 w-3.5 text-amber-600" />
+                    <CalendarDays className="h-3.5 w-3.5 text-amber-700" />
                     {formatCalendarDateDisplay(nextEvent.date, 'numeric')}
                   </span>
                   {nextEvent.start_time && (
@@ -189,7 +190,7 @@ export default function LightingModule() {
             </CardHeader>
             <CardContent className="p-4">
               {tasks.length === 0 ? (
-                <p className="text-xs text-slate-400 py-6 text-center">
+                <p className="text-xs text-slate-500 py-6 text-center">
                   Nenhuma tarefa de iluminação registrada para este culto.
                 </p>
               ) : (
@@ -204,13 +205,13 @@ export default function LightingModule() {
                           type="checkbox"
                           checked={t.status === 'CONCLUIDA'}
                           onChange={() => handleToggleTask(t)}
-                          className="h-4 w-4 rounded border-slate-300 text-amber-600 focus:ring-amber-500 cursor-pointer"
+                          className="h-4 w-4 rounded border-slate-300 text-amber-700 focus:ring-amber-500 cursor-pointer"
                         />
                         <div>
                           <p
                             className={`text-sm font-semibold ${
                               t.status === 'CONCLUIDA'
-                                ? 'line-through text-slate-400'
+                                ? 'line-through text-slate-500'
                                 : 'text-slate-900'
                             }`}
                           >
@@ -232,7 +233,7 @@ export default function LightingModule() {
           </Card>
         </div>
       ) : (
-        <Card className="rounded-2xl border-slate-200 p-8 text-center text-slate-400">
+        <Card className="rounded-2xl border-slate-200 p-8 text-center text-slate-500">
           Nenhum culto agendado no momento.
         </Card>
       )}

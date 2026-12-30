@@ -107,7 +107,7 @@ export default function Assemblies() {
         <Skeleton className="h-32 rounded-2xl" />
       ) : items.length === 0 ? (
         <div className="bg-white rounded-2xl border border-dashed border-slate-300 p-8 text-center">
-          <Gavel className="h-8 w-8 mx-auto text-slate-400" />
+          <Gavel className="h-8 w-8 mx-auto text-slate-500" />
           <p className="mt-2 font-semibold text-slate-700">Nenhuma assembleia ainda</p>
           <p className="text-sm text-slate-500">
             Crie a assembleia, monte a pauta com os cargos e gere o edital de convocação.
@@ -135,7 +135,7 @@ export default function Assemblies() {
                     {ASSEMBLY_STATUS_LABELS[a.status]}
                   </span>
                 )}
-                <ChevronRight className="h-4 w-4 text-slate-400" />
+                <ChevronRight className="h-4 w-4 text-slate-500" />
               </Link>
             </li>
           ))}

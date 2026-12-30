@@ -425,7 +425,7 @@ export default function MusicianForm() {
               className="sm:flex-1 rounded-xl font-semibold gap-2"
             >
               {copied ? (
-                <Check className="h-4 w-4 text-emerald-600" />
+                <Check className="h-4 w-4 text-emerald-700" />
               ) : (
                 <Copy className="h-4 w-4" />
               )}
@@ -481,7 +481,7 @@ export default function MusicianForm() {
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-1.5">
             <Label htmlFor="name" className="text-xs font-semibold text-slate-700">
-              Nome Completo <span className="text-red-500">*</span>
+              Nome Completo <span className="text-red-600">*</span>
             </Label>
             <Input
               id="name"
@@ -496,7 +496,7 @@ export default function MusicianForm() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1.5">
               <Label htmlFor="email" className="text-xs font-semibold text-slate-700">
-                E-mail <span className="text-red-500">*</span>
+                E-mail <span className="text-red-600">*</span>
               </Label>
               <Input
                 id="email"
@@ -544,7 +544,7 @@ export default function MusicianForm() {
           <div className="space-y-3 pt-2">
             <div className="flex items-center justify-between gap-2">
               <Label className="text-xs font-semibold text-slate-700">
-                Perfis desta pessoa <span className="text-red-500">*</span>
+                Perfis desta pessoa <span className="text-red-600">*</span>
               </Label>
               {isMaster && (
                 <Link
@@ -570,7 +570,7 @@ export default function MusicianForm() {
                 />
                 <span>
                   <span className="flex items-center gap-1.5 text-sm font-bold text-slate-900">
-                    <Crown className="h-4 w-4 text-amber-600" />
+                    <Crown className="h-4 w-4 text-amber-700" />
                     Master
                   </span>
                   <span className="text-xs text-slate-600">
@@ -617,11 +617,11 @@ export default function MusicianForm() {
                         <span className="flex items-center gap-1.5 text-sm font-semibold text-slate-900">
                           {p.name}
                           {!p.is_active && (
-                            <span className="text-[10px] font-medium text-slate-400">
+                            <span className="text-[10px] font-medium text-slate-500">
                               (inativo)
                             </span>
                           )}
-                          {!allowed && <Lock className="h-3 w-3 text-slate-400" />}
+                          {!allowed && <Lock className="h-3 w-3 text-slate-500" />}
                         </span>
                         <span className="block truncate text-xs text-slate-500">
                           {summary.map((x) => `${x.label} (${x.level})`).join(' · ') ||
@@ -650,7 +650,7 @@ export default function MusicianForm() {
             <div className="space-y-2 pt-2">
               <Label className="text-xs font-semibold text-slate-700 block">
                 O que a pessoa pode fazer{' '}
-                <span className="font-normal text-slate-400">resultado dos perfis</span>
+                <span className="font-normal text-slate-500">resultado dos perfis</span>
                 <button
                   type="button"
                   onClick={() => setShowDetail((v) => !v)}
@@ -676,7 +676,7 @@ export default function MusicianForm() {
                           <td className={cn('px-3 py-2 text-slate-800', 'font-semibold')}>
                             {mod.label}
                             {mod.cong && (
-                              <span className="ml-1 text-[10px] font-normal text-slate-400">
+                              <span className="ml-1 text-[10px] font-normal text-slate-500">
                                 · {mod.cong}
                               </span>
                             )}
@@ -684,7 +684,7 @@ export default function MusicianForm() {
                           <td
                             className={cn(
                               'px-2 py-2',
-                              mod.view ? 'text-teal-700 font-semibold' : 'text-slate-400',
+                              mod.view ? 'text-teal-700 font-semibold' : 'text-slate-500',
                             )}
                           >
                             {mod.view || 'não'}
@@ -692,7 +692,7 @@ export default function MusicianForm() {
                           <td
                             className={cn(
                               'px-2 py-2',
-                              mod.change ? 'text-teal-700 font-semibold' : 'text-slate-400',
+                              mod.change ? 'text-teal-700 font-semibold' : 'text-slate-500',
                             )}
                           >
                             {mod.change || 'não'}
@@ -707,7 +707,7 @@ export default function MusicianForm() {
                               <td className={cn('px-3 py-2 text-slate-800', 'pl-6')}>
                                 {row.label}
                                 {row.cong && (
-                                  <span className="ml-1 text-[10px] font-normal text-slate-400">
+                                  <span className="ml-1 text-[10px] font-normal text-slate-500">
                                     · {row.cong}
                                   </span>
                                 )}
@@ -715,7 +715,7 @@ export default function MusicianForm() {
                               <td
                                 className={cn(
                                   'px-2 py-2',
-                                  row.view ? 'text-teal-700 font-semibold' : 'text-slate-400',
+                                  row.view ? 'text-teal-700 font-semibold' : 'text-slate-500',
                                 )}
                               >
                                 {row.view ? 'sim' : 'não'}
@@ -723,7 +723,7 @@ export default function MusicianForm() {
                               <td
                                 className={cn(
                                   'px-2 py-2',
-                                  row.change ? 'text-teal-700 font-semibold' : 'text-slate-400',
+                                  row.change ? 'text-teal-700 font-semibold' : 'text-slate-500',
                                 )}
                               >
                                 {row.change || 'não'}
@@ -746,7 +746,7 @@ export default function MusicianForm() {
             <div className="space-y-2 pt-2">
               <Label className="text-xs font-semibold text-slate-700 block">
                 Instrumentos e funções no louvor{' '}
-                <span className="font-normal text-slate-400">(opcional)</span>
+                <span className="font-normal text-slate-500">(opcional)</span>
               </Label>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                 {availableRoles.map((r) => {
@@ -779,7 +779,7 @@ export default function MusicianForm() {
               <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200 text-xs">
                 {history.map((l) => (
                   <li key={l.id} className="flex gap-3 px-3 py-2">
-                    <span className="w-28 shrink-0 text-slate-400">{formatWhen(l.created)}</span>
+                    <span className="w-28 shrink-0 text-slate-500">{formatWhen(l.created)}</span>
                     <span className="text-slate-700">{describeLog(l)}</span>
                   </li>
                 ))}

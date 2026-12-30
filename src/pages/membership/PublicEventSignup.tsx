@@ -112,7 +112,7 @@ function TicketCard({ title, name, code }: { title: string; name?: string; code:
         <p className="text-sm text-slate-600">
           Mostre este QR na entrada do evento. Tire um print desta tela para guardar.
         </p>
-        <p className="font-mono text-xs text-slate-400">{code}</p>
+        <p className="font-mono text-xs text-slate-500">{code}</p>
       </div>
     </section>
   )
@@ -342,12 +342,12 @@ export default function PublicEventSignup() {
     <Card icon={Info} title="Informações" accent={accent}>
       <ul className="space-y-3 text-sm text-slate-700">
         <li className="flex gap-3">
-          <CalendarDays className="h-4 w-4 mt-0.5 text-slate-400 shrink-0" />
+          <CalendarDays className="h-4 w-4 mt-0.5 text-slate-500 shrink-0" />
           <span>{dateLabel}</span>
         </li>
         {(info.location || showAddress) && (
           <li className="flex gap-3">
-            <MapPin className="h-4 w-4 mt-0.5 text-slate-400 shrink-0" />
+            <MapPin className="h-4 w-4 mt-0.5 text-slate-500 shrink-0" />
             <span className="flex-1 min-w-0">
               {info.location && <span className="block font-medium">{info.location}</span>}
               {addr1 && <span className="block uppercase text-xs font-semibold">{addr1}</span>}
@@ -368,7 +368,7 @@ export default function PublicEventSignup() {
         {info.paid_event ? (
           priceKnown && (
             <li className="flex gap-3">
-              <Ticket className="h-4 w-4 mt-0.5 text-slate-400 shrink-0" />
+              <Ticket className="h-4 w-4 mt-0.5 text-slate-500 shrink-0" />
               <span>
                 <strong>{formatBRL(info.price!)}</strong> {priceLabel}
               </span>
@@ -376,19 +376,19 @@ export default function PublicEventSignup() {
           )
         ) : (
           <li className="flex gap-3">
-            <Ticket className="h-4 w-4 mt-0.5 text-slate-400 shrink-0" />
+            <Ticket className="h-4 w-4 mt-0.5 text-slate-500 shrink-0" />
             <span>Gratuito</span>
           </li>
         )}
         {info.registration_deadline && (
           <li className="flex gap-3">
-            <Clock className="h-4 w-4 mt-0.5 text-slate-400 shrink-0" />
+            <Clock className="h-4 w-4 mt-0.5 text-slate-500 shrink-0" />
             <span>Inscrições até {dmy(info.registration_deadline)}</span>
           </li>
         )}
         {info.contact_name && (
           <li className="flex gap-3 items-center">
-            <MessageCircle className="h-4 w-4 text-slate-400 shrink-0" />
+            <MessageCircle className="h-4 w-4 text-slate-500 shrink-0" />
             <span className="flex-1">Dúvidas: {info.contact_name}</span>
             {info.contact_phone && (
               <a
@@ -448,7 +448,7 @@ export default function PublicEventSignup() {
                   {copied ? <Check className="h-5 w-5" /> : <Copy className="h-5 w-5" />}
                   {copied ? 'Código copiado' : 'Copiar código Pix'}
                 </Button>
-                <p className="break-all text-left font-mono text-[11px] leading-snug text-slate-400">
+                <p className="break-all text-left font-mono text-[11px] leading-snug text-slate-500">
                   {pixCode}
                 </p>
                 <p className="text-xs text-slate-500">
@@ -495,7 +495,7 @@ export default function PublicEventSignup() {
             {info.closed_reason === 'soon' ? (
               <CalendarDays className="h-12 w-12 mx-auto" style={{ color: accent }} />
             ) : (
-              <XCircle className="h-12 w-12 mx-auto text-red-500" />
+              <XCircle className="h-12 w-12 mx-auto text-red-600" />
             )}
             <p className="text-xl font-bold text-slate-900">
               {CLOSED_REASON_LABELS[(info.closed_reason || 'closed') as 'closed']}
@@ -613,7 +613,7 @@ export default function PublicEventSignup() {
                     <div className="space-y-1.5">
                       <Label htmlFor="ev-name" className="text-sm font-semibold">
                         {info.couple_only ? 'Seu nome completo' : 'Nome completo'}{' '}
-                        <span className="text-red-500">*</span>
+                        <span className="text-red-600">*</span>
                       </Label>
                       <Input
                         id="ev-name"
@@ -626,7 +626,7 @@ export default function PublicEventSignup() {
                     </div>
                     <div className="space-y-1.5">
                       <Label htmlFor="ev-phone" className="text-sm font-semibold">
-                        Telefone / WhatsApp <span className="text-red-500">*</span>
+                        Telefone / WhatsApp <span className="text-red-600">*</span>
                       </Label>
                       <Input
                         id="ev-phone"
@@ -660,7 +660,7 @@ export default function PublicEventSignup() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-[18px] bg-[#f1f3f6] p-3">
                     <div className="space-y-1.5">
                       <Label htmlFor="ev-partner" className="text-sm font-semibold">
-                        Nome do cônjuge <span className="text-red-500">*</span>
+                        Nome do cônjuge <span className="text-red-600">*</span>
                       </Label>
                       <Input
                         id="ev-partner"
@@ -689,7 +689,7 @@ export default function PublicEventSignup() {
                 {(info.questions || []).map((q) => (
                   <div key={q.id} className="space-y-1.5">
                     <Label htmlFor={`ev-q-${q.id}`} className="text-sm font-semibold">
-                      {q.label} {q.required && <span className="text-red-500">*</span>}
+                      {q.label} {q.required && <span className="text-red-600">*</span>}
                     </Label>
                     {q.kind === 'TEXT' ? (
                       <Input
@@ -836,7 +836,7 @@ export default function PublicEventSignup() {
           }
         >
           {body}
-          <footer className="pt-4 text-center text-xs text-slate-400">
+          <footer className="pt-4 text-center text-xs text-slate-500">
             © {new Date().getFullYear()} · {info.church_name}
           </footer>
         </main>

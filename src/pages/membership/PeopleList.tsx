@@ -196,7 +196,7 @@ export default function PeopleList() {
 
       <div className="flex flex-col md:flex-row gap-3">
         <div className="relative flex-1">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500" />
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -275,7 +275,7 @@ export default function PeopleList() {
         </Card>
       ) : filtered.length === 0 ? (
         <Card className="rounded-2xl border-dashed border-2 border-slate-200 bg-white/50 p-12 text-center">
-          <Users className="mx-auto h-12 w-12 text-slate-400" />
+          <Users className="mx-auto h-12 w-12 text-slate-500" />
           <h3 className="mt-3 text-lg font-bold text-slate-900">
             {hasFilters ? 'Ninguém encontrado' : 'Nenhum membro cadastrado ainda'}
           </h3>
@@ -330,19 +330,19 @@ export default function PeopleList() {
                         {age !== null && <span>{age} anos</span>}
                         {person.phone && (
                           <span className="flex items-center gap-1">
-                            <Phone className="h-3.5 w-3.5 text-slate-400" />
+                            <Phone className="h-3.5 w-3.5 text-slate-500" />
                             {person.phone}
                           </span>
                         )}
                         {person.email && (
                           <span className="flex items-center gap-1 truncate">
-                            <Mail className="h-3.5 w-3.5 text-slate-400" />
+                            <Mail className="h-3.5 w-3.5 text-slate-500" />
                             {person.email}
                           </span>
                         )}
                         {place && (
                           <span className="flex items-center gap-1">
-                            <MapPin className="h-3.5 w-3.5 text-slate-400" />
+                            <MapPin className="h-3.5 w-3.5 text-slate-500" />
                             {place}
                           </span>
                         )}
@@ -356,7 +356,7 @@ export default function PeopleList() {
                         variant="ghost"
                         size="icon"
                         aria-label={`Opções de ${person.name}`}
-                        className="h-8 w-8 text-slate-400 hover:text-slate-600 rounded-lg shrink-0"
+                        className="h-8 w-8 text-slate-500 hover:text-slate-600 rounded-lg shrink-0"
                       >
                         <MoreVertical className="h-4 w-4" />
                       </Button>

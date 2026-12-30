@@ -211,7 +211,7 @@ export default function AvisosPanel() {
 
       {loading ? (
         <div className="flex justify-center py-16">
-          <Loader2 className="h-6 w-6 animate-spin text-slate-400" />
+          <Loader2 className="h-6 w-6 animate-spin text-slate-500" />
         </div>
       ) : !data ? (
         <div className="bg-white border border-red-200 rounded-2xl p-5 space-y-3">

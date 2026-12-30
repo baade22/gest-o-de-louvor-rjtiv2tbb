@@ -490,7 +490,7 @@ export default function PageEditor({
                           className="h-20 w-20 rounded-full object-cover"
                         />
                       ) : (
-                        <span className="grid h-20 w-20 place-items-center rounded-full bg-slate-100 text-slate-400">
+                        <span className="grid h-20 w-20 place-items-center rounded-full bg-slate-100 text-slate-500">
                           <UserRound className="h-8 w-8" />
                         </span>
                       )}

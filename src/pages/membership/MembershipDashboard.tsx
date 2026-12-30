@@ -247,7 +247,7 @@ export default function MembershipDashboard() {
         </Card>
       ) : people.length === 0 ? (
         <Card className="rounded-2xl border-dashed border-2 border-slate-200 bg-white/50 p-12 text-center">
-          <Users className="mx-auto h-12 w-12 text-slate-400" />
+          <Users className="mx-auto h-12 w-12 text-slate-500" />
           <h3 className="mt-3 text-lg font-bold text-slate-900">
             O painel aparece com as primeiras fichas
           </h3>

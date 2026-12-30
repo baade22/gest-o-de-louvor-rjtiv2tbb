@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react'
+import { portugueseServerMessage } from '@/lib/pocketbase/errors'
 import { Link } from 'react-router-dom'
 import { Volume2, ArrowLeft, CalendarDays, Clock } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -70,7 +71,7 @@ export default function SoundModule() {
         }
       } catch (err: any) {
         setBackendAllowed(false)
-        setErrorMsg(err.data?.message || err.message || 'Acesso negado pelo backend')
+        setErrorMsg(portugueseServerMessage(err.data?.message || err.message) || 'Você não tem acesso a esta área. Peça ao administrador da igreja.')
         setIsLoading(false)
       }
     }
@@ -190,7 +191,7 @@ export default function SoundModule() {
             </CardHeader>
             <CardContent className="p-4">
               {soundTasks.length === 0 ? (
-                <p className="text-xs text-slate-400 py-6 text-center">
+                <p className="text-xs text-slate-500 py-6 text-center">
                   Nenhuma tarefa de som registrada para o próximo culto.
                 </p>
               ) : (
@@ -211,7 +212,7 @@ export default function SoundModule() {
                           <p
                             className={`text-sm font-semibold ${
                               t.status === 'CONCLUIDA'
-                                ? 'line-through text-slate-400'
+                                ? 'line-through text-slate-500'
                                 : 'text-slate-900'
                             }`}
                           >
@@ -233,7 +234,7 @@ export default function SoundModule() {
           </Card>
         </div>
       ) : (
-        <Card className="rounded-2xl border-slate-200 p-8 text-center text-slate-400">
+        <Card className="rounded-2xl border-slate-200 p-8 text-center text-slate-500">
           Nenhum culto futuro agendado no momento.
         </Card>
       )}

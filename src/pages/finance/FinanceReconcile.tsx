@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { portugueseServerMessage } from '@/lib/pocketbase/errors'
 import { Link, useSearchParams } from 'react-router-dom'
 import {
   ArrowDownLeft,
@@ -111,7 +112,7 @@ const NONE = '__none__'
 type StatusFilter = FinBankLine['status']
 
 const serverMessage = (err: unknown, fallback: string) =>
-  (err as { response?: { message?: string } })?.response?.message || errorMessage(err, fallback)
+  portugueseServerMessage((err as { response?: { message?: string } })?.response?.message) || errorMessage(err, fallback)
 
 /** Quem ou o quê de um lançamento, em poucas palavras. */
 function txLabel(tx: FinTransaction) {
@@ -632,10 +633,10 @@ export default function FinanceReconcile() {
           </div>
           <div className={cn(cardClass, 'col-span-2 min-w-0 p-4 lg:col-span-1')}>
             <div className="flex items-center gap-2 text-[13px] font-medium text-slate-600">
-              <Landmark className="h-4 w-4 text-slate-400" />
+              <Landmark className="h-4 w-4 text-slate-500" />
               Saldo no banco
               {balanceDate && (
-                <span className="text-slate-400">em {shortDate(balanceDate, true)}</span>
+                <span className="text-slate-500">em {shortDate(balanceDate, true)}</span>
               )}
             </div>
             {lastBalance ? (
@@ -722,7 +723,7 @@ export default function FinanceReconcile() {
               </Button>
             )}
             <div className="relative sm:w-56">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
               <Input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
@@ -763,7 +764,7 @@ export default function FinanceReconcile() {
                 Desmarcar
               </button>
             )}
-            <span className="text-slate-400">ou marque um por um</span>
+            <span className="text-slate-500">ou marque um por um</span>
           </div>
         )}
 

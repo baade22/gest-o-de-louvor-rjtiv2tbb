@@ -92,6 +92,8 @@ export default {
         height: 'height',
       },
       boxShadow: {
+        // usada em 100+ cartões; não existe no Tailwind 3 e por isso não aparecia
+        xs: '0 1px 2px 0 rgba(15, 23, 42, 0.05)',
         subtle: '0 1px 3px 0 rgba(0, 0, 0, 0.05), 0 1px 2px 0 rgba(0, 0, 0, 0.03)',
         elevation: '0 4px 20px rgba(0, 0, 0, 0.05)',
       },

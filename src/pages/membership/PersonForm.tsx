@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
+import { formatCpfInput, formatPhoneInput, isValidCpf, isValidPhone } from '@/lib/memberArea'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '@/contexts/AuthContext'
 import {
@@ -114,7 +115,7 @@ function Field({
   return (
     <div className={`space-y-1.5 ${className}`}>
       <Label htmlFor={id} className="text-xs font-semibold text-slate-700">
-        {label} {required && <span className="text-red-500">*</span>}
+        {label} {required && <span className="text-red-600">*</span>}
       </Label>
       {children}
     </div>
@@ -122,6 +123,19 @@ function Field({
 }
 
 const inputClass = 'rounded-xl border-slate-200'
+
+/** Máscara só para número do Brasil; número de fora (+1, +351...) fica como foi digitado. */
+function maskPhone(v: string) {
+  const t = v.trim()
+  if (t.startsWith('+') && !t.replace(/\s/g, '').startsWith('+55')) return v
+  return formatPhoneInput(v)
+}
+
+function maskCpf(v: string) {
+  // CNPJ ou documento estrangeiro: não força a máscara de CPF
+  if (/[a-zA-Z]/.test(v) || v.replace(/\D/g, '').length > 11) return v
+  return formatCpfInput(v)
+}
 
 export default function PersonForm() {
   const { id } = useParams<{ id: string }>()
@@ -200,6 +214,17 @@ export default function PersonForm() {
     setPhotoFile(file)
     setRemovePhoto(false)
   }
+
+  const phoneText = (form.phone || '').trim()
+  const phoneWarning =
+    phoneText && !phoneText.startsWith('+') && !isValidPhone(phoneText)
+      ? 'Confira o número: use DDD + número, ex.: (81) 98765-4321. Ele é usado nos avisos de WhatsApp.'
+      : ''
+  const cpfDigits = (form.document || '').replace(/\D/g, '')
+  const cpfWarning =
+    cpfDigits.length > 0 && cpfDigits.length <= 11 && !isValidCpf(form.document)
+      ? 'Este CPF não parece válido. Confira os números: ele vai para o informe e as atas.'
+      : ''
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -354,7 +379,7 @@ export default function PersonForm() {
                       setPhotoFile(null)
                       if (original?.photo) setRemovePhoto(true)
                     }}
-                    className="h-8 w-8 text-slate-400 hover:text-red-600 rounded-lg"
+                    className="h-8 w-8 text-slate-500 hover:text-red-600 rounded-lg"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </Button>
@@ -441,10 +466,19 @@ export default function PersonForm() {
               <Input
                 id="phone"
                 value={form.phone}
-                onChange={(e) => set('phone', e.target.value)}
+                onChange={(e) => set('phone', maskPhone(e.target.value))}
                 placeholder="(81) 98765-4321"
+                inputMode="tel"
+                autoComplete="tel"
+                aria-invalid={phoneWarning ? true : undefined}
+                aria-describedby={phoneWarning ? 'phone-aviso' : undefined}
                 className={inputClass}
               />
+              {phoneWarning && (
+                <p id="phone-aviso" className="text-xs text-amber-800">
+                  {phoneWarning}
+                </p>
+              )}
             </Field>
             <Field id="email" label="E-mail">
               <Input
@@ -460,11 +494,18 @@ export default function PersonForm() {
               <Input
                 id="document"
                 value={form.document}
-                onChange={(e) => set('document', e.target.value)}
+                onChange={(e) => set('document', maskCpf(e.target.value))}
                 placeholder="000.000.000-00"
                 inputMode="numeric"
+                aria-invalid={cpfWarning ? true : undefined}
+                aria-describedby={cpfWarning ? 'cpf-aviso' : undefined}
                 className={inputClass}
               />
+              {cpfWarning && (
+                <p id="cpf-aviso" className="text-xs text-amber-800">
+                  {cpfWarning}
+                </p>
+              )}
             </Field>
             <Field id="rg" label="RG">
               <Input

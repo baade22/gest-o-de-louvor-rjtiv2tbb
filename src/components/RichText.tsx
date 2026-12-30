@@ -191,7 +191,7 @@ export function RichTextEditor({
           {value.trim() ? (
             <RichTextView text={value} />
           ) : (
-            <p className="text-sm text-slate-400">Nada escrito ainda.</p>
+            <p className="text-sm text-slate-500">Nada escrito ainda.</p>
           )}
         </div>
       ) : (

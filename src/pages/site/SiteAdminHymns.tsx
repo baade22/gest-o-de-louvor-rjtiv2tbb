@@ -207,7 +207,7 @@ export default function HymnsTab({ churchId, canEdit }: { churchId: string; canE
             ))}
           </div>
           <div className="relative">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
             <Input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -224,7 +224,7 @@ export default function HymnsTab({ churchId, canEdit }: { churchId: string; canE
                 <span
                   className={cn(
                     'min-w-0 flex-1 truncate font-medium',
-                    !h.active && 'text-slate-400 line-through',
+                    !h.active && 'text-slate-500 line-through',
                   )}
                 >
                   {h.title}
@@ -469,7 +469,7 @@ function RepertoirePicker({
                 onClick={() => onPick(s)}
                 className="flex w-full items-center gap-3 p-3 text-left hover:bg-slate-50"
               >
-                <Music className="h-4 w-4 shrink-0 text-slate-400" />
+                <Music className="h-4 w-4 shrink-0 text-slate-500" />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-medium">{s.title}</span>
                   {s.artist && (

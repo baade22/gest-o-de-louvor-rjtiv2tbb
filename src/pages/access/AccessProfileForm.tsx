@@ -309,7 +309,7 @@ export default function AccessProfileForm() {
 
           <div className="flex flex-col gap-2 border-b border-slate-100 p-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="relative sm:w-64">
-              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
               <Input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
@@ -319,7 +319,7 @@ export default function AccessProfileForm() {
             </div>
             {!readOnly && (
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-xs text-slate-400">Atalhos:</span>
+                <span className="text-xs text-slate-500">Atalhos:</span>
                 <Button
                   variant="outline"
                   size="sm"
@@ -479,7 +479,7 @@ export default function AccessProfileForm() {
             )
           })}
 
-          <div className="grid grid-cols-1 items-center gap-2 border-t border-slate-100 px-4 py-2.5 text-slate-400 md:grid-cols-[minmax(0,1fr)_auto]">
+          <div className="grid grid-cols-1 items-center gap-2 border-t border-slate-100 px-4 py-2.5 text-slate-500 md:grid-cols-[minmax(0,1fr)_auto]">
             <span className="pl-6 text-sm md:pl-12">Perfis de acesso</span>
             <span className="flex items-center gap-1 pl-6 text-xs">
               <Lock className="h-3.5 w-3.5" />
@@ -518,20 +518,20 @@ export default function AccessProfileForm() {
           <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
             <p className="text-sm font-bold text-slate-900">
               Prévia do menu{' '}
-              <span className="text-xs font-normal text-slate-400">o que a pessoa vai ver</span>
+              <span className="text-xs font-normal text-slate-500">o que a pessoa vai ver</span>
             </p>
             <div className="mt-3 space-y-3 rounded-xl bg-slate-900 p-3 text-xs text-slate-200">
               <p>Início</p>
-              {preview.length === 0 && <p className="text-slate-500">Nada além do início</p>}
+              {preview.length === 0 && <p className="text-slate-400">Nada além do início</p>}
               {preview.map((g) => (
                 <div key={g.mod.key} className="space-y-1">
-                  <p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">
+                  <p className="text-[10px] font-bold uppercase tracking-wide text-slate-400">
                     {g.mod.label}
                   </p>
                   {g.items.map((it) => (
                     <p key={it.label} className="flex justify-between gap-2">
                       <span>{it.label}</span>
-                      {it.onlyView && <span className="text-[10px] text-slate-500">só ver</span>}
+                      {it.onlyView && <span className="text-[10px] text-slate-400">só ver</span>}
                     </p>
                   ))}
                 </div>
@@ -543,7 +543,7 @@ export default function AccessProfileForm() {
             <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
               <p className="text-sm font-bold text-slate-900">
                 Quem tem este perfil{' '}
-                <span className="text-xs font-normal text-slate-400">
+                <span className="text-xs font-normal text-slate-500">
                   {people.length} pessoa{people.length === 1 ? '' : 's'}
                 </span>
               </p>
@@ -559,7 +559,7 @@ export default function AccessProfileForm() {
                     )}
                   </li>
                 ))}
-                {people.length === 0 && <li className="text-xs text-slate-400">Ninguém ainda</li>}
+                {people.length === 0 && <li className="text-xs text-slate-500">Ninguém ainda</li>}
               </ul>
             </div>
           )}

@@ -86,7 +86,7 @@ export function ReceiptSheet({
           ))}
         </div>
       )}
-      <p className="mt-8 text-right text-[10px] text-slate-400">Emitido pelo LouvorFlow</p>
+      <p className="mt-8 text-right text-[10px] text-slate-500">Emitido pelo LouvorFlow</p>
     </article>
   )
 }
@@ -154,7 +154,7 @@ export function ReceiptDialog({
         </DialogHeader>
         {loading ? (
           <div className="grid h-64 place-items-center">
-            <Loader2 className="h-5 w-5 animate-spin text-slate-400" />
+            <Loader2 className="h-5 w-5 animate-spin text-slate-500" />
           </div>
         ) : (
           <div className="rounded-lg border border-slate-200 p-5">

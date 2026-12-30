@@ -109,7 +109,7 @@ export default function ChurchSettings() {
           <form onSubmit={handleSaveSettings} className="space-y-4">
             <div className="space-y-1.5">
               <Label htmlFor="church-name" className="text-xs font-semibold text-slate-700">
-                Nome da Igreja / Ministério <span className="text-red-500">*</span>
+                Nome da Igreja / Ministério <span className="text-red-600">*</span>
               </Label>
               <Input
                 id="church-name"
@@ -131,7 +131,7 @@ export default function ChurchSettings() {
                 disabled
                 className="rounded-xl border-slate-200 bg-slate-50 text-slate-500 font-mono text-xs"
               />
-              <p className="text-[11px] text-slate-400">
+              <p className="text-[11px] text-slate-500">
                 O slug identifica o workspace seguro e isolado desta igreja no banco de dados.
               </p>
             </div>

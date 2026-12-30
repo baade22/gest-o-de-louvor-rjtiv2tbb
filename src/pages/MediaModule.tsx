@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react'
+import { portugueseServerMessage } from '@/lib/pocketbase/errors'
 import { Link } from 'react-router-dom'
 import {
   Image as ImageIcon,
@@ -158,7 +159,7 @@ export default function MediaModule() {
         }
       } catch (err: any) {
         setBackendAllowed(false)
-        setErrorMsg(err.data?.message || err.message || 'Acesso negado pelo backend')
+        setErrorMsg(portugueseServerMessage(err.data?.message || err.message) || 'Você não tem acesso a esta área. Peça ao administrador da igreja.')
         setIsLoading(false)
       }
     }
@@ -374,9 +375,9 @@ export default function MediaModule() {
         </CardHeader>
         <CardContent className="p-4">
           {isLoading ? (
-            <p className="text-xs text-slate-400 py-8 text-center">Carregando mídias...</p>
+            <p className="text-xs text-slate-500 py-8 text-center">Carregando mídias...</p>
           ) : medias.length === 0 ? (
-            <div className="py-12 text-center text-slate-400">
+            <div className="py-12 text-center text-slate-500">
               <FileVideo className="mx-auto h-10 w-10 mb-2 opacity-50" />
               <p className="text-sm font-semibold text-slate-700">Nenhuma mídia encontrada</p>
               <p className="text-xs text-slate-500 mt-0.5">
@@ -462,7 +463,7 @@ export default function MediaModule() {
                       </div>
 
                       {item.downloaded_at && (
-                        <p className="text-[11px] text-slate-400 mb-1 flex items-center gap-1.5">
+                        <p className="text-[11px] text-slate-500 mb-1 flex items-center gap-1.5">
                           <FolderCheck className="h-3 w-3 text-slate-500" />
                           Última sincronização/download:{' '}
                           {new Date(item.downloaded_at).toLocaleString('pt-BR')}
@@ -508,7 +509,7 @@ export default function MediaModule() {
                           variant="ghost"
                           size="icon"
                           onClick={() => handleDelete(item.id)}
-                          className="h-8 w-8 text-slate-400 hover:text-red-600"
+                          className="h-8 w-8 text-slate-500 hover:text-red-600"
                           title="Excluir mídia cadastrada"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
@@ -655,7 +656,7 @@ export default function MediaModule() {
               <code className="text-xs text-emerald-700 bg-white px-2 py-1 rounded border border-slate-200 block truncate font-mono">
                 {computedHolyricsFileName}
               </code>
-              <span className="text-[10px] text-slate-400 block">
+              <span className="text-[10px] text-slate-500 block">
                 Padrão: Evento - Categoria - DD-MM - Título.extensão
               </span>
             </div>

@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom'
 import { useAuth } from '@/contexts/AuthContext'
 import { NotificationsBell } from '@/components/NotificationsBell'
@@ -114,6 +114,19 @@ export default function Layout() {
   const navigate = useNavigate()
   const location = useLocation()
 
+  // Menu do celular aberto: Esc fecha e a página de trás não rola
+  useEffect(() => {
+    if (!mobileDrawerOpen) return
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setMobileDrawerOpen(false)
+    const previous = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    window.addEventListener('keydown', onKey)
+    return () => {
+      document.body.style.overflow = previous
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [mobileDrawerOpen])
+
   if (!isAuthenticated && location.pathname === '/login') {
     return (
       <main className="min-h-screen bg-slate-50">
@@ -126,10 +139,28 @@ export default function Layout() {
   // quem pode consultar aquela tela. As regras do servidor conferem as mesmas chaves.
   const fin = (screen: string) => can(`financeiro.${screen}.ver`)
   const mem = (screen: string) => can(`membresia.${screen}.ver`)
+  // Grupos por assunto da igreja (revisão de design de 30/12/2026). Mesmas rotas e chaves.
   const sections: NavSection[] = [
     {
       items: [
         { to: '/dashboard', label: 'Início', icon: LayoutDashboard, allowed: true },
+        {
+          to: '/minhas-escalas',
+          label: 'Minhas escalas',
+          icon: CalendarCheck2,
+          allowed: can('louvor.minhas_escalas.ver') || canAny('louvor') || canAny('culto'),
+        },
+        {
+          to: '/financeiro/meus-cartoes',
+          label: 'Minhas compras no cartão',
+          icon: CreditCard,
+          allowed: !fin('cartoes') && can('financeiro.cartoes.portador'),
+        },
+      ],
+    },
+    {
+      label: 'Cultos e agenda',
+      items: [
         {
           to: '/events',
           label: 'Agenda de cultos',
@@ -137,16 +168,16 @@ export default function Layout() {
           allowed: can('louvor.cultos.ver'),
         },
         {
-          to: '/minhas-escalas',
-          label: 'Minhas escalas',
-          icon: CalendarCheck2,
-          allowed: can('louvor.minhas_escalas.ver') || canAny('louvor') || canAny('culto'),
+          to: '/membros/eventos',
+          label: 'Eventos com inscrição',
+          icon: Ticket,
+          allowed: can('eventos.eventos.ver'),
         },
         { to: '/songs', label: 'Músicas', icon: Music2, allowed: can('louvor.musicas.ver') },
       ],
     },
     {
-      label: 'Equipes',
+      label: 'Equipes do culto',
       items: [
         { to: '/som', label: 'Som', icon: SlidersHorizontal, allowed: can('culto.som.ver') },
         {
@@ -156,7 +187,6 @@ export default function Layout() {
           allowed: can('culto.projecao.ver'),
         },
         { to: '/midias', label: 'Mídias', icon: Images, allowed: can('culto.midias.ver') },
-        { to: '/avisos', label: 'Avisos', icon: Megaphone, allowed: can('culto.avisos.ver') },
         {
           to: '/iluminacao',
           label: 'Iluminação',
@@ -167,129 +197,9 @@ export default function Layout() {
       ],
     },
     {
-      label: 'Financeiro',
+      label: 'Pessoas',
       items: [
-        {
-          to: '/financeiro',
-          label: 'Painel financeiro',
-          icon: Wallet,
-          allowed: fin('painel'),
-          end: true,
-        },
-        {
-          to: '/financeiro/contas',
-          label: 'Contas a pagar e receber',
-          icon: CalendarClock,
-          allowed: fin('contas_pagar'),
-        },
-        {
-          to: '/financeiro/contagem',
-          label: 'Contagem do culto',
-          icon: HandCoins,
-          allowed: fin('contagem'),
-        },
-        {
-          to: '/financeiro/transferencias',
-          label: 'Transferência',
-          icon: ArrowLeftRight,
-          allowed: fin('lancamentos'),
-        },
-        {
-          to: '/financeiro/saldos',
-          label: 'Saldos e extratos',
-          icon: Coins,
-          allowed: fin('conciliacao'),
-        },
-        {
-          to: '/financeiro/conciliacao',
-          label: 'Conciliação bancária',
-          icon: Landmark,
-          allowed: fin('conciliacao'),
-        },
-        {
-          to: '/financeiro/cartoes',
-          label: 'Cartões de crédito',
-          icon: CreditCard,
-          allowed: fin('cartoes'),
-        },
-        {
-          to: '/financeiro/meus-cartoes',
-          label: 'Minhas compras no cartão',
-          icon: CreditCard,
-          allowed: !fin('cartoes') && can('financeiro.cartoes.portador'),
-        },
-        {
-          to: '/financeiro/rendimentos',
-          label: 'Rendimentos bancários',
-          icon: Percent,
-          allowed: fin('conciliacao'),
-        },
-        {
-          to: '/financeiro/despesas-bancarias',
-          label: 'Despesas bancárias',
-          icon: TrendingDown,
-          allowed: fin('conciliacao'),
-        },
-        {
-          to: '/financeiro/comprovantes',
-          label: 'Comprovantes',
-          icon: ReceiptText,
-          allowed: fin('conciliacao'),
-        },
-        {
-          to: '/financeiro/fluxo-de-caixa',
-          label: 'Fluxo de caixa',
-          icon: TrendingUp,
-          allowed: fin('fluxo'),
-        },
-        {
-          to: '/financeiro/campanhas',
-          label: 'Campanhas',
-          icon: Flag,
-          allowed: fin('campanhas'),
-        },
-        {
-          to: '/financeiro/orcamento',
-          label: 'Orçamento',
-          icon: Target,
-          allowed: fin('orcamento'),
-        },
-        {
-          to: '/financeiro/fechamento',
-          label: 'Fechamento do mês',
-          icon: LockKeyhole,
-          allowed: fin('fechamento'),
-        },
-        {
-          to: '/financeiro/auditoria',
-          label: 'Auditoria',
-          icon: ShieldCheck,
-          allowed: fin('auditoria'),
-        },
-        {
-          to: '/financeiro/relatorios',
-          label: 'Relatórios',
-          icon: FileBarChart,
-          allowed: fin('relatorios'),
-        },
-        {
-          to: '/financeiro/envios',
-          label: 'Envios automáticos',
-          icon: Send,
-          allowed: isMaster,
-        },
-        {
-          to: '/financeiro/cadastros',
-          label: 'Cadastros',
-          icon: FolderCog,
-          allowed: fin('cadastros'),
-        },
-      ],
-    },
-    {
-      label: 'Membresia',
-      items: [
-        { to: '/membros/painel', label: 'Painel', icon: PieChart, allowed: mem('painel') },
+        { to: '/membros/painel', label: 'Painel de membros', icon: PieChart, allowed: mem('painel') },
         { to: '/membros', label: 'Membros', icon: Contact, allowed: mem('pessoas'), end: true },
         {
           to: '/membros/acompanhamento',
@@ -304,12 +214,6 @@ export default function Layout() {
           allowed: mem('grupos'),
         },
         {
-          to: '/membros/eventos',
-          label: 'Eventos da igreja',
-          icon: Ticket,
-          allowed: can('eventos.eventos.ver'),
-        },
-        {
           to: '/membros/aniversarios',
           label: 'Aniversariantes',
           icon: Cake,
@@ -317,30 +221,36 @@ export default function Layout() {
         },
         {
           to: '/membros/cadastros',
-          label: 'Cadastros (QR)',
+          label: 'Fichas recebidas (QR)',
           icon: QrCode,
           allowed: mem('cadastros'),
         },
-        {
-          to: '/membros/relatorios',
-          label: 'Relatórios',
-          icon: FileBarChart,
-          allowed: mem('relatorios'),
-        },
+      ],
+    },
+    {
+      label: 'Secretaria',
+      items: [
         {
           to: '/membros/assembleias',
           label: 'Assembleias',
           icon: Gavel,
           allowed: mem('assembleias'),
         },
+        {
+          to: '/membros/relatorios',
+          label: 'Relatórios de membros',
+          icon: FileBarChart,
+          allowed: mem('relatorios'),
+        },
       ],
     },
     {
       label: 'Comunicação',
       items: [
+        { to: '/avisos', label: 'Avisos (WhatsApp)', icon: Megaphone, allowed: can('culto.avisos.ver') },
         {
           to: '/site',
-          label: 'Site e App',
+          label: 'Site e app',
           icon: Globe,
           allowed: can('admin.site.ver'),
           end: true,
@@ -354,11 +264,140 @@ export default function Layout() {
       ],
     },
     {
+      label: 'Financeiro · Dia a dia',
+      items: [
+        {
+          to: '/financeiro',
+          label: 'Painel financeiro',
+          icon: Wallet,
+          allowed: fin('painel'),
+          end: true,
+        },
+        {
+          to: '/financeiro/contagem',
+          label: 'Contagem do culto',
+          icon: HandCoins,
+          allowed: fin('contagem'),
+        },
+        {
+          to: '/financeiro/contas',
+          label: 'Contas a pagar e receber',
+          icon: CalendarClock,
+          allowed: fin('contas_pagar'),
+        },
+        {
+          to: '/financeiro/transferencias',
+          label: 'Transferências entre contas',
+          icon: ArrowLeftRight,
+          allowed: fin('lancamentos'),
+        },
+        {
+          to: '/financeiro/comprovantes',
+          label: 'Comprovantes',
+          icon: ReceiptText,
+          allowed: fin('conciliacao'),
+        },
+      ],
+    },
+    {
+      label: 'Financeiro · Banco e cartões',
+      items: [
+        {
+          to: '/financeiro/conciliacao',
+          label: 'Conciliação bancária',
+          icon: Landmark,
+          allowed: fin('conciliacao'),
+        },
+        {
+          to: '/financeiro/saldos',
+          label: 'Saldos e extratos',
+          icon: Coins,
+          allowed: fin('conciliacao'),
+        },
+        {
+          to: '/financeiro/cartoes',
+          label: 'Cartões de crédito',
+          icon: CreditCard,
+          allowed: fin('cartoes'),
+        },
+        {
+          to: '/financeiro/rendimentos',
+          label: 'Rendimentos bancários',
+          icon: Percent,
+          allowed: fin('conciliacao'),
+        },
+        {
+          to: '/financeiro/despesas-bancarias',
+          label: 'Tarifas bancárias',
+          icon: TrendingDown,
+          allowed: fin('conciliacao'),
+        },
+      ],
+    },
+    {
+      label: 'Financeiro · Prestar contas',
+      items: [
+        {
+          to: '/financeiro/fechamento',
+          label: 'Fechamento do mês',
+          icon: LockKeyhole,
+          allowed: fin('fechamento'),
+        },
+        {
+          to: '/financeiro/auditoria',
+          label: 'Auditoria',
+          icon: ShieldCheck,
+          allowed: fin('auditoria'),
+        },
+        {
+          to: '/financeiro/relatorios',
+          label: 'Relatórios financeiros',
+          icon: FileBarChart,
+          allowed: fin('relatorios'),
+        },
+        {
+          to: '/financeiro/fluxo-de-caixa',
+          label: 'Fluxo de caixa',
+          icon: TrendingUp,
+          allowed: fin('fluxo'),
+        },
+        {
+          to: '/financeiro/orcamento',
+          label: 'Orçamento',
+          icon: Target,
+          allowed: fin('orcamento'),
+        },
+        {
+          to: '/financeiro/campanhas',
+          label: 'Campanhas',
+          icon: Flag,
+          allowed: fin('campanhas'),
+        },
+      ],
+    },
+    {
+      label: 'Financeiro · Ajustes',
+      items: [
+        {
+          to: '/financeiro/cadastros',
+          label: 'Cadastros financeiros',
+          icon: FolderCog,
+          allowed: fin('cadastros'),
+        },
+        {
+          to: '/financeiro/envios',
+          label: 'Envios automáticos',
+          icon: Send,
+          allowed: isMaster,
+        },
+      ],
+    },
+    {
       label: 'Administração',
       items: [
         {
           to: '/musicians',
-          label: 'Usuários',
+          label: 'Usuários e convites',
           icon: Users,
           allowed: can('admin.pessoas.ver'),
         },
@@ -410,11 +449,11 @@ export default function Layout() {
   const churchInitials = initials(currentChurch?.name)
 
   const renderNav = (isCollapsed: boolean, onNavigate?: () => void) => (
-    <nav className="flex-1 overflow-y-auto px-3 py-2 space-y-5">
+    <nav aria-label="Menu principal" className="flex-1 overflow-y-auto px-3 py-2 space-y-5">
       {sections.map((section, idx) => (
         <div key={section.label || idx} className="space-y-0.5">
           {section.label && !isCollapsed && (
-            <p className="px-2.5 pb-1 text-[10.5px] font-bold uppercase tracking-[0.08em] text-slate-500">
+            <p className="px-2.5 pb-1 text-[11px] font-bold uppercase tracking-[0.08em] text-slate-400">
               {section.label}
             </p>
           )}
@@ -551,7 +590,7 @@ export default function Layout() {
           <p className="text-[15.5px] font-bold leading-tight tracking-tight text-white">
             LouvorFlow
           </p>
-          <p className="text-[11.5px] text-slate-400">Gestão ministerial</p>
+          <p className="text-xs text-slate-300">Gestão da igreja</p>
         </div>
       )}
     </div>
@@ -559,6 +598,12 @@ export default function Layout() {
 
   return (
     <div className="flex min-h-screen bg-slate-50 font-sans text-slate-900 antialiased">
+      <a
+        href="#conteudo"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[100] focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-slate-900 focus:shadow-lg"
+      >
+        Pular para o conteúdo
+      </a>
       {/* BARRA LATERAL (≥ 1024px) */}
       <aside
         className={`fixed inset-y-0 left-0 z-30 hidden flex-col gap-4 bg-slate-950 py-4 transition-[width] duration-200 lg:flex print:!hidden ${
@@ -574,7 +619,7 @@ export default function Layout() {
             type="button"
             onClick={() => setCollapsed(!collapsed)}
             aria-label={collapsed ? 'Expandir barra lateral' : 'Recolher barra lateral'}
-            className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-500 transition-colors hover:bg-white/5 hover:text-slate-300 ${
+            className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-400 transition-colors hover:bg-white/5 hover:text-slate-300 ${
               collapsed ? 'justify-center' : ''
             }`}
           >
@@ -613,7 +658,8 @@ export default function Layout() {
             <NotificationsBell />
             <NavLink
               to="/perfil"
-              className="flex h-9 w-9 items-center justify-center rounded-full bg-teal-50 text-xs font-bold text-teal-800"
+              aria-label="Meu perfil"
+              className="flex h-10 w-10 items-center justify-center rounded-full bg-teal-50 text-xs font-bold text-teal-800"
             >
               {userInitials}
             </NavLink>
@@ -623,7 +669,12 @@ export default function Layout() {
 
       {/* MENU LATERAL NO CELULAR */}
       {mobileDrawerOpen && (
-        <div className="fixed inset-0 z-50 flex lg:hidden">
+        <div
+          className="fixed inset-0 z-50 flex lg:hidden"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Menu de navegação"
+        >
           <div
             className="fixed inset-0 bg-slate-950/60 backdrop-blur-[2px]"
             onClick={() => setMobileDrawerOpen(false)}
@@ -636,7 +687,7 @@ export default function Layout() {
                 size="icon"
                 onClick={() => setMobileDrawerOpen(false)}
                 aria-label="Fechar menu"
-                className="h-8 w-8 rounded-lg text-slate-400 hover:bg-white/10 hover:text-white"
+                className="h-11 w-11 rounded-lg text-slate-400 hover:bg-white/10 hover:text-white"
               >
                 <X className="h-5 w-5" />
               </Button>
@@ -657,7 +708,7 @@ export default function Layout() {
         <header className="sticky top-0 z-20 hidden h-14 items-center justify-end gap-2 border-b border-slate-200 bg-white/80 px-8 backdrop-blur lg:flex print:!hidden">
           <NotificationsBell />
         </header>
-        <main className="mx-auto w-full max-w-7xl flex-1 animate-fade-in p-4 pb-[max(1rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] sm:p-6 lg:p-8">
+        <main id="conteudo" tabIndex={-1} className="mx-auto w-full max-w-7xl flex-1 animate-fade-in focus:outline-none p-4 pb-[max(1rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] sm:p-6 lg:p-8">
           <CompleteProfileGate>
             <Outlet />
           </CompleteProfileGate>

@@ -121,7 +121,7 @@ const TIMELINE_STYLE: Record<TimelineKind, { icon: LucideIcon; className: string
 function Meta({ icon: Icon, children }: { icon: LucideIcon; children: React.ReactNode }) {
   return (
     <span className="flex items-center gap-1.5">
-      <Icon className="h-3.5 w-3.5 text-slate-400" />
+      <Icon className="h-3.5 w-3.5 text-slate-500" />
       {children}
     </span>
   )
@@ -415,7 +415,7 @@ export default function PersonProfile() {
             {wa && (
               <a href={wa} target="_blank" rel="noopener noreferrer" className="flex-1">
                 <Button variant="outline" size="sm" className="w-full rounded-xl gap-1.5">
-                  <MessageCircle className="h-4 w-4 text-emerald-600" />
+                  <MessageCircle className="h-4 w-4 text-emerald-700" />
                   WhatsApp
                 </Button>
               </a>
@@ -499,7 +499,7 @@ export default function PersonProfile() {
                       key={entry.key}
                       className="group grid grid-cols-[5.5rem_1.75rem_1fr_auto] gap-3 py-2.5 items-start"
                     >
-                      <span className="text-xs text-slate-400 text-right pt-1">
+                      <span className="text-xs text-slate-500 text-right pt-1">
                         {formatCalendarDateDisplay(entry.date, 'numeric')}
                       </span>
                       <span

@@ -127,20 +127,20 @@ function EventCard({
         </p>
         <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-700 pt-0.5">
           <span className="flex items-center gap-1">
-            <Users className="h-3.5 w-3.5 text-slate-400" />
+            <Users className="h-3.5 w-3.5 text-slate-500" />
             <strong>{s.total}</strong>
             {event.capacity ? ` de ${event.capacity} vagas` : ' inscritos'}
           </span>
           {!isFree(event) && (
             <span className="flex items-center gap-1">
-              <Wallet className="h-3.5 w-3.5 text-slate-400" />
+              <Wallet className="h-3.5 w-3.5 text-slate-500" />
               {formatBRL(s.collected)} recebidos
               {s.pending > 0 && <span className="text-amber-700">· {s.pending} a pagar</span>}
             </span>
           )}
           {past && (
             <span className="flex items-center gap-1">
-              <Ticket className="h-3.5 w-3.5 text-slate-400" />
+              <Ticket className="h-3.5 w-3.5 text-slate-500" />
               {s.attended} presentes
             </span>
           )}
@@ -229,7 +229,7 @@ export default function ChurchEvents() {
         </div>
       ) : events.length === 0 ? (
         <div className="bg-white rounded-2xl border border-dashed border-slate-300 p-12 text-center space-y-2">
-          <CalendarPlus className="h-10 w-10 text-slate-400 mx-auto" />
+          <CalendarPlus className="h-10 w-10 text-slate-500 mx-auto" />
           <p className="font-semibold text-slate-800">Nenhum evento ainda</p>
           <p className="text-sm text-slate-500">
             Crie o primeiro e divulgue o link de inscrição no grupo da igreja.

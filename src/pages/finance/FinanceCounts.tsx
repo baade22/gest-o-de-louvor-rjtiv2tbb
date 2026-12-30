@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react'
+import { MoneyEcho } from '@/components/MoneyEcho'
 import { useSearchParams } from 'react-router-dom'
 import {
   AlertTriangle,
@@ -163,7 +164,7 @@ export default function FinanceCounts() {
         <div
           className={cn(
             'w-28 shrink-0 text-right font-semibold tabular-nums',
-            c.status === 'CANCELADO' ? 'text-slate-400 line-through' : 'text-slate-900',
+            c.status === 'CANCELADO' ? 'text-slate-500 line-through' : 'text-slate-900',
           )}
         >
           {formatCents(countTotal(c))}
@@ -604,6 +605,7 @@ function CountSheet({
                 onChange={(e) => setCash(e.target.value)}
                 className="mt-1.5 h-12 rounded-lg text-xl font-bold"
               />
+              <MoneyEcho value={cash} />
               <div className="mt-3 grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
                   <Label className={fieldLabel}>Lançar como</Label>
@@ -691,7 +693,7 @@ function CountSheet({
                           onClick={() =>
                             setEnvelopes((list) => list.filter((x) => x.key !== e.key))
                           }
-                          className="h-8 w-8 text-slate-400 hover:text-rose-600"
+                          className="h-8 w-8 text-slate-500 hover:text-rose-600"
                         >
                           <Trash2 className="h-4 w-4" />
                         </Button>

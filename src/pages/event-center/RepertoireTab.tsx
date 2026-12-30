@@ -223,7 +223,7 @@ export function RepertoireTab({
     const keyEl = key ? (
       <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 py-0.5 pl-2 pr-0.5">
         {original && original !== key && (
-          <span className="text-xs font-semibold text-slate-400">{original} →</span>
+          <span className="text-xs font-semibold text-slate-500">{original} →</span>
         )}
         <span className="font-mono text-sm font-bold text-slate-900">{key}</span>
         {canEdit && (
@@ -238,7 +238,7 @@ export function RepertoireTab({
         )}
       </span>
     ) : (
-      <span className="text-xs text-slate-400">—</span>
+      <span className="text-xs text-slate-500">—</span>
     )
     const vocalEl = canEdit ? (
       <Select value={item.lead_vocal || NO_VOCAL} onValueChange={(v) => changeVocal(item, v)}>
@@ -521,7 +521,7 @@ function VocalLabel({
 }: {
   member?: (ChurchMember & { expand?: { user_id?: { name?: string } } }) | null
 }) {
-  if (!member) return <span className="text-xs text-slate-400">Definir</span>
+  if (!member) return <span className="text-xs text-slate-500">Definir</span>
   const name = churchMemberName(member as any)
   return (
     <span className="flex min-w-0 items-center gap-2">

@@ -488,7 +488,7 @@ export default function LouvorSection({
           </div>
         ) : (
           <div className="rounded-xl border-2 border-dashed border-slate-200 bg-white p-8 text-center">
-            <CalendarDays className="mx-auto h-10 w-10 text-slate-400" />
+            <CalendarDays className="mx-auto h-10 w-10 text-slate-500" />
             <h3 className="mt-3 text-base font-semibold text-slate-800">Nenhum culto agendado</h3>
             <p className="mx-auto mt-1 max-w-sm text-sm text-slate-500">
               Crie cultos e ensaios para montar repertórios e escalar sua equipe.
@@ -662,7 +662,7 @@ export default function LouvorSection({
             </div>
           ) : myUpcomingScales.length === 0 ? (
             <div className="px-5 py-8 text-center">
-              <CheckCircle2 className="mx-auto mb-2 h-8 w-8 text-teal-600/60" />
+              <CheckCircle2 className="mx-auto mb-2 h-8 w-8 text-teal-700/60" />
               <p className="text-sm font-semibold text-slate-700">Nenhuma escala por vir</p>
               <p className="mt-0.5 text-xs text-slate-500">Quando te escalarem, aparece aqui.</p>
             </div>
@@ -752,10 +752,10 @@ export default function LouvorSection({
                       : AlertCircle
                 const iconClass =
                   act.status === 'CONFIRMADO'
-                    ? 'bg-emerald-50 text-emerald-600'
+                    ? 'bg-emerald-50 text-emerald-700'
                     : act.status === 'RECUSADO'
                       ? 'bg-red-50 text-red-600'
-                      : 'bg-amber-50 text-amber-600'
+                      : 'bg-amber-50 text-amber-700'
 
                 return (
                   <li key={act.id} className="flex items-start gap-3 px-5 py-3 text-sm">
@@ -784,7 +784,7 @@ export default function LouvorSection({
                         </p>
                       )}
                     </div>
-                    <span className="shrink-0 text-xs text-slate-400">
+                    <span className="shrink-0 text-xs text-slate-500">
                       {new Date(act.updated).toLocaleDateString('pt-BR', {
                         day: '2-digit',
                         month: '2-digit',

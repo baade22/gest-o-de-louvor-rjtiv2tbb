@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react'
+import { portugueseServerMessage } from '@/lib/pocketbase/errors'
 import { Link } from 'react-router-dom'
 import { CheckSquare, ArrowLeft, Plus, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -103,7 +104,7 @@ export default function TasksModule() {
         }
       } catch (err: any) {
         setBackendAllowed(false)
-        setErrorMsg(err.data?.message || err.message || 'Acesso negado pelo backend')
+        setErrorMsg(portugueseServerMessage(err.data?.message || err.message) || 'Você não tem acesso a esta área. Peça ao administrador da igreja.')
         setIsLoading(false)
       }
     }
@@ -280,9 +281,9 @@ export default function TasksModule() {
         </CardHeader>
         <CardContent className="p-4">
           {isLoading ? (
-            <p className="text-xs text-slate-400 py-8 text-center">Carregando tarefas...</p>
+            <p className="text-xs text-slate-500 py-8 text-center">Carregando tarefas...</p>
           ) : tasks.length === 0 ? (
-            <div className="py-12 text-center text-slate-400">
+            <div className="py-12 text-center text-slate-500">
               <CheckSquare className="mx-auto h-10 w-10 mb-2 opacity-50" />
               <p className="text-sm font-semibold text-slate-700">Nenhuma tarefa encontrada</p>
               <p className="text-xs text-slate-500 mt-0.5">
@@ -308,7 +309,7 @@ export default function TasksModule() {
                         <span
                           className={`text-sm font-bold truncate ${
                             task.status === 'CONCLUIDA'
-                              ? 'line-through text-slate-400'
+                              ? 'line-through text-slate-500'
                               : 'text-slate-900'
                           }`}
                         >
@@ -335,7 +336,7 @@ export default function TasksModule() {
                         <p className="text-xs text-slate-500 mb-1">{task.description}</p>
                       )}
 
-                      <p className="text-xs text-slate-400 flex flex-wrap items-center gap-3">
+                      <p className="text-xs text-slate-500 flex flex-wrap items-center gap-3">
                         <span>
                           Responsável:{' '}
                           <strong className="text-slate-600">
@@ -344,7 +345,7 @@ export default function TasksModule() {
                         </span>
                         {task.due_date && <span>Prazo: {task.due_date.slice(0, 10)}</span>}
                         {task.completed_at && (
-                          <span className="text-emerald-600">
+                          <span className="text-emerald-700">
                             Concluída em {task.completed_at.slice(0, 10)}
                           </span>
                         )}
@@ -368,7 +369,7 @@ export default function TasksModule() {
                         variant="ghost"
                         size="icon"
                         onClick={() => handleDelete(task.id)}
-                        className="h-8 w-8 text-slate-400 hover:text-red-600"
+                        className="h-8 w-8 text-slate-500 hover:text-red-600"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </Button>

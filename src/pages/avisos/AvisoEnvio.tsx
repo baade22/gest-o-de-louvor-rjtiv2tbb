@@ -103,7 +103,7 @@ export default function AvisoEnvio() {
   if (loading || !aviso) {
     return (
       <div className="flex justify-center py-20">
-        <Loader2 className="h-6 w-6 animate-spin text-slate-400" />
+        <Loader2 className="h-6 w-6 animate-spin text-slate-500" />
       </div>
     )
   }

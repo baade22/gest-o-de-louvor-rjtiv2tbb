@@ -196,7 +196,7 @@ export default function AccessProfiles() {
           </p>
           <div className="flex items-center gap-2">
             <div className="relative flex-1 sm:w-64">
-              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
               <Input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
@@ -253,7 +253,7 @@ export default function AccessProfiles() {
                   </Link>
                   <div className="flex flex-wrap gap-1">
                     {summary.length === 0 ? (
-                      <span className="text-xs text-slate-400">nada liberado</span>
+                      <span className="text-xs text-slate-500">nada liberado</span>
                     ) : (
                       summary.map((s) => (
                         <span
@@ -284,7 +284,7 @@ export default function AccessProfiles() {
                   </div>
                   <div className="flex items-center">
                     {who.length === 0 ? (
-                      <span className="text-xs text-slate-400">ninguém</span>
+                      <span className="text-xs text-slate-500">ninguém</span>
                     ) : (
                       <div className="flex -space-x-1.5" title={who.map((w) => w.name).join(', ')}>
                         {who.slice(0, 3).map((w) => (

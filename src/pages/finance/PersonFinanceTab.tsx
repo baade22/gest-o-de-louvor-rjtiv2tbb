@@ -208,7 +208,7 @@ export default function PersonFinanceTab({
 
           <section className={cn(cardClass, 'p-4')}>
             <h3 className="text-sm font-bold text-slate-900">
-              Por mês <span className="ml-1 font-normal text-slate-400">{currentYear}</span>
+              Por mês <span className="ml-1 font-normal text-slate-500">{currentYear}</span>
             </h3>
             <div className="mt-4 flex h-40 items-end gap-1.5 sm:gap-2.5">
               {summary.byMonth.map((cents, i) => (
@@ -224,7 +224,7 @@ export default function PersonFinanceTab({
                   <span
                     className={cn(
                       'text-center text-[11px]',
-                      i === thisMonth ? 'font-bold text-slate-700' : 'text-slate-400',
+                      i === thisMonth ? 'font-bold text-slate-700' : 'text-slate-500',
                     )}
                   >
                     {MONTHS[i]}
@@ -244,7 +244,7 @@ export default function PersonFinanceTab({
               )}
             </div>
             {txs.length === 0 ? (
-              <p className="border-t border-slate-100 px-4 py-8 text-center text-sm text-slate-400">
+              <p className="border-t border-slate-100 px-4 py-8 text-center text-sm text-slate-500">
                 Nenhuma entrada com o nome desta pessoa.
               </p>
             ) : (
@@ -267,7 +267,7 @@ export default function PersonFinanceTab({
                       return (
                         <tr
                           key={tx.id}
-                          className={cn('border-b border-slate-100', voided && 'text-slate-400')}
+                          className={cn('border-b border-slate-100', voided && 'text-slate-500')}
                         >
                           <td className="hidden px-4 py-2.5 tabular-nums sm:table-cell">
                             {shortDate(tx.date, true)}

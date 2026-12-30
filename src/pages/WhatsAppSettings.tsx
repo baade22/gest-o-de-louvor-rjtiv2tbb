@@ -311,7 +311,7 @@ export default function WhatsAppSettings() {
 
       <div>
         <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2">
-          <MessageSquare className="h-7 w-7 text-emerald-600" />
+          <MessageSquare className="h-7 w-7 text-emerald-700" />
           WhatsApp
         </h1>
         <p className="text-sm text-slate-500 mt-1">
@@ -325,7 +325,7 @@ export default function WhatsAppSettings() {
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-base font-bold text-slate-900">Conexão</h2>
           {loading ? (
-            <Loader2 className="h-4 w-4 animate-spin text-slate-400" />
+            <Loader2 className="h-4 w-4 animate-spin text-slate-500" />
           ) : connected ? (
             <Badge className="bg-emerald-100 text-emerald-800 border-emerald-200 hover:bg-emerald-100 gap-1">
               <span className="h-2 w-2 rounded-full bg-emerald-500" /> Conectado
@@ -378,7 +378,7 @@ export default function WhatsAppSettings() {
         {connected && (
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <div className="h-10 w-10 rounded-xl bg-emerald-50 flex items-center justify-center text-emerald-600">
+              <div className="h-10 w-10 rounded-xl bg-emerald-50 flex items-center justify-center text-emerald-700">
                 <Smartphone className="h-5 w-5" />
               </div>
               <div>

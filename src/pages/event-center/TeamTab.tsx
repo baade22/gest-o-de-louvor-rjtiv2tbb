@@ -176,7 +176,7 @@ export function TeamTab({
                             onClick={() => setToRemove(scale)}
                             aria-label={`Tirar ${name} da escala`}
                             title="Tirar da escala"
-                            className="grid h-8 w-8 place-items-center rounded-lg text-slate-400 transition-colors hover:bg-red-50 hover:text-red-600"
+                            className="grid h-8 w-8 place-items-center rounded-lg text-slate-500 transition-colors hover:bg-red-50 hover:text-red-600"
                           >
                             <Trash2 className="h-4 w-4" />
                           </button>
@@ -216,7 +216,7 @@ export function TeamTab({
                   )
                 })}
                 {areaMembers.length === 0 && (
-                  <li className="px-5 py-4 text-sm text-slate-400">Ninguém nesta área ainda.</li>
+                  <li className="px-5 py-4 text-sm text-slate-500">Ninguém nesta área ainda.</li>
                 )}
               </ul>
             </SectionCard>

@@ -69,7 +69,7 @@ export default function CustomizeSheet({
             </div>
           )}
           <div className="flex items-center gap-3 rounded-lg border border-slate-200 px-3 py-2.5">
-            <Lock className="h-4 w-4 text-slate-400" />
+            <Lock className="h-4 w-4 text-slate-500" />
             <div className="min-w-0 flex-1">
               <div className="text-sm font-semibold text-slate-900">Para resolver</div>
               <div className="text-xs text-slate-500">
@@ -81,7 +81,7 @@ export default function CustomizeSheet({
             const blocks = orderedBlocks(area, prefs)
             return (
               <div key={area}>
-                <div className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                <div className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500">
                   {AREA_LABELS[area]}
                 </div>
                 <div className="space-y-1.5">
@@ -96,7 +96,7 @@ export default function CustomizeSheet({
                           aria-label={`Subir ${b.label}`}
                           disabled={i === 0}
                           onClick={() => onChange(moveBlock(prefs, area, b.id, -1))}
-                          className="rounded p-0.5 text-slate-400 hover:text-slate-800 disabled:opacity-30"
+                          className="rounded p-0.5 text-slate-500 hover:text-slate-800 disabled:opacity-30"
                         >
                           <ArrowUp className="h-3.5 w-3.5" />
                         </button>
@@ -105,7 +105,7 @@ export default function CustomizeSheet({
                           aria-label={`Descer ${b.label}`}
                           disabled={i === blocks.length - 1}
                           onClick={() => onChange(moveBlock(prefs, area, b.id, 1))}
-                          className="rounded p-0.5 text-slate-400 hover:text-slate-800 disabled:opacity-30"
+                          className="rounded p-0.5 text-slate-500 hover:text-slate-800 disabled:opacity-30"
                         >
                           <ArrowDown className="h-3.5 w-3.5" />
                         </button>

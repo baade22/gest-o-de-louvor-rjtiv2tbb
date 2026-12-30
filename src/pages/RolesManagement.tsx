@@ -180,7 +180,7 @@ export default function RolesManagement() {
         </div>
       ) : roles.length === 0 ? (
         <Card className="rounded-2xl border-dashed border-2 border-slate-200 bg-white/50 p-12 text-center">
-          <Sliders className="mx-auto h-12 w-12 text-slate-400 mb-2" />
+          <Sliders className="mx-auto h-12 w-12 text-slate-500 mb-2" />
           <h3 className="text-base font-bold text-slate-800">Nenhuma função cadastrada</h3>
           <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
             Adicione os instrumentos como Vocal, Violão, Teclado, Bateria etc.
@@ -218,7 +218,7 @@ export default function RolesManagement() {
                         size="icon"
                         onClick={() => handleOpenEdit(r)}
                         aria-label="Editar função"
-                        className="h-7 w-7 text-slate-400 hover:text-slate-700"
+                        className="h-7 w-7 text-slate-500 hover:text-slate-700"
                       >
                         <Edit2 className="h-3.5 w-3.5" />
                       </Button>
@@ -227,7 +227,7 @@ export default function RolesManagement() {
                         size="icon"
                         onClick={() => handleDelete(r.id, r.name)}
                         aria-label="Excluir função"
-                        className="h-7 w-7 text-slate-400 hover:text-red-600"
+                        className="h-7 w-7 text-slate-500 hover:text-red-600"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </Button>
@@ -240,7 +240,7 @@ export default function RolesManagement() {
                 </p>
               </div>
 
-              <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400 font-medium">
+              <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500 font-medium">
                 <span>Escopo da Igreja</span>
                 <span className="uppercase text-[10px] font-bold text-teal-700">Ativa</span>
               </div>
@@ -264,7 +264,7 @@ export default function RolesManagement() {
           <form onSubmit={handleSave} className="space-y-4 py-2">
             <div className="space-y-1.5">
               <Label htmlFor="role-name" className="text-xs font-semibold text-slate-700">
-                Nome da Função / Instrumento <span className="text-red-500">*</span>
+                Nome da Função / Instrumento <span className="text-red-600">*</span>
               </Label>
               <Input
                 id="role-name"

@@ -1093,7 +1093,7 @@ export default function FinanceReports({ print }: { print?: ReportPrintPreset } 
           return {
             title: 'Razão por categoria',
             csv: [],
-            body: <p className="py-8 text-center text-slate-400">Escolha a categoria acima.</p>,
+            body: <p className="py-8 text-center text-slate-500">Escolha a categoria acima.</p>,
           }
         const r = categoryLedger(txs, category.id, from, to, accountSet)
         return {
@@ -1442,7 +1442,7 @@ export default function FinanceReports({ print }: { print?: ReportPrintPreset } 
                         onChange={(e) => setFrom(e.target.value)}
                         className="w-[150px]"
                       />
-                      <span className="text-sm text-slate-400">a</span>
+                      <span className="text-sm text-slate-500">a</span>
                     </>
                   )}
                   <Input
@@ -1507,7 +1507,7 @@ export default function FinanceReports({ print }: { print?: ReportPrintPreset } 
                       {categories.map((c) => (
                         <SelectItem key={c.id} value={c.id}>
                           {c.name}
-                          <span className="ml-1 text-slate-400">
+                          <span className="ml-1 text-slate-500">
                             ({c.direction === 'ENTRADA' ? 'entrada' : 'saída'})
                           </span>
                         </SelectItem>
@@ -1597,7 +1597,7 @@ export default function FinanceReports({ print }: { print?: ReportPrintPreset } 
                   <PopoverTrigger asChild>
                     <Button variant="outline" className="w-[220px] justify-between font-normal">
                       <span className="truncate">{accountsLabel}</span>
-                      <ChevronDown className="ml-2 h-4 w-4 shrink-0 text-slate-400" />
+                      <ChevronDown className="ml-2 h-4 w-4 shrink-0 text-slate-500" />
                     </Button>
                   </PopoverTrigger>
                   <PopoverContent className="w-72 p-2" align="start">
@@ -1645,7 +1645,7 @@ export default function FinanceReports({ print }: { print?: ReportPrintPreset } 
                           ? shownSigners.map((s) => s.title || s.name).join(', ')
                           : 'Ninguém'}
                       </span>
-                      <ChevronDown className="ml-2 h-4 w-4 shrink-0 text-slate-400" />
+                      <ChevronDown className="ml-2 h-4 w-4 shrink-0 text-slate-500" />
                     </Button>
                   </PopoverTrigger>
                   <PopoverContent className="w-72 p-2" align="start">
@@ -1711,7 +1711,7 @@ export default function FinanceReports({ print }: { print?: ReportPrintPreset } 
                 <Skeleton className="h-48 w-full" />
               </div>
             ) : !validPeriod ? (
-              <p className="py-8 text-center text-slate-400">Confira as datas do período.</p>
+              <p className="py-8 text-center text-slate-500">Confira as datas do período.</p>
             ) : (
               sheet
             )}

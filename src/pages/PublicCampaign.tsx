@@ -81,7 +81,7 @@ export default function PublicCampaign() {
   if (!campaign)
     return (
       <main className="grid min-h-screen place-items-center bg-slate-100">
-        <Loader2 className="h-6 w-6 animate-spin text-slate-400" aria-label="Carregando" />
+        <Loader2 className="h-6 w-6 animate-spin text-slate-500" aria-label="Carregando" />
       </main>
     )
 
@@ -163,7 +163,7 @@ export default function PublicCampaign() {
                     {copied ? <Check className="h-5 w-5" /> : <Copy className="h-5 w-5" />}
                     {copied ? 'Código copiado' : 'Copiar código PIX'}
                   </Button>
-                  <p className="mt-3 break-all text-left font-mono text-[11px] leading-snug text-slate-400">
+                  <p className="mt-3 break-all text-left font-mono text-[11px] leading-snug text-slate-500">
                     {payload}
                   </p>
                 </>

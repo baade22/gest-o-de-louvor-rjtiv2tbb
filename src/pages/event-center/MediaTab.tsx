@@ -228,7 +228,7 @@ export function MediaTab({
                       aria-label="Subir na playlist"
                       disabled={index === 0}
                       onClick={() => move(index, -1)}
-                      className="rounded p-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 disabled:opacity-30"
+                      className="rounded p-0.5 text-slate-500 hover:bg-slate-100 hover:text-slate-700 disabled:opacity-30"
                     >
                       <ChevronUp className="h-3.5 w-3.5" />
                     </button>
@@ -237,7 +237,7 @@ export function MediaTab({
                       aria-label="Descer na playlist"
                       disabled={index === medias.length - 1}
                       onClick={() => move(index, 1)}
-                      className="rounded p-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 disabled:opacity-30"
+                      className="rounded p-0.5 text-slate-500 hover:bg-slate-100 hover:text-slate-700 disabled:opacity-30"
                     >
                       <ChevronDown className="h-3.5 w-3.5" />
                     </button>
@@ -259,7 +259,7 @@ export function MediaTab({
                   </div>
                   {media.holyrics_filename && (
                     <div
-                      className="truncate font-mono text-[11px] text-slate-400"
+                      className="truncate font-mono text-[11px] text-slate-500"
                       title={media.holyrics_filename}
                     >
                       {media.holyrics_filename}

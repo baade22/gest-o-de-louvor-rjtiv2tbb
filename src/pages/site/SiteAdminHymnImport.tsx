@@ -361,7 +361,7 @@ export default function HymnImportDialog({
                     />
                     <span className="min-w-0 flex-1">
                       <span
-                        className={cn('block truncate font-medium', !r.checked && 'text-slate-400')}
+                        className={cn('block truncate font-medium', !r.checked && 'text-slate-500')}
                       >
                         {r.title}
                       </span>

@@ -53,7 +53,7 @@ export function SyncReportDialog({
         {
           label: 'Erros',
           value: summary.errors,
-          className: summary.errors ? 'text-red-700' : 'text-slate-400',
+          className: summary.errors ? 'text-red-700' : 'text-slate-500',
         },
       ]
     : []

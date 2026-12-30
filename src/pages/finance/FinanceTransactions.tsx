@@ -239,7 +239,7 @@ export default function FinanceTransactions({
             ))}
           </div>
           <div className="relative sm:ml-auto sm:w-64">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -297,12 +297,12 @@ export default function FinanceTransactions({
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1.5 font-semibold text-slate-900">
-                      {tx.is_anonymous && <EyeOff className="h-3.5 w-3.5 text-slate-400" />}
+                      {tx.is_anonymous && <EyeOff className="h-3.5 w-3.5 text-slate-500" />}
                       <span className={cn('truncate', voided && 'line-through')}>
                         {counterpart(tx)}
                       </span>
                       {tx.attachment && (
-                        <Paperclip className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                        <Paperclip className="h-3.5 w-3.5 shrink-0 text-slate-500" />
                       )}
                     </div>
                     <div className="truncate text-xs text-slate-500">
@@ -313,7 +313,7 @@ export default function FinanceTransactions({
                   </div>
                   <div className="hidden w-40 shrink-0 text-sm text-slate-600 md:block">
                     <div className="truncate">{tx.expand?.account_id?.name}</div>
-                    <div className="text-xs text-slate-400">
+                    <div className="text-xs text-slate-500">
                       {tx.payment_method ? PAYMENT_METHOD_LABELS[tx.payment_method] : ''}
                     </div>
                   </div>
@@ -321,7 +321,7 @@ export default function FinanceTransactions({
                     className={cn(
                       'w-28 shrink-0 text-right font-semibold tabular-nums',
                       voided
-                        ? 'text-slate-400 line-through'
+                        ? 'text-slate-500 line-through'
                         : isIn
                           ? 'text-emerald-700'
                           : isTransfer
@@ -455,20 +455,39 @@ export default function FinanceTransactions({
       <ConfirmDialog
         open={Boolean(voiding)}
         onOpenChange={(open) => !open && setVoiding(null)}
-        title="Estornar lançamento?"
-        description="O valor sai dos saldos, mas o lançamento continua no histórico e não pode mais ser editado."
-        confirmLabel="Estornar"
+        title={voiding ? `Estornar ${formatCents(voiding.amount_cents)}?` : 'Estornar lançamento?'}
+        description={
+          <span className="block space-y-1">
+            {voiding?.description && (
+              <span className="block font-medium text-slate-800">{voiding.description}</span>
+            )}
+            <span className="block">
+              O valor sai dos saldos, mas o lançamento continua no histórico e não pode mais ser editado.
+            </span>
+          </span>
+        }
+        confirmLabel={voiding ? `Estornar ${formatCents(voiding.amount_cents)}` : 'Estornar'}
         destructive
+        confirmDisabled={voidReason.trim().length < 5}
         onConfirm={handleVoid}
       >
-        <Textarea
-          rows={2}
-          maxLength={300}
-          placeholder="Motivo (ex.: lançado em duplicidade)"
-          value={voidReason}
-          onChange={(e) => setVoidReason(e.target.value)}
-          className="rounded-lg"
-        />
+        <div className="space-y-1.5">
+          <label htmlFor="void-reason" className="text-sm font-medium text-slate-700">
+            Motivo do estorno (obrigatório)
+          </label>
+          <Textarea
+            id="void-reason"
+            rows={2}
+            maxLength={300}
+            placeholder="Ex.: lançado em duplicidade"
+            value={voidReason}
+            onChange={(e) => setVoidReason(e.target.value)}
+            className="rounded-lg"
+          />
+          <p className="text-xs text-slate-500">
+            Fica registrado no histórico para a prestação de contas.
+          </p>
+        </div>
       </ConfirmDialog>
     </div>
   )

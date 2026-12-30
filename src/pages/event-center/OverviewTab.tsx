@@ -21,13 +21,13 @@ const ATTENTION_ICON: Record<
   AttentionItem['kind'],
   { icon: React.ElementType; className: string }
 > = {
-  NO_TEAM: { icon: Users, className: 'bg-amber-50 text-amber-600' },
-  PENDING_MEMBERS: { icon: UserRoundX, className: 'bg-amber-50 text-amber-600' },
+  NO_TEAM: { icon: Users, className: 'bg-amber-50 text-amber-700' },
+  PENDING_MEMBERS: { icon: UserRoundX, className: 'bg-amber-50 text-amber-700' },
   DECLINED_MEMBERS: { icon: UserRoundX, className: 'bg-red-50 text-red-600' },
-  EMPTY_REPERTOIRE: { icon: Music2, className: 'bg-amber-50 text-amber-600' },
+  EMPTY_REPERTOIRE: { icon: Music2, className: 'bg-amber-50 text-amber-700' },
   SONG_SYNC_ERROR: { icon: AlertTriangle, className: 'bg-red-50 text-red-600' },
   MEDIA_NOT_TRANSFERRED: { icon: HardDriveDownload, className: 'bg-violet-50 text-violet-600' },
-  URGENT_TASKS: { icon: ListChecks, className: 'bg-amber-50 text-amber-600' },
+  URGENT_TASKS: { icon: ListChecks, className: 'bg-amber-50 text-amber-700' },
 }
 
 interface OverviewTabProps {
@@ -86,7 +86,7 @@ export function OverviewTab({
         >
           {attentionCount === 0 ? (
             <div className="flex items-center gap-3 px-5 py-4 text-sm text-slate-600">
-              <CheckCircle2 className="h-5 w-5 text-emerald-600" />
+              <CheckCircle2 className="h-5 w-5 text-emerald-700" />
               Nada pendente. Está tudo encaminhado.
             </div>
           ) : (

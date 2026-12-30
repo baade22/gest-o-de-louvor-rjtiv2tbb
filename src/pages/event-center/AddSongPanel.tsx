@@ -72,7 +72,7 @@ export function AddSongPanel({ churchId, library, songs, onAdd }: AddSongPanelPr
     <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
       <h3 className="text-sm font-semibold text-slate-900">Adicionar música</h3>
       <div className="relative mt-3">
-        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
         <Input
           value={query}
           onChange={(e) => setQuery(e.target.value)}

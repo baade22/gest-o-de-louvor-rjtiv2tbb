@@ -163,7 +163,7 @@ export function AnnualStatementSheet({
           ))}
         </div>
       )}
-      <p className="mt-10 text-right text-[10px] text-slate-400">
+      <p className="mt-10 text-right text-[10px] text-slate-500">
         Emitido em {shortDate(issuedOn, true)} pelo LouvorFlow
       </p>
     </article>
