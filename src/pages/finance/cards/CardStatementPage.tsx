@@ -1,4 +1,5 @@
 // Fatura do cartão: conferência linha a linha. Cada compra é detalhada (categoria, rateio),
+import { Money as UiMoney } from '@/components/ui/money'
 // com comprovante e aprovação quando a política do cartão pede. Quando tudo está certo, a
 // fatura fica "conferida". O pagamento (débito no banco, na Conciliação bancária) é o que faz
 // as compras virarem lançamento.
@@ -337,7 +338,7 @@ export default function CardStatementPage() {
         ].map(([label, v], i) => (
           <div key={i} className={i === 5 ? 'font-semibold' : ''}>
             <div className="text-xs text-slate-500">{label}</div>
-            <Money cents={v as number} />
+            <UiMoney cents={v as number} />
           </div>
         ))}
         <p className="text-xs text-slate-500 sm:col-span-7">

@@ -56,8 +56,11 @@ import {
   Gavel,
   Send,
   CreditCard,
+  Search,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { MobileTabBar, MobileTabBarSpacer, type TabItem } from '@/components/MobileTabBar'
+import { QuickSearch } from '@/components/QuickSearch'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -111,6 +114,7 @@ export default function Layout() {
   } = useAuth()
   const [collapsed, setCollapsed] = useState(false)
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false)
+  const [searchOpen, setSearchOpen] = useState(false)
   const navigate = useNavigate()
   const location = useLocation()
 
@@ -432,6 +436,28 @@ export default function Layout() {
     .map((section) => ({ ...section, items: section.items.filter((item) => item.allowed) }))
     .filter((section) => section.items.length > 0)
 
+  // Barra de abas do celular: até 4 atalhos pelo acesso da pessoa + "Mais" (menu completo)
+  const allowedItems = sections.flatMap((section) => section.items)
+  const firstOf = (...paths: string[]) =>
+    paths.map((path) => allowedItems.find((item) => item.to === path)).find(Boolean)
+  const tabs: TabItem[] = [
+    { to: '/dashboard', label: 'Início', icon: LayoutDashboard, end: true },
+    ...[
+      (() => {
+        const t = firstOf('/events', '/minhas-escalas')
+        return t && { to: t.to, label: 'Agenda', icon: CalendarDays }
+      })(),
+      (() => {
+        const t = firstOf('/membros', '/membros/painel')
+        return t && { to: t.to, label: 'Membros', icon: Contact }
+      })(),
+      (() => {
+        const t = allowedItems.find((item) => item.to.startsWith('/financeiro'))
+        return t && { to: t.to, label: 'Financeiro', icon: Wallet }
+      })(),
+    ].filter((t): t is TabItem => Boolean(t)),
+  ]
+
   const handleLogout = () => {
     logout()
     navigate('/login')
@@ -655,6 +681,15 @@ export default function Layout() {
             </div>
           </div>
           <div className="flex items-center gap-1.5">
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => setSearchOpen(true)}
+              aria-label="Buscar tela"
+              className="h-10 w-10 rounded-lg text-slate-700"
+            >
+              <Search className="h-5 w-5" />
+            </Button>
             <NotificationsBell />
             <NavLink
               to="/perfil"
@@ -705,14 +740,28 @@ export default function Layout() {
           collapsed ? 'lg:ml-[76px]' : 'lg:ml-64'
         }`}
       >
-        <header className="sticky top-0 z-20 hidden h-14 items-center justify-end gap-2 border-b border-slate-200 bg-white/80 px-8 backdrop-blur lg:flex print:!hidden">
+        <header className="sticky top-0 z-20 hidden h-14 items-center justify-between gap-2 border-b border-slate-200 bg-white/80 px-8 backdrop-blur lg:flex print:!hidden">
+          <button
+            type="button"
+            onClick={() => setSearchOpen(true)}
+            className="flex h-9 w-full max-w-sm items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-500 transition-colors hover:border-slate-400 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700"
+          >
+            <Search className="h-4 w-4" aria-hidden="true" />
+            <span className="flex-1 text-left">Buscar tela…</span>
+            <kbd className="rounded border border-slate-200 bg-slate-50 px-1.5 text-xs text-slate-500">
+              Ctrl K
+            </kbd>
+          </button>
           <NotificationsBell />
         </header>
         <main id="conteudo" tabIndex={-1} className="mx-auto w-full max-w-7xl flex-1 animate-fade-in focus:outline-none p-4 pb-[max(1rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] sm:p-6 lg:p-8">
           <CompleteProfileGate>
             <Outlet />
           </CompleteProfileGate>
+          <MobileTabBarSpacer />
         </main>
+        <MobileTabBar tabs={tabs} onMore={() => setMobileDrawerOpen(true)} />
+        <QuickSearch open={searchOpen} onOpenChange={setSearchOpen} sections={sections} />
       </div>
     </div>
   )

@@ -1090,7 +1090,7 @@ export default function FinanceReconcile() {
       </div>
 
       {canEdit && draftCount > 0 && selectedLines.length === 0 && (
-        <div className="sticky bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-20 flex flex-wrap items-center gap-3 rounded-xl border border-amber-200 bg-white px-4 py-3 shadow-lg">
+        <div className="sticky bottom-[calc(var(--tabbar)+0.75rem)] z-20 flex flex-wrap items-center gap-3 rounded-xl border border-amber-200 bg-white px-4 py-3 shadow-lg">
           <div className="min-w-0 flex-1 basis-full text-sm sm:basis-0">
             <div className="font-semibold text-slate-900">
               {draftCount} {draftCount === 1 ? 'movimento pronto' : 'movimentos prontos'} para
@@ -1120,7 +1120,7 @@ export default function FinanceReconcile() {
       )}
 
       {selectable && selectedLines.length > 0 && (
-        <div className="sticky bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-20 flex flex-wrap items-center gap-3 rounded-xl border border-teal-200 bg-white px-4 py-3 shadow-lg">
+        <div className="sticky bottom-[calc(var(--tabbar)+0.75rem)] z-20 flex flex-wrap items-center gap-3 rounded-xl border border-teal-200 bg-white px-4 py-3 shadow-lg">
           <div className="min-w-0 flex-1 text-sm">
             <div className="font-semibold text-slate-900">
               {selectedLines.length}{' '}

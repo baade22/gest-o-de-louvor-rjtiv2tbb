@@ -41,6 +41,41 @@
 
     --radius: 0.75rem; /* 12px cards radius */
 
+    /* ---- Cores com nome (revisão de design 30/12/2026). Mesmos tons usados hoje nas telas;
+       use estas em vez de emerald/amber/red/sky soltos. ---- */
+    --primary-hover: 176 69% 22%; /* teal-800 */
+    --primary-soft: 166 76% 97%; /* teal-50 */
+    --primary-soft-foreground: 176 69% 22%;
+    --surface: 0 0% 100%;
+    --surface-muted: 210 40% 98%; /* slate-50 */
+    --subtle-foreground: 215 16% 47%; /* slate-500: legendas (4,8:1 no branco) */
+
+    --success: 161 94% 30%; /* emerald-700 */
+    --success-foreground: 0 0% 100%;
+    --success-soft: 152 81% 96%; /* emerald-50 */
+    --success-soft-foreground: 163 94% 24%; /* emerald-800 */
+
+    --warning: 32 95% 44%; /* amber-600: ícones e barras */
+    --warning-foreground: 0 0% 100%;
+    --warning-soft: 48 100% 96%; /* amber-50 */
+    --warning-soft-foreground: 23 83% 31%; /* amber-800 */
+
+    --danger: 0 72.2% 50.6%; /* red-600 */
+    --danger-hover: 0 73.7% 41.8%; /* red-700 */
+    --danger-foreground: 0 0% 100%;
+    --danger-soft: 0 86% 97%; /* red-50 */
+    --danger-soft-foreground: 0 74% 42%; /* red-700 */
+
+    --info: 200 98% 39%; /* sky-700 */
+    --info-soft: 204 100% 97%; /* sky-50 */
+    --info-soft-foreground: 201 90% 27%; /* sky-800 */
+
+    /* Dinheiro: cor pelo efeito no caixa da igreja */
+    --money-in: 161 94% 30%; /* entrada */
+    --money-out: 0 72.2% 50.6%; /* saída */
+    --money-neutral: 222.2 47.4% 11.2%; /* total, transferência */
+    --money-pending: 23 83% 31%; /* a pagar / a receber */
+
     --sidebar-background: 0 0% 98%;
 
     --sidebar-foreground: 222.2 84% 4.9%;
@@ -150,6 +185,16 @@
   section[aria-label='Notifications alt+T'] {
     padding: 0 !important;
     margin: 0 !important;
+  }
+}
+
+/* Altura da barra de abas do celular: barras fixas no fim da tela ficam acima dela */
+:root {
+  --tabbar: 0px;
+}
+@media (max-width: 1023px) {
+  :root {
+    --tabbar: calc(4.25rem + env(safe-area-inset-bottom));
   }
 }
 

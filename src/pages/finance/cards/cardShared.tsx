@@ -111,12 +111,16 @@ export function suggestionOf(line: FinCardLine): CardSplitDraft[] {
   return Array.isArray(line.suggestion) ? line.suggestion : []
 }
 
+/** Valor na fatura: compra fica neutra; crédito (valor negativo, a favor da igreja) fica verde e
+ * diz "crédito", em vez de um "-R$" verde que parecia saída. */
 export function Money({ cents, className }: { cents: number; className?: string }) {
-  return (
-    <span className={cn('tabular-nums', cents < 0 ? 'text-emerald-700' : '', className)}>
-      {formatCents(cents)}
-    </span>
-  )
+  if (cents < 0)
+    return (
+      <span className={cn('whitespace-nowrap tabular-nums text-money-in', className)}>
+        {formatCents(-cents)} <span className="text-xs font-medium">crédito</span>
+      </span>
+    )
+  return <span className={cn('whitespace-nowrap tabular-nums', className)}>{formatCents(cents)}</span>
 }
 
 /** A compra precisa de comprovante pela política do cartão? */
