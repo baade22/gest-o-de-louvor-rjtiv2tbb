@@ -46,3 +46,29 @@ export function isRealized(tx: Tx, accountId: string, starts: ReconcileStarts) {
 
 export const realizedFilter = (starts: ReconcileStarts) => (tx: Tx, accountId: string) =>
   isRealized(tx, accountId, starts)
+
+/**
+ * Só os lançamentos que já valem no saldo, para os relatórios por categoria (D.R.E., Balancete,
+ * Contribuições, Faturamento, Razão, Orçamento, Painel). Entrada e saída valem quando o lado da
+ * conta delas já vale; transferência fica (quem soma por conta decide cada lado).
+ * Assim o resultado do período é igual à variação do saldo das contas.
+ */
+export function onlyRealized<T extends Tx & { status?: string }>(
+  txs: T[],
+  starts: ReconcileStarts,
+): T[] {
+  return txs.filter((tx) => tx.type === 'TRANSFERENCIA' || isRealized(tx, tx.account_id, starts))
+}
+
+/** Transferência que já vale nos dois lados (para o arquivo do contador, que lança os dois). */
+export function onlyRealizedBothSides<T extends Tx & { status?: string }>(
+  txs: T[],
+  starts: ReconcileStarts,
+): T[] {
+  return txs.filter((tx) =>
+    tx.type === 'TRANSFERENCIA'
+      ? isRealized(tx, tx.account_id, starts) &&
+        (!tx.to_account_id || isRealized(tx, tx.to_account_id, starts))
+      : isRealized(tx, tx.account_id, starts),
+  )
+}

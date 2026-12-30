@@ -95,7 +95,8 @@ import {
 } from './shared'
 import { download, pageCss, printSheet } from './print'
 import { useReconcileStartsState } from './useReconcileStarts'
-import { realizedFilter } from '@/lib/realizedBalance'
+import { interestCategories, splitInterest } from '@/lib/interestSplit'
+import { onlyRealized, onlyRealizedBothSides, realizedFilter } from '@/lib/realizedBalance'
 import {
   Band,
   Params,
@@ -129,7 +130,7 @@ export type ReportKey =
 export const REPORTS: { key: ReportKey; title: string; hint: string; icon: typeof FileText }[] = [
   {
     key: 'dre',
-    title: 'D.R.E. (resultado)',
+    title: 'D.R.E. (superávit ou déficit)',
     hint: 'Plano de contas mês a mês',
     icon: Landmark,
   },
@@ -257,7 +258,7 @@ export default function FinanceReports({ print }: { print?: ReportPrintPreset } 
   const [exportOpen, setExportOpen] = useState(false)
 
   const [accounts, setAccounts] = useState<FinAccount[]>([])
-  const [tree, setTree] = useState<FinCategory[]>([])
+  const [baseTree, setTree] = useState<FinCategory[]>([])
   const [suppliers, setSuppliers] = useState<FinSupplier[]>([])
   const [levels, setLevels] = useState(
     print?.levels && LEVELS.includes(print.levels) ? print.levels : '3',
@@ -272,7 +273,7 @@ export default function FinanceReports({ print }: { print?: ReportPrintPreset } 
   const [people, setPeople] = useState<Person[]>([])
   const [signers, setSigners] = useState<FinSigner[]>([])
   const [settings, setSettings] = useState<FinSettings | null>(null)
-  const [txs, setTxs] = useState<FinTransaction[]>([])
+  const [allTxs, setTxs] = useState<FinTransaction[]>([])
   const [counts, setCounts] = useState<FinCount[]>([])
   const [bills, setBills] = useState<FinBill[]>([])
   const [loading, setLoading] = useState(true)
@@ -344,6 +345,20 @@ export default function FinanceReports({ print }: { print?: ReportPrintPreset } 
     failed: startsFailed,
   } = useReconcileStartsState(churchId, accounts)
   const realized = useMemo(() => realizedFilter(starts), [starts])
+  // Relatórios por categoria só com o que já vale no saldo (banco: conciliado com o extrato),
+  // a mesma regra de Saldos, Disponibilidades e Fluxo de caixa
+  // Juros e multa das baixas numa categoria própria (despesa ou receita financeira)
+  const interest = useMemo(() => interestCategories(baseTree), [baseTree])
+  const tree = useMemo(
+    () => (interest.extra.length ? [...baseTree, ...(interest.extra as FinCategory[])] : baseTree),
+    [baseTree, interest],
+  )
+  const realTxs = useMemo(() => onlyRealized(allTxs, starts), [allTxs, starts])
+  const txs = useMemo(() => splitInterest(realTxs, interest), [realTxs, interest])
+  const exportTxs = useMemo(
+    () => splitInterest(onlyRealizedBothSides(allTxs, starts), interest),
+    [allTxs, starts, interest],
+  )
   /** Categorias que recebem lançamento (sem os grupos do plano de contas). */
   const categories = useMemo(() => tree.filter((c) => !c.is_group), [tree])
   const congregations = useMemo(
@@ -444,11 +459,11 @@ export default function FinanceReports({ print }: { print?: ReportPrintPreset } 
           centsToText(signed(l) * l.total),
         ]
         return {
-          title: 'D.R.E. - Demonstração do Resultado do Exercício',
+          title: 'Demonstração do Resultado do Período (regime de caixa)',
           summary: [
             `Entradas: ${money(sumOf(r.incomeValues))}`,
             `Saídas: ${money(sumOf(r.expenseValues))}`,
-            `Resultado: ${money(sumOf(result))}`,
+            `Superávit / déficit: ${money(sumOf(result))}`,
           ],
           landscape: months.length > 3,
           params: [`Agrupado até o nível ${levels}`],
@@ -466,7 +481,11 @@ export default function FinanceReports({ print }: { print?: ReportPrintPreset } 
               ...r.expenseValues.map((v) => centsToText(-v)),
               centsToText(-sumOf(r.expenseValues)),
             ],
-            ['Resultado', ...result.map((v) => centsToText(v)), centsToText(sumOf(result))],
+            [
+              'Superávit / déficit do período',
+              ...result.map((v) => centsToText(v)),
+              centsToText(sumOf(result)),
+            ],
           ],
           body: (
             <>
@@ -495,7 +514,7 @@ export default function FinanceReports({ print }: { print?: ReportPrintPreset } 
                     'Total das saídas',
                     r.expenseValues.map((v) => -v),
                   )}
-                  {totalRow('Resultado', result, true)}
+                  {totalRow('Superávit / déficit do período', result, true)}
                 </tbody>
               </table>
               <RecordCount count={r.records} />
@@ -610,7 +629,10 @@ export default function FinanceReports({ print }: { print?: ReportPrintPreset } 
                     [
                       ['Total de entradas', r.income],
                       ['Total de saídas', -r.expense],
-                      ['Resultado do período', r.income - r.expense],
+                      ...(r.transfers
+                        ? ([['Transferências entre contas (líquido)', r.transfers]] as const)
+                        : []),
+                      ['Superávit / déficit do período', r.income - r.expense],
                     ] as const
                   ).map(([label, v]) => (
                     <tr key={label} className={totalRowClass}>
@@ -702,6 +724,7 @@ export default function FinanceReports({ print }: { print?: ReportPrintPreset } 
             ...r.byMethod.map((x) => ['Forma', x.label, x.count, centsToText(x.cents)]),
             ...r.byPerson.map((x) => ['Pessoa', x.label, x.count, centsToText(x.cents)]),
             ['Anônimas', '', '', centsToText(r.anonymous)],
+            ['Não identificadas', '', '', centsToText(r.unidentified)],
             ['Total', '', '', centsToText(r.total)],
           ],
           body: (
@@ -711,6 +734,7 @@ export default function FinanceReports({ print }: { print?: ReportPrintPreset } 
                   { label: 'Total', value: money(r.total), strong: true },
                   { label: 'Com nome', value: money(r.nominal) },
                   { label: 'Anônimas', value: money(r.anonymous) },
+                  { label: 'Não identificadas', value: money(r.unidentified) },
                   { label: 'Contribuintes', value: String(r.contributors) },
                 ]}
               />
@@ -734,7 +758,14 @@ export default function FinanceReports({ print }: { print?: ReportPrintPreset } 
                   align={['l', 'r', 'r', 'r']}
                   rows={rows(r.byPerson)}
                   foot={
-                    r.anonymous ? ['Anônimas (sem nome)', '', money(r.anonymous), ''] : undefined
+                    r.anonymous || r.unidentified
+                      ? [
+                          'Anônimas e não identificadas',
+                          '',
+                          money(r.anonymous + r.unidentified),
+                          '',
+                        ]
+                      : undefined
                   }
                 />
               </Section>
@@ -1137,28 +1168,43 @@ export default function FinanceReports({ print }: { print?: ReportPrintPreset } 
                 (b.account_id && accountSet.has(b.account_id)),
             )
           : bills
-        const r = billsReport(scoped, from, to)
+        // Baixas pela conta em que o dinheiro saiu ou entrou; em aberto pela conta do título
+        const paidPart = billsReport(
+          bills,
+          accountSet ? realTxs.filter((t) => accountSet.has(t.account_id)) : realTxs,
+          from,
+          to,
+        )
+        const openPart = billsReport(scoped, [], from, to)
+        const r = {
+          ...paidPart,
+          open: openPart.open,
+          openOut: openPart.openOut,
+          openIn: openPart.openIn,
+        }
         const who = (b: FinBill) => b.expand?.supplier_id?.name || b.expand?.person_id?.name || ''
         const kind = (b: FinBill) => (b.kind === 'PAGAR' ? 'Pagar' : 'Receber')
+        const label = (p: (typeof r.paid)[number]) =>
+          p.partial ? `${p.bill.description} (baixa parcial)` : p.bill.description
         return {
           title: 'Contas Pagas e Recebidas',
           csv: [
             ['Situação', 'Tipo', 'Data', 'Descrição', 'Fornecedor/pessoa', 'Valor'],
-            ...r.paid.map((b) => [
+            ...r.paid.map((p) => [
               'Baixada',
-              kind(b),
-              shortDate(b.paid_at!, true),
-              b.description,
-              who(b),
-              centsToText(b.paid_amount_cents || b.amount_cents),
+              kind(p.bill),
+              shortDate(p.date, true),
+              label(p),
+              who(p.bill),
+              centsToText(p.cents),
             ]),
-            ...r.open.map((b) => [
+            ...r.open.map((o) => [
               'Em aberto',
-              kind(b),
-              shortDate(b.due_date, true),
-              b.description,
-              who(b),
-              centsToText(b.amount_cents),
+              kind(o.bill),
+              shortDate(o.bill.due_date, true),
+              o.bill.description,
+              who(o.bill),
+              centsToText(o.cents),
             ]),
           ],
           body: (
@@ -1175,25 +1221,25 @@ export default function FinanceReports({ print }: { print?: ReportPrintPreset } 
                 <Table
                   head={['Pago em', 'Tipo', 'Descrição', 'Fornecedor/pessoa', 'Valor']}
                   align={['l', 'l', 'l', 'l', 'r']}
-                  rows={r.paid.map((b) => [
-                    shortDate(b.paid_at!, true),
-                    kind(b),
-                    b.description,
-                    who(b) || '—',
-                    money(b.paid_amount_cents || b.amount_cents),
+                  rows={r.paid.map((p) => [
+                    shortDate(p.date, true),
+                    kind(p.bill),
+                    label(p),
+                    who(p.bill) || '—',
+                    money(p.cents),
                   ])}
                 />
               </Section>
               <Section title={`Em aberto com vencimento até ${shortDate(to, true)}`}>
                 <Table
-                  head={['Vencimento', 'Tipo', 'Descrição', 'Fornecedor/pessoa', 'Valor']}
+                  head={['Vencimento', 'Tipo', 'Descrição', 'Fornecedor/pessoa', 'Falta']}
                   align={['l', 'l', 'l', 'l', 'r']}
-                  rows={r.open.map((b) => [
-                    shortDate(b.due_date, true),
-                    kind(b),
-                    b.description,
-                    who(b) || '—',
-                    money(b.amount_cents),
+                  rows={r.open.map((o) => [
+                    shortDate(o.bill.due_date, true),
+                    kind(o.bill),
+                    o.bill.description,
+                    who(o.bill) || '—',
+                    money(o.cents),
                   ])}
                 />
               </Section>
@@ -1205,6 +1251,7 @@ export default function FinanceReports({ print }: { print?: ReportPrintPreset } 
   }, [
     report,
     txs,
+    realTxs,
     settings,
     currentChurch?.name,
     accounts,
@@ -1675,14 +1722,14 @@ export default function FinanceReports({ print }: { print?: ReportPrintPreset } 
       <AccountingDialog
         open={exportOpen}
         onOpenChange={setExportOpen}
-        txs={txs}
+        txs={exportTxs}
         accounts={accounts}
         categories={categories}
         accountSet={accountSet}
         from={from}
         to={to}
         fileName={`lancamentos-contabeis-${from}-a-${to}.csv`}
-        loading={loadingData}
+        loading={loadingData || !startsLoaded}
       />
     </div>
   )
