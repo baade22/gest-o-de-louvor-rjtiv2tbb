@@ -197,7 +197,10 @@ export default function FinancePanel() {
     () => accountBalances(scopedAccounts, ledger, realizedFilter(starts)),
     [scopedAccounts, ledger, starts],
   )
-  const total = Object.values(balances).reduce((sum, v) => sum + v, 0)
+  // Cartão de crédito não é dinheiro da igreja (a dívida dele fica na tela Cartões)
+  const total = scopedAccounts
+    .filter((a) => a.kind !== 'CARTAO')
+    .reduce((sum, a) => sum + (balances[a.id] || 0), 0)
   const monthTxs = useMemo(
     () => scopedLedger.filter((tx) => monthOf(tx.date) === month),
     [scopedLedger, month],

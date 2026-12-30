@@ -5,7 +5,7 @@
 import type { FinAccount, FinBudget, FinCategory, FinTransaction } from '@/types/finance'
 
 type Tx = Pick<FinTransaction, 'type' | 'date' | 'amount_cents' | 'account_id' | 'status'> &
-  Partial<Pick<FinTransaction, 'category_id'>>
+  Partial<Pick<FinTransaction, 'category_id' | 'is_refund'>>
 type Category = Pick<FinCategory, 'id' | 'name' | 'direction'>
 type Account = Pick<FinAccount, 'id'> & Partial<Pick<FinAccount, 'congregation'>>
 type Line = Pick<FinBudget, 'category_id' | 'amount_cents' | 'year'> &
@@ -82,7 +82,9 @@ export function realizedByCategory(
     if (tx.type !== 'ENTRADA' && tx.type !== 'SAIDA') continue
     if (Number(tx.date.slice(0, 4)) !== year) continue
     if (allowed && !allowed.has(tx.account_id)) continue
-    out.set(tx.category_id, (out.get(tx.category_id) || 0) + tx.amount_cents)
+    // Estorno de compra no cartão desconta a despesa da categoria
+    const v = tx.type === 'ENTRADA' && tx.is_refund ? -tx.amount_cents : tx.amount_cents
+    out.set(tx.category_id, (out.get(tx.category_id) || 0) + v)
   }
   return out
 }

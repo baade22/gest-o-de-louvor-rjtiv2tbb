@@ -188,6 +188,15 @@ export const ACCESS_MODULES: AccessModule[] = [
         specials: [{ key: 'baixa', label: 'Dar baixa' }],
       },
       { key: 'conciliacao', label: 'Saldos, bancos e conciliação', actions: ['ver', 'alterar'] },
+      {
+        key: 'cartoes',
+        label: 'Cartões de crédito (faturas e compras)',
+        actions: ['ver', 'alterar'],
+        specials: [
+          { key: 'aprovar', label: 'Aprovar compras acima do limite' },
+          { key: 'portador', label: 'Usar um cartão (lançar as próprias compras)' },
+        ],
+      },
       { key: 'fluxo', label: 'Fluxo de caixa', actions: ['ver'] },
       { key: 'campanhas', label: 'Campanhas', actions: ['ver', 'novo', 'alterar'] },
       { key: 'orcamento', label: 'Orçamento', actions: ['ver', 'alterar'] },

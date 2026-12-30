@@ -1,6 +1,7 @@
 // Tipos do módulo Financeiro. Valores sempre em centavos (inteiros).
 
 import type { Person as MemberPerson } from './index'
+import type { CardLineKind } from '@/lib/cardStatement'
 
 export type FinDirection = 'ENTRADA' | 'SAIDA'
 /** Transferência tira de uma conta e põe em outra; não é entrada nem saída. */
@@ -48,6 +49,21 @@ export interface FinAccount extends BaseRecord {
   accounting_code?: string
   /** Saldo mínimo que a tesouraria quer manter; o fluxo de caixa avisa abaixo dele. */
   min_balance_cents?: number
+  // ---- Cartão de crédito (kind CARTAO, migração 0120) ----
+  card_brand?: string
+  closing_day?: number
+  due_day?: number
+  /** Conta do banco que paga a fatura. */
+  pay_account_id?: string
+  autodebit?: boolean
+  /** Compra a partir deste valor precisa de comprovante (ou motivo). 0 = não pede. */
+  receipt_required_above_cents?: number
+  /** Compra a partir deste valor precisa de aprovação. 0 = não pede. */
+  approval_above_cents?: number
+  card_fee_category_id?: string
+  card_interest_category_id?: string
+  card_iof_category_id?: string
+  card_cashback_category_id?: string
   is_active: boolean
 }
 
@@ -117,6 +133,13 @@ export interface FinTransaction extends BaseRecord {
   status: FinTransactionStatus
   void_reason?: string
   created_by: string
+  /** Compra no cartão: linha da fatura e parte dela (criado pelo servidor, migração 0120). */
+  card_line_id?: string
+  card_split_id?: string
+  /** Data da compra no cartão (a data do lançamento é a do pagamento da fatura). */
+  purchase_date?: string
+  /** Estorno de compra: entrada que desconta a despesa da mesma categoria. */
+  is_refund?: boolean
   expand?: {
     account_id?: FinAccount
     to_account_id?: FinAccount
@@ -597,4 +620,148 @@ export interface FinReceiptsStatus {
   inbound_last_note?: string
   counts: Partial<Record<FinReceiptStatus, number>>
   can_edit: boolean
+}
+
+// ---- Cartão de crédito (migração 0120) ----
+
+export interface FinCard extends BaseRecord {
+  account_id: string
+  /** Só os 4 últimos números. */
+  last4: string
+  kind: 'TITULAR' | 'ADICIONAL' | 'VIRTUAL'
+  holder_name?: string
+  holder_person_id?: string
+  holder_user_id?: string
+  own_limit_cents?: number
+  notes?: string
+  is_active: boolean
+}
+
+export type CardStatementStatus = 'CONFERINDO' | 'CONFERIDA'
+export type CardPaymentStatus = 'EM_ABERTO' | 'PARCIAL' | 'PAGA'
+
+export interface FinCardStatement extends BaseRecord {
+  account_id: string
+  reference_month: string
+  period_start?: string
+  period_end?: string
+  closing_date?: string
+  due_date: string
+  previous_balance_cents: number
+  previous_settled_old?: boolean
+  payments_cents: number
+  purchases_cents: number
+  credits_cents: number
+  charges_cents: number
+  total_cents: number
+  minimum_cents: number
+  status: CardStatementStatus
+  payment_status: CardPaymentStatus
+  paid_cents: number
+  paid_at?: string
+  bill_id?: string
+  source?: 'PDF' | 'OFX' | 'CSV' | 'DIGITADA'
+  file?: string
+  file_name?: string
+  imported_by_name?: string
+  reviewed_by_name?: string
+  reviewed_at?: string
+  reopen_reason?: string
+  reopened_by_name?: string
+  ai_status?: string
+  notes?: string
+}
+
+export type CardLineStatus = 'AGUARDANDO' | 'PENDENTE' | 'DETALHADA' | 'CONTESTADA' | 'INFO'
+
+export interface CardSplitDraft {
+  category_id: string
+  cost_center_id?: string
+  campaign_id?: string
+  supplier_id?: string
+  description?: string
+  amount_cents: number
+}
+
+export interface FinCardLine extends BaseRecord {
+  account_id: string
+  statement_id?: string
+  card_id?: string
+  last4?: string
+  seq: number
+  date: string
+  description: string
+  merchant_norm?: string
+  amount_cents: number
+  kind: CardLineKind
+  installment?: number
+  installments?: number
+  plan_id?: string
+  plan_pending?: boolean
+  currency?: string
+  amount_original_cents?: number
+  fx_rate?: number
+  related_line_id?: string
+  status: CardLineStatus
+  suggestion?: CardSplitDraft[] | null
+  suggest_source?: string
+  is_asset?: boolean
+  attachment?: string
+  receipt_source?: string
+  no_receipt_reason?: string
+  no_receipt_by_name?: string
+  approved_by_name?: string
+  approved_at?: string
+  dispute_protocol?: string
+  captured_by_name?: string
+  detailed_by_name?: string
+  paid_cents: number
+  notes?: string
+}
+
+export interface FinCardSplit extends BaseRecord {
+  account_id: string
+  line_id: string
+  seq: number
+  category_id?: string
+  cost_center_id?: string
+  campaign_id?: string
+  supplier_id?: string
+  description?: string
+  amount_cents: number
+  paid_cents: number
+  purchase_date?: string
+}
+
+export interface FinCardPlan extends BaseRecord {
+  account_id: string
+  last4?: string
+  merchant_norm?: string
+  description?: string
+  purchase_date?: string
+  installments: number
+  installment_cents: number
+  total_cents: number
+  last_installment: number
+  template?: CardSplitDraft[]
+  is_asset?: boolean
+  status: 'ATIVO' | 'TERMINADO' | 'CANCELADO'
+  created_by_name?: string
+}
+
+export interface CardSummary {
+  account_id: string
+  debt_cents: number
+  pending_lines: number
+  waiting_lines: number
+  disputed_lines: number
+  last_statement: null | {
+    id: string
+    reference_month: string
+    due_date: string
+    total_cents: number
+    status: CardStatementStatus
+    payment_status: CardPaymentStatus
+    paid_cents: number
+  }
 }
