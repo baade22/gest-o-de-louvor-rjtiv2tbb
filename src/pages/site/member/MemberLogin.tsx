@@ -16,6 +16,7 @@ import {
   UserRound,
 } from 'lucide-react'
 import { formatPhoneInput, isValidPhone } from '@/lib/memberArea'
+import { useTurnstile } from '@/lib/turnstile'
 import { whatsappUrl } from '@/lib/site'
 import {
   memberError,
@@ -46,6 +47,7 @@ export default function MemberLogin({ onLogged }: { onLogged: () => void }) {
   const [error, setError] = useState('')
   const [wait, setWait] = useState(0)
   const codeRef = useRef<HTMLInputElement>(null)
+  const challenge = useTurnstile()
 
   useEffect(() => {
     if (wait <= 0) return
@@ -64,7 +66,7 @@ export default function MemberLogin({ onLogged }: { onLogged: () => void }) {
     }
     setBusy(true)
     try {
-      const res = await requestMemberCode(slug, contact)
+      const res = await requestMemberCode(slug, contact, await challenge.take())
       setSent(res)
       setCode('')
       setStep('code')
@@ -148,6 +150,8 @@ export default function MemberLogin({ onLogged }: { onLogged: () => void }) {
 
   return (
     <div className="mx-auto max-w-md space-y-4 px-4 pt-2 lg:pt-10">
+      {/* Desafio anti-robô: só aparece quando a Cloudflare precisa de um clique */}
+      <div ref={challenge.ref} className="flex justify-center empty:hidden" />
       {step === 'contact' && (
         <>
           <h1 className="text-[28px] font-extrabold leading-none tracking-tight">Área do membro</h1>

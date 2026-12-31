@@ -5,11 +5,12 @@ import path from 'path'
 // @ts-expect-error - uidPlugin is a custom plugin
 import uidPlugin from './vite-plugin-react-uid'
 
-// Content-Security-Policy do site (red team 2026-12-29): só scripts do próprio endereço, nada
-// embutido nem de fora. Vai só no build (o servidor de desenvolvimento usa script embutido).
+// Content-Security-Policy do site (red team 2026-12-29): só scripts do próprio endereço e do
+// desafio anti-robô da Cloudflare (área do membro), nada embutido
+// nem de fora. Vai só no build (o servidor de desenvolvimento usa script embutido).
 const CSP = [
   "default-src 'self'",
-  "script-src 'self'",
+  "script-src 'self' https://challenges.cloudflare.com",
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "img-src 'self' data: blob: https:",
   "media-src 'self' data: blob: https:",

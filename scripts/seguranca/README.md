@@ -32,3 +32,24 @@ Rotas novas: atualize `routes.txt` (uma por linha, `MÉTODO, /caminho`), por exe
 `grep -hzoP "routerAdd\(\s*['\"][A-Z]+['\"],\s*['\"][^'\"]+['\"]" pocketbase/hooks/*.js`.
 Algumas coleções o `fill` não consegue criar pela API (hooks exigem dados certos); elas entram
 direto no banco, só para o teste (`isolamento_fill_banco.py`).
+
+# Teste de permissões dentro da mesma igreja
+
+Na igreja A, cria um usuário para cada perfil restrito (músico, mídia, tesouraria só leitura,
+secretaria e uma conta sem nenhuma chave) e confere que cada um só lê, altera, cria e apaga o
+que a chave do perfil deixa, em todas as coleções e rotas. Rodado em 31/12/2026: nenhuma
+coleção liberada a mais; achados corrigidos na PR (telefone da equipe para qualquer membro,
+status de comando e lista de computadores do Holyrics sem chave, aviso de mídia sem chave).
+
+```bash
+# depois do seed e dos fills do teste de isolamento
+python3 scripts/seguranca/perfis_seed.py
+for u in semAcessoA musicoA midiaA tesourariaVerA secretariaA; do
+  python3 scripts/seguranca/perfis_attack.py $u   # "A MAIS" tem de ser 0
+  python3 scripts/seguranca/perfis_routes.py $u   # confira se o perfil tem a chave do que leu
+done
+```
+
+`perfis_attack.py` apaga os índices únicos do banco de teste para copiar registros; use só no
+banco descartável. O módulo inteiro aparece para quem tem qualquer chave dele (por exemplo,
+qualquer `financeiro.*` lê as coleções do financeiro): é o modelo dos perfis, não um vazamento.

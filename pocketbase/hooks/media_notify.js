@@ -27,14 +27,27 @@ routerAdd(
 
     const churchId = media.getString('church_id')
     // Só quem é membro ativo da igreja da mídia (teste de isolamento entre igrejas, 2026-12-31)
+    let caller = null
     try {
-      $app.findFirstRecordByFilter(
+      caller = $app.findFirstRecordByFilter(
         'church_members',
         'church_id = {:c} && user_id = {:u} && is_active = true',
         { c: churchId, u: auth.id },
       )
     } catch (_) {
       return e.json(404, { message: 'Mídia não encontrada.' })
+    }
+    // Só quem envia ou altera mídias (teste de perfis, 2026-12-31)
+    let callerKeys = []
+    try {
+      callerKeys = JSON.parse(caller.getString('permissions') || '[]') || []
+    } catch (_) {}
+    if (
+      callerKeys.indexOf('*') === -1 &&
+      callerKeys.indexOf('culto.midias.novo') === -1 &&
+      callerKeys.indexOf('culto.midias.alterar') === -1
+    ) {
+      return e.json(403, { message: 'Você não tem acesso a esta tela.' })
     }
     const eventId = media.getString('event_id')
     const assignedOperatorId = media.getString('assigned_operator')

@@ -90,6 +90,17 @@ routerAdd(
           message: 'Acesso negado: o comando pertence a outra congregação.',
         })
       }
+      // Só quem tem alguma chave do Culto ou do Louvor (teste de perfis, 2026-12-31)
+      let keys = []
+      try {
+        keys = JSON.parse(memberships[0].getString('permissions') || '[]') || []
+      } catch (_) {}
+      const okKey = keys.some(
+        (k) => k === '*' || String(k).indexOf('culto.') === 0 || String(k).indexOf('louvor.') === 0,
+      )
+      if (!okKey) {
+        return e.json(403, { success: false, message: 'Você não tem acesso a esta tela.' })
+      }
     } catch (err) {
       return e.json(500, {
         success: false,

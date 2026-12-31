@@ -131,15 +131,18 @@ routerAdd('POST', '/backend/v1/public/report-render/claim', (e) => {
   const userId = lib.renderUser(send, rule)
   if (!userId) return e.json(400, { message: 'A igreja não tem nenhum MASTER ativo.' })
   const user = $app.findRecordById('users', userId)
-  // Uso único
-  send.set('render_code_hash', '')
-  $app.save(send)
   let options = {}
   try {
     options = rule ? JSON.parse(rule.getString('options') || '{}') || {} : {}
   } catch (_) {}
+  const token = user.newStaticAuthToken(10 * 60 * 1000 * 1000 * 1000)
+  // A sessão do PDF só lê: o middleware abaixo recusa qualquer gravação com este token
+  // (red team, 31/12/2026). O campo do código, já usado, passa a guardar o hash do token.
+  send.set('render_code_hash', 'tok:' + $security.sha256(token))
+  $app.save(send)
+  $app.store().set('render_token_until', Date.now() + 11 * 60 * 1000)
   return e.json(200, {
-    token: user.newStaticAuthToken(10 * 60 * 1000 * 1000 * 1000),
+    token: token,
     record: {
       id: user.id,
       collectionId: user.collection().id,
@@ -186,4 +189,42 @@ routerAdd('GET', '/backend/v1/public/report-pdf/{id}/{key}', (e) => {
   } finally {
     fsys.close()
   }
+})
+
+// Sessão do PDF só de leitura: o token entregue pelo claim acima não grava nada (nem
+// renova a sessão, que o PocketBase já não deixa para token fixo). Só consulta o banco em
+// pedidos que gravam e nos 10 minutos depois de algum PDF.
+routerUse(
+  new Middleware((e) => {
+    const m = String(e.request.method || 'GET').toUpperCase()
+    if (m === 'GET' || m === 'HEAD' || m === 'OPTIONS') return e.next()
+    let tok = ''
+    try {
+      tok = String(e.request.header.get('Authorization') || '')
+        .replace(/^Bearer\s+/i, '')
+        .trim()
+    } catch (_) {}
+    if (!tok) return e.next()
+    // Só nos 10 minutos depois de algum PDF (marcado em memória pelo claim) consulta o banco
+    let until = 0
+    try {
+      until = Number($app.store().get('render_token_until') || 0)
+    } catch (_) {}
+    if (!until || Date.now() > until) return e.next()
+    try {
+      $app.findFirstRecordByFilter('fin_report_sends', 'render_code_hash = {:h}', {
+        h: 'tok:' + $security.sha256(tok),
+      })
+      return e.json(403, { message: 'Esta sessão só pode ler.' })
+    } catch (_) {}
+    return e.next()
+  }, -1000),
+)
+
+// Depois de reiniciar, a marca em memória se perde: vale 11 minutos de novo por segurança
+onBootstrap((e) => {
+  e.next()
+  try {
+    $app.store().set('render_token_until', Date.now() + 11 * 60 * 1000)
+  } catch (_) {}
 })
