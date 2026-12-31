@@ -1346,3 +1346,57 @@ export async function unvoidList(churchId: string) {
     body: { church_id: churchId },
   });
 }
+
+/* Rascunho da conciliação guardado no servidor (migração 0122): um por conta, visto por toda a
+   tesouraria. Não lança nada; só guarda as decisões até alguém clicar em Salvar conciliação. */
+export interface FinReconcileDraft {
+  id: string
+  church_id: string
+  account_id: string
+  items: Record<string, { target: ReconcileTarget | 'IGNORAR'; label: string }> | null
+  updated_by_name?: string
+  updated: string
+}
+
+export async function getReconcileDraft(churchId: string, accountId: string) {
+  const res = await pb.collection('fin_reconcile_drafts').getList<FinReconcileDraft>(1, 1, {
+    filter: pb.filter('church_id = {:c} && account_id = {:a}', { c: churchId, a: accountId }),
+    requestKey: null,
+  })
+  return res.items[0] || null
+}
+
+/** Grava o rascunho (cria, atualiza ou apaga quando ficou vazio). Devolve o registro atual. */
+export async function saveReconcileDraft(
+  churchId: string,
+  accountId: string,
+  id: string | null,
+  items: Record<string, { target: ReconcileTarget | 'IGNORAR'; label: string }>,
+): Promise<FinReconcileDraft | null> {
+  const empty = Object.keys(items).length === 0
+  if (id) {
+    if (empty) {
+      await pb.collection('fin_reconcile_drafts').delete(id, { requestKey: null })
+      return null
+    }
+    return pb
+      .collection('fin_reconcile_drafts')
+      .update<FinReconcileDraft>(id, { items }, { requestKey: null })
+  }
+  if (empty) return null
+  try {
+    return await pb
+      .collection('fin_reconcile_drafts')
+      .create<FinReconcileDraft>(
+        { church_id: churchId, account_id: accountId, items },
+        { requestKey: null },
+      )
+  } catch (err) {
+    // Outra pessoa criou o rascunho desta conta ao mesmo tempo: atualiza o dela
+    const other = await getReconcileDraft(churchId, accountId)
+    if (!other) throw err
+    return pb
+      .collection('fin_reconcile_drafts')
+      .update<FinReconcileDraft>(other.id, { items }, { requestKey: null })
+  }
+}

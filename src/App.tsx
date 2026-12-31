@@ -66,6 +66,7 @@ import PublicAssemblyVote from '@/pages/membership/PublicAssemblyVote'
 import NotFound from '@/pages/NotFound'
 import FinancePanel from '@/pages/finance/FinancePanel'
 import FinanceTransactions from '@/pages/finance/FinanceTransactions'
+import SecurityCenter from '@/pages/SecurityCenter'
 import FinanceBankItems from '@/pages/finance/FinanceBankItems'
 import FinanceRegistry from '@/pages/finance/FinanceRegistry'
 import FinanceCounts from '@/pages/finance/FinanceCounts'
@@ -794,6 +795,14 @@ const App = () => (
               element={
                 <RequireAuth requirePermission="admin.oracao.ver">
                   <SitePrayers />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/seguranca"
+              element={
+                <RequireAuth>
+                  <SecurityCenter />
                 </RequireAuth>
               }
             />

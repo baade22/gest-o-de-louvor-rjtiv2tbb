@@ -1,6 +1,7 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { useAuth } from '@/contexts/AuthContext'
 import pb from '@/lib/pocketbase/client'
+import { Link } from 'react-router-dom'
 import { Lock, Shield, Church as ChurchIcon, Save } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -22,6 +23,12 @@ export default function UserProfile() {
   const [newPassword, setNewPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [isChangingPassword, setIsChangingPassword] = useState(false)
+
+  // Vindo de "Trocar senha" (Segurança da conta): rola até o cartão da senha
+  useEffect(() => {
+    if (window.location.hash === '#senha')
+      document.getElementById('senha')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }, [])
 
   const handleUpdateProfile = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -88,10 +95,27 @@ export default function UserProfile() {
         passwordConfirm: confirmPassword,
       })
 
+      // Trocar a senha tira a conta de todos os aparelhos, este inclusive: entra de novo aqui
+      // com a senha nova. Com a verificação em duas etapas o servidor pede o código, então
+      // a pessoa volta para a tela de entrar.
+      let stillIn = false
+      try {
+        await pb.collection('users').authWithPassword(user.email, newPassword)
+        stillIn = true
+      } catch (_) {
+        stillIn = false
+      }
       toast({
-        title: 'Senha alterada com sucesso!',
-        description: 'Utilize sua nova senha no próximo acesso.',
+        title: 'Senha alterada',
+        description: stillIn
+          ? 'Os outros aparelhos saíram da sua conta. Use a senha nova neles.'
+          : 'Por segurança, entre de novo com a senha nova.',
       })
+      if (!stillIn) {
+        pb.authStore.clear()
+        window.location.assign('/login')
+        return
+      }
       setOldPassword('')
       setNewPassword('')
       setConfirmPassword('')
@@ -212,11 +236,15 @@ export default function UserProfile() {
       </Card>
 
       {/* Alterar Senha */}
-      <Card className="rounded-2xl border-slate-200 shadow-xs">
+      <Card id="senha" className="scroll-mt-20 rounded-2xl border-slate-200 shadow-xs">
         <CardHeader className="pb-3 border-b border-slate-100">
           <CardTitle className="text-base font-bold text-slate-900">Segurança & Senha</CardTitle>
           <CardDescription className="text-xs text-slate-500">
-            Altere sua senha de acesso a qualquer momento.
+            Altere sua senha de acesso a qualquer momento. Ao trocar, a conta sai dos outros
+            aparelhos.{' '}
+            <Link to="/seguranca" className="font-semibold text-teal-700 hover:underline">
+              Ver acessos e aparelhos
+            </Link>
           </CardDescription>
         </CardHeader>
 
