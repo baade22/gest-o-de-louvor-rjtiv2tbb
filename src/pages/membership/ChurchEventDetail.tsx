@@ -1,3 +1,4 @@
+import { StatusBadge as UiStatusBadge } from '@/components/ui/status-badge'
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '@/contexts/AuthContext'
@@ -575,14 +576,11 @@ export default function ChurchEventDetail() {
                 {!free &&
                   (r.paid ? (
                     <div className="flex items-center gap-1">
-                      <Badge
-                        variant="outline"
-                        className="text-[11px] bg-emerald-50 text-emerald-800 border-emerald-200"
-                      >
+                      <UiStatusBadge tone="success" icon={Check} className="px-2 py-0 text-[11px]">
                         {r.payment_method === 'ISENTO'
                           ? 'Isento'
                           : `Pago${r.payment_method ? ` · ${PAYMENT_METHOD_LABELS[r.payment_method]}` : ''}`}
-                      </Badge>
+                      </UiStatusBadge>
                       <Button
                         size="icon"
                         variant="ghost"

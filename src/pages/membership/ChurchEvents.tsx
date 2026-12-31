@@ -1,3 +1,4 @@
+import { StatusBadge as UiStatusBadge } from '@/components/ui/status-badge'
 import React, { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '@/contexts/AuthContext'
@@ -90,24 +91,21 @@ function EventCard({
             {event.title}
           </h3>
           {event.closed_at ? (
-            <span className="ml-auto shrink-0 text-[11px] font-semibold rounded-full px-2 py-0.5 bg-slate-100 text-slate-600">
+            <UiStatusBadge tone="neutral" className="ml-auto shrink-0 px-2 py-0 text-[11px]">
               Encerrado
-            </span>
+            </UiStatusBadge>
           ) : (
             !past && (
-              <span
-                className={`ml-auto shrink-0 text-[11px] font-semibold rounded-full px-2 py-0.5 ${
-                  event.registration_open && !event.publish_only
-                    ? 'bg-emerald-50 text-emerald-800'
-                    : 'bg-slate-100 text-slate-600'
-                }`}
+              <UiStatusBadge
+                tone={event.registration_open && !event.publish_only ? 'success' : 'neutral'}
+                className="ml-auto shrink-0 px-2 py-0 text-[11px]"
               >
                 {event.publish_only
                   ? 'Só divulgação'
                   : event.registration_open
                     ? 'Inscrições abertas'
                     : 'Inscrições fechadas'}
-              </span>
+              </UiStatusBadge>
             )
           )}
         </div>

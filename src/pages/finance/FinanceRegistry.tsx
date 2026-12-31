@@ -1,3 +1,4 @@
+import { useReauth, withReauth } from '@/components/ReauthDialog'
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import {
   Archive,
@@ -719,6 +720,7 @@ function ChurchDataTab({ churchId, canEdit }: { churchId: string; canEdit: boole
   const [values, setValues] = useState<Record<string, string>>({})
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  const { ensure: ensureReauth, dialog: reauthDialog } = useReauth()
 
   useEffect(() => {
     setLoading(true)
@@ -768,10 +770,19 @@ function ChurchDataTab({ churchId, canEdit }: { churchId: string; canEdit: boole
       toast({ title: 'Confira a chave PIX', description: pixProblem, variant: 'destructive' })
       return
     }
+    const data = Object.fromEntries(Object.entries(values).map(([k, v]) => [k, v.trim()]))
+    const pixFields = ['pix_key', 'pix_key_type', 'pix_name', 'pix_city'] as const
+    const pixChanged = pixFields.some(
+      (k) =>
+        (data[k] || '') !== ((current?.[k] as string) || '') &&
+        (k === 'pix_key' || !!data.pix_key),
+    )
     setSaving(true)
     try {
-      const data = Object.fromEntries(Object.entries(values).map(([k, v]) => [k, v.trim()]))
-      setCurrent(await saveFinSettings(churchId, current, data))
+      const doSave = async () => setCurrent(await saveFinSettings(churchId, current, data))
+      if (pixChanged) {
+        if (!(await withReauth(ensureReauth, 'pix', doSave))) return
+      } else await doSave()
       toast({ title: 'Dados da igreja salvos' })
     } catch (err) {
       toast({
@@ -788,6 +799,7 @@ function ChurchDataTab({ churchId, canEdit }: { churchId: string; canEdit: boole
 
   return (
     <form onSubmit={save} className={cn(cardClass, 'max-w-2xl space-y-4 p-5')}>
+      {reauthDialog}
       <p className="text-sm text-slate-600">
         Saem no informe anual de contribuições e nos recibos que cada membro recebe.
       </p>

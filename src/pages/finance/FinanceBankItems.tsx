@@ -1,4 +1,5 @@
 // Rendimentos bancários e Despesas bancárias (tarifas, IOF...), como no Eklesia.
+import { useReauth, withReauth } from '@/components/ReauthDialog'
 import { MoneyEcho } from '@/components/MoneyEcho'
 // A lista mostra todo lançamento das categorias de rendimento (ou de despesa bancária) da
 // conta no período, venha de onde vier: conciliação, regra das tarifas, avulso ou importação.
@@ -95,6 +96,7 @@ export default function FinanceBankItems({ kind }: { kind: BankItemKind }) {
   const { canView, canEdit } = useFinanceAccess('conciliacao')
   const { toast } = useToast()
   const { confirm, dialog } = useConfirm()
+  const { ensure: ensureReauth, dialog: reauthDialog } = useReauth()
   const { lookups, reload: reloadLookups } = useFinanceLookups(churchId)
   const starts = useReconcileStarts(churchId, lookups.accounts)
   const text = TEXT[kind]
@@ -193,7 +195,10 @@ export default function FinanceBankItems({ kind }: { kind: BankItemKind }) {
       destructive: true,
       onConfirm: async () => {
         try {
-          await voidTransaction(t.id, `Estornado em ${text.title}`)
+          const done = await withReauth(ensureReauth, 'estornar', () =>
+            voidTransaction(t.id, `Estornado em ${text.title}`),
+          )
+          if (!done) return
           toast({ title: 'Estornado' })
           load()
         } catch (err) {
@@ -409,6 +414,7 @@ export default function FinanceBankItems({ kind }: { kind: BankItemKind }) {
         />
       )}
       {dialog}
+      {reauthDialog}
     </div>
   )
 }

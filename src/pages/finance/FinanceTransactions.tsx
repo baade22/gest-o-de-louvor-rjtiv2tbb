@@ -34,6 +34,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { Money } from '@/components/ui/money'
+import { useReauth, withReauth } from '@/components/ReauthDialog'
 import { TransactionSheet } from './TransactionSheet'
 import { EklesiaImportDialog } from './EklesiaImportDialog'
 import { ReceiptDialog, canIssueReceipt, type ReceiptData } from './ReceiptDialog'
@@ -112,6 +113,7 @@ export default function FinanceTransactions({
   const [sheetOpen, setSheetOpen] = useState(false)
   const [editing, setEditing] = useState<FinTransaction | null>(null)
   const [voiding, setVoiding] = useState<FinTransaction | null>(null)
+  const { ensure: ensureReauth, dialog: reauthDialog } = useReauth()
   const [receipt, setReceipt] = useState<ReceiptData | null>(null)
   const [voidReason, setVoidReason] = useState('')
   const [importOpen, setImportOpen] = useState(false)
@@ -170,7 +172,10 @@ export default function FinanceTransactions({
 
   const handleVoid = async () => {
     if (!voiding) return
-    await voidTransaction(voiding.id, voidReason.trim())
+    const done = await withReauth(ensureReauth, 'estornar', () =>
+      voidTransaction(voiding.id, voidReason.trim()),
+    )
+    if (!done) return
     toast({
       title: 'Lançamento estornado',
       description: voiding.bill_id
@@ -445,6 +450,7 @@ export default function FinanceTransactions({
         />
       )}
 
+      {reauthDialog}
       <ConfirmDialog
         open={Boolean(voiding)}
         onOpenChange={(open) => !open && setVoiding(null)}

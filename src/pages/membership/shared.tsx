@@ -1,9 +1,9 @@
+import { StatusBadge as UiStatusBadge, type StatusTone } from '@/components/ui/status-badge'
 import React, { useEffect, useMemo, useState } from 'react'
 import { portugueseServerMessage } from '@/lib/pocketbase/errors'
 import type { Person, PersonStatus } from '@/types'
 import { getPhotoToken, personPhotoUrl } from '@/services/people'
 import { PERSON_STATUS_LABELS, filterPeople } from '@/lib/membership'
-import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 
 export const STATUS_BADGE_CLASSES: Record<PersonStatus, string> = {
@@ -15,14 +15,21 @@ export const STATUS_BADGE_CLASSES: Record<PersonStatus, string> = {
   FALECIDO: 'bg-slate-200 text-slate-700 border-slate-300',
 }
 
+/** Cor de cada situação na etiqueta única do sistema (revisão de design, etapa 4) */
+const STATUS_TONES: Record<PersonStatus, StatusTone> = {
+  MEMBRO: 'success',
+  CONGREGADO: 'info',
+  VISITANTE: 'warning',
+  AFASTADO: 'neutral',
+  TRANSFERIDO: 'primary',
+  FALECIDO: 'neutral',
+}
+
 export function StatusBadge({ status }: { status: PersonStatus }) {
   return (
-    <Badge
-      variant="outline"
-      className={`text-[10px] font-semibold ${STATUS_BADGE_CLASSES[status]}`}
-    >
+    <UiStatusBadge tone={STATUS_TONES[status]} className="px-2 py-0 text-[11px]">
       {PERSON_STATUS_LABELS[status]}
-    </Badge>
+    </UiStatusBadge>
   )
 }
 
