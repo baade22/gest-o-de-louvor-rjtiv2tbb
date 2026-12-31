@@ -26,6 +26,16 @@ routerAdd(
     }
 
     const churchId = media.getString('church_id')
+    // Só quem é membro ativo da igreja da mídia (teste de isolamento entre igrejas, 2026-12-31)
+    try {
+      $app.findFirstRecordByFilter(
+        'church_members',
+        'church_id = {:c} && user_id = {:u} && is_active = true',
+        { c: churchId, u: auth.id },
+      )
+    } catch (_) {
+      return e.json(404, { message: 'Mídia não encontrada.' })
+    }
     const eventId = media.getString('event_id')
     const assignedOperatorId = media.getString('assigned_operator')
     const mediaName = media.getString('name')

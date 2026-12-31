@@ -1,0 +1,102 @@
+ GET, /backend/v1/admin-panel/unlock 
+ GET, /backend/v1/finance/bank-secrets 
+ GET, /backend/v1/finance/bank-sync/raw 
+ GET, /backend/v1/finance/receipts/{id}/file 
+ GET, /backend/v1/holyrics/commands/{command_id}/status 
+ GET, /backend/v1/integrations 
+ GET, /backend/v1/invitations/list 
+ GET, /backend/v1/me/profile 
+ GET, /backend/v1/member/event-prefill 
+ GET, /backend/v1/member/giving 
+ GET, /backend/v1/member/me 
+ GET, /backend/v1/member/my-data 
+ GET, /backend/v1/modules/access 
+ GET, /backend/v1/musicians 
+ GET, /backend/v1/musicians/{id} 
+ GET, /backend/v1/notifications/list 
+ GET, /backend/v1/permissions/me 
+ GET, /backend/v1/saas/holyrics/agents 
+ GET, /backend/v1/security/me 
+ GET, /backend/v1/tasks/list 
+ GET, /backend/v1/youtube/search 
+ POST, /backend/v1/admin-panel/unlock 
+ POST, /backend/v1/church-events/{id}/whatsapp 
+ POST, /backend/v1/finance/audit 
+ POST, /backend/v1/finance/bank-secrets 
+ POST, /backend/v1/finance/bank-sync/request 
+ POST, /backend/v1/finance/bank/{action} 
+ POST, /backend/v1/finance/bills/settle 
+ POST, /backend/v1/finance/budget 
+ POST, /backend/v1/finance/cards/{action} 
+ POST, /backend/v1/finance/closing 
+ POST, /backend/v1/finance/counts/approve 
+ POST, /backend/v1/finance/receipts 
+ POST, /backend/v1/finance/report-rules/test 
+ POST, /backend/v1/finance/report-sends/decide 
+ POST, /backend/v1/finance/rules/{action} 
+ POST, /backend/v1/finance/unvoid-list 
+ POST, /backend/v1/integrations/disconnect 
+ POST, /backend/v1/integrations/save 
+ POST, /backend/v1/integrations/test 
+ POST, /backend/v1/invitations/actions 
+ POST, /backend/v1/invitations/create 
+ POST, /backend/v1/me/profile 
+ POST, /backend/v1/media/notify 
+ POST, /backend/v1/media/status 
+ POST, /backend/v1/member/family 
+ POST, /backend/v1/member/me 
+ POST, /backend/v1/musicians/save 
+ POST, /backend/v1/notifications/mark_read 
+ POST, /backend/v1/people/merge 
+ POST, /backend/v1/saas/holyrics/agents/delete 
+ POST, /backend/v1/saas/holyrics/agents/rename 
+ POST, /backend/v1/saas/holyrics/pairing-code 
+ POST, /backend/v1/saas/holyrics/resolve-event 
+ POST, /backend/v1/saas/holyrics/send-to-playlist 
+ POST, /backend/v1/saas/holyrics/sync-event 
+ POST, /backend/v1/saas/holyrics/sync-media-playlist 
+ POST, /backend/v1/saas/holyrics/test 
+ POST, /backend/v1/saas/holyrics/transfer-media 
+ POST, /backend/v1/saas/media/youtube 
+ POST, /backend/v1/security/confirm 
+ POST, /backend/v1/security/logout-others 
+ POST, /backend/v1/tasks/save 
+ POST, /backend/v1/whatsapp 
+ POST, /backend/v1/whatsapp/avisos 
+ POST, /backend/v1/whatsapp/avisos/upload 
+ POST, /backend/v1/whatsapp/contatos 
+GET, /backend/v1/agent/media/{media_id}/download 
+GET, /backend/v1/assembly-vote/info 
+GET, /backend/v1/auth/otp-sent 
+GET, /backend/v1/event-signup/coupon 
+GET, /backend/v1/event-signup/info 
+GET, /backend/v1/finance/bank-sync/connections 
+GET, /backend/v1/invitations/validate 
+GET, /backend/v1/public/campaign/{id} 
+GET, /backend/v1/public/member/card 
+GET, /backend/v1/public/report-pdf/{id}/{key} 
+GET, /backend/v1/public/site 
+GET, /backend/v1/public/site/hymn 
+GET, /backend/v1/public/site/hymns 
+GET, /backend/v1/public/site/manifest 
+GET, /backend/v1/public/site/page 
+GET, /backend/v1/public/site/videos 
+GET, /backend/v1/signup/info 
+GET, /backend/v1/whatsapp/inbound/{token} 
+GET, /backend/v1/whatsapp/media/{token} 
+POST, /backend/v1/agent/commands/poll 
+POST, /backend/v1/agent/commands/{id}/result 
+POST, /backend/v1/agent/heartbeat 
+POST, /backend/v1/agent/pair 
+POST, /backend/v1/assembly-vote 
+POST, /backend/v1/event-signup 
+POST, /backend/v1/finance/bank-sync/push 
+POST, /backend/v1/invitations/accept 
+POST, /backend/v1/public/member/code 
+POST, /backend/v1/public/member/verify 
+POST, /backend/v1/public/report-render/claim 
+POST, /backend/v1/public/site/prayer 
+POST, /backend/v1/signup 
+POST, /backend/v1/site/event 
+POST, /backend/v1/site/options 
+POST, /backend/v1/whatsapp/inbound/{token} 

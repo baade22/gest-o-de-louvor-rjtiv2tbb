@@ -104,7 +104,19 @@ routerAdd(
     } catch (err) {
       return e.json(500, { message: 'Os outros aparelhos saíram, mas entre de novo neste.' })
     }
+    let isMember = false
     if (churchId) {
+      // Só grava no histórico de uma igreja de que a conta é membro (isolamento, 2026-12-31)
+      try {
+        $app.findFirstRecordByFilter(
+          'church_members',
+          'church_id = {:c} && user_id = {:u} && is_active = true',
+          { c: churchId, u: user.id },
+        )
+        isMember = true
+      } catch (_) {}
+    }
+    if (isMember) {
       try {
         let ip = ''
         try {

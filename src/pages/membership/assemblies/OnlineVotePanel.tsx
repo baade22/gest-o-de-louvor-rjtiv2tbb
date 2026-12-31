@@ -16,6 +16,7 @@ import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { useConfirm } from '@/components/ConfirmDialog'
+import { useReauth } from '@/components/ReauthDialog'
 import { useToast } from '@/hooks/use-toast'
 import { errorMessage } from '../shared'
 import { Panel, type AssemblyCtx } from './common'
@@ -25,6 +26,7 @@ export default function OnlineVotePanel({ ctx }: { ctx: AssemblyCtx }) {
   const { assembly: a, items, candidates, peopleById, canTally, reload } = ctx
   const { toast } = useToast()
   const { confirm, dialog } = useConfirm()
+  const { ensure: ensureReauth, dialog: reauthDialog } = useReauth()
   const [voters, setVoters] = useState<OnlineVoter[]>([])
   const [counts, setCounts] = useState<OnlineCounts>({
     SIM: 0,
@@ -95,7 +97,11 @@ export default function OnlineVotePanel({ ctx }: { ctx: AssemblyCtx }) {
 
   const total = counts.SIM + counts.NAO + counts.ABSTENCAO
   const rows = onlineVoterRows(voters, peopleById)
-  const downloadCsv = () => {
+  // A planilha tem nome, CPF, nascimento e IP de quem votou: pede a senha e fica registrada,
+  // como a exportação de membros
+  const downloadCsv = async () => {
+    if (!(await ensureReauth('exportar_membros', `Votantes on-line: ${a.title} (${rows.length})`)))
+      return
     const blob = new Blob(['\ufeff' + votersCsv(rows)], {
       type: 'text/csv;charset=utf-8',
     })
@@ -158,6 +164,7 @@ export default function OnlineVotePanel({ ctx }: { ctx: AssemblyCtx }) {
       }
     >
       {dialog}
+      {reauthDialog}
       {link && (
         <div className="space-y-2">
           <div className="flex gap-2">

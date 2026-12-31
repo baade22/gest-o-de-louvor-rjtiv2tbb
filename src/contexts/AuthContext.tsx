@@ -1,5 +1,4 @@
 import React, { createContext, useContext, useEffect, useState, useCallback } from 'react'
-import { isMemberOnlyAccount } from '@/lib/memberArea'
 import pb from '@/lib/pocketbase/client'
 import type { User, Church, ChurchMember, AppRole, OperationalRole, UserPermissions } from '@/types'
 
@@ -131,18 +130,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             setOperationalRoles(ops)
           }
         }
-      } else if (!isMemberOnlyAccount(currentUser.email)) {
-        const allChurches = await pb.collection('churches').getList<Church>(1, 1, {
-          filter: 'is_active = true',
-        })
-        if (allChurches.items.length > 0) {
-          const defaultChurch = allChurches.items[0]
-          setCurrentChurch(defaultChurch)
-          setUserChurches([defaultChurch])
-          setRole('MASTER')
-          setOperationalRoles(['MUSICO', 'SOM', 'PROJECAO', 'MIDIA', 'ILUMINACAO'])
-        }
       }
+      // Conta sem vínculo com igreja não vê nenhuma (antes caía na primeira igreja como MASTER
+      // só na tela; teste de isolamento entre igrejas, 2026-12-31)
     } catch (err) {
       console.error('Erro ao carregar dados de autenticação:', err)
     } finally {
