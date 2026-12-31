@@ -87,7 +87,8 @@ onRecordAuthRequest((e) => {
     } catch (_) {}
     let ua = ''
     try {
-      ua = String(e.request.header.get('User-Agent') || '').slice(0, 200)
+      // No evento de login e.request não existe no JSVM; o cabeçalho vem pelo requestInfo
+      ua = String(e.requestInfo().headers['user_agent'] || '').slice(0, 200)
     } catch (_) {}
     const log = new Record($app.findCollectionByNameOrId('audit_logs'))
     log.set('church_id', rows[0].getString('church_id'))

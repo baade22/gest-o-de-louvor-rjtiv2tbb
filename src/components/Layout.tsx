@@ -596,6 +596,9 @@ export default function Layout() {
         <DropdownMenuItem onClick={() => navigate('/perfil')} className="cursor-pointer gap-2">
           <UserCircle className="h-4 w-4" /> Meu perfil
         </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => navigate('/seguranca')} className="cursor-pointer gap-2">
+          <ShieldCheck className="h-4 w-4" /> Segurança da conta
+        </DropdownMenuItem>
         <DropdownMenuItem
           onClick={handleLogout}
           className="cursor-pointer gap-2 text-red-600 focus:text-red-700"
@@ -761,7 +764,17 @@ export default function Layout() {
           <MobileTabBarSpacer />
         </main>
         <MobileTabBar tabs={tabs} onMore={() => setMobileDrawerOpen(true)} />
-        <QuickSearch open={searchOpen} onOpenChange={setSearchOpen} sections={sections} />
+        <QuickSearch open={searchOpen} onOpenChange={setSearchOpen} sections={[
+            ...sections,
+            {
+              label: 'Sua conta',
+              items: [
+                { to: '/perfil', label: 'Meu perfil', icon: UserCircle },
+                { to: '/seguranca', label: 'Segurança da conta', icon: ShieldCheck },
+              ],
+            },
+          ]}
+        />
       </div>
     </div>
   )

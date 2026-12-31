@@ -33,6 +33,7 @@ import { decodeOfx, parseOfx } from '@/lib/ofx'
 import { accountBalances, daysBetween } from '@/lib/financeSummary'
 import { ruleFor as baseRuleFor, sameSide, suggestMatches, suggestTransfers } from '@/lib/reconcile'
 import { brtDay } from '@/lib/bankStatement'
+import { whenText } from '@/lib/security'
 import { looksLikeCardBill } from '@/lib/cardStatement'
 import {
   importStatement,
@@ -51,6 +52,9 @@ import {
   saveRegistry,
   setLineIgnored,
   unreconcileLine,
+  getReconcileDraft,
+  saveReconcileDraft,
+  type FinReconcileDraft,
   type ReconcileTarget,
 } from '@/services/finance'
 import type {
@@ -170,8 +174,7 @@ export default function FinanceReconcile() {
   const [choosing, setChoosing] = useState<FinBankLine | null>(null)
   // Movimentos marcados para lançar juntos
   const [selected, setSelected] = useState<Set<string>>(new Set())
-  // Rascunho: o que a pessoa já decidiu para cada movimento; só vale ao clicar em Salvar.
-  // Fica guardado no navegador (por conta) para não se perder ao recarregar a página.
+  // Rascunho: o que a tesouraria já decidiu para cada movimento; só vale ao clicar em Salvar.
   const [draft, setDraft] = useState<{ accountId: string; items: Record<string, Draft> }>({
     accountId: '',
     items: {},
@@ -181,26 +184,101 @@ export default function FinanceReconcile() {
   const [diffOpen, setDiffOpen] = useState(false)
   const [bulkOpen, setBulkOpen] = useState(false)
 
+  // Rascunho guardado no servidor (migração 0122): o mesmo em qualquer aparelho e para toda a
+  // tesouraria. O navegador só guarda uma cópia quando o servidor não responde.
+  const [draftMeta, setDraftMeta] = useState<FinReconcileDraft | null>(null)
+  const [draftSync, setDraftSync] = useState<'ok' | 'saving' | 'local'>('ok')
+  const draftSaved = useRef<{ accountId: string; json: string }>({ accountId: '', json: '{}' })
+  const draftTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  const readLocalDraft = (id: string): Record<string, Draft> => {
+    try {
+      return JSON.parse(localStorage.getItem(draftKey(id)) || '{}') || {}
+    } catch (_) {
+      return {}
+    }
+  }
+
+  const fetchDraft = useCallback(
+    async (initial: boolean) => {
+      if (!churchId || !accountId) return
+      let items: Record<string, Draft> = {}
+      let meta: FinReconcileDraft | null = null
+      let ok = true
+      try {
+        meta = await getReconcileDraft(churchId, accountId)
+        items = (meta?.items as Record<string, Draft>) || {}
+      } catch (_) {
+        ok = false
+      }
+      const serverJson = JSON.stringify(items)
+      // Primeira vez com rascunho antigo só neste aparelho: ele sobe para o servidor
+      if (initial && (!ok || Object.keys(items).length === 0)) {
+        const local = readLocalDraft(accountId)
+        if (Object.keys(local).length) items = local
+      }
+      draftSaved.current = { accountId, json: ok ? serverJson : JSON.stringify(items) }
+      setDraftMeta(meta)
+      setDraftSync(ok ? 'ok' : 'local')
+      setDraft({ accountId, items })
+    },
+    [churchId, accountId],
+  )
+
   useEffect(() => {
     if (!accountId) return
-    let items: Record<string, Draft> = {}
-    try {
-      items = JSON.parse(localStorage.getItem(draftKey(accountId)) || '{}') || {}
-    } catch (_) {
-      items = {}
-    }
-    setDraft({ accountId, items })
-  }, [accountId])
+    setDraft({ accountId: '', items: {} })
+    setDraftMeta(null)
+    fetchDraft(true)
+  }, [accountId, fetchDraft])
+
   useEffect(() => {
-    if (!draft.accountId) return
-    try {
-      if (Object.keys(draft.items).length)
-        localStorage.setItem(draftKey(draft.accountId), JSON.stringify(draft.items))
-      else localStorage.removeItem(draftKey(draft.accountId))
-    } catch (_) {
-      // sem armazenamento no navegador: o rascunho vale só enquanto a página está aberta
+    if (!draft.accountId || !churchId || !canEdit) return
+    const json = JSON.stringify(draft.items)
+    if (draftSaved.current.accountId === draft.accountId && draftSaved.current.json === json) return
+    if (draftTimer.current) clearTimeout(draftTimer.current)
+    const target = draft
+    setDraftSync('saving')
+    draftTimer.current = setTimeout(async () => {
+      draftTimer.current = null
+      try {
+        const saved = await saveReconcileDraft(
+          churchId,
+          target.accountId,
+          draftMeta && draftMeta.account_id === target.accountId ? draftMeta.id : null,
+          target.items,
+        )
+        draftSaved.current = { accountId: target.accountId, json }
+        setDraftMeta(saved)
+        setDraftSync('ok')
+        try {
+          localStorage.removeItem(draftKey(target.accountId))
+        } catch (_) {
+          // sem armazenamento no navegador: nada a limpar
+        }
+      } catch (_) {
+        setDraftSync('local')
+        try {
+          if (Object.keys(target.items).length)
+            localStorage.setItem(draftKey(target.accountId), json)
+          else localStorage.removeItem(draftKey(target.accountId))
+        } catch (_) {
+          // sem armazenamento no navegador: o rascunho vale só enquanto a página está aberta
+        }
+      }
+    }, 600)
+  }, [draft, churchId, canEdit, draftMeta])
+
+  // Voltando para a aba: traz o que outra pessoa da tesouraria mudou no rascunho
+  useEffect(() => {
+    const onFocus = () => {
+      if (draftTimer.current) return
+      if (JSON.stringify(draft.items) !== draftSaved.current.json) return
+      fetchDraft(false)
     }
-  }, [draft])
+    window.addEventListener('focus', onFocus)
+    return () => window.removeEventListener('focus', onFocus)
+  }, [draft, fetchDraft])
   const drafts = draft.accountId === accountId ? draft.items : {}
   const draftCount = Object.keys(drafts).length
 
@@ -1098,6 +1176,22 @@ export default function FinanceReconcile() {
             </div>
             <div className="text-xs text-slate-500">
               Nada foi lançado ainda. Confira e clique em Salvar para aplicar tudo.
+            </div>
+            <div
+              className={cn(
+                'mt-0.5 text-xs',
+                draftSync === 'local' ? 'font-medium text-warning' : 'text-slate-500',
+              )}
+            >
+              {draftSync === 'local'
+                ? 'Sem conexão com o servidor: por enquanto o rascunho ficou só neste aparelho.'
+                : draftSync === 'saving'
+                  ? 'Guardando o rascunho…'
+                  : `Rascunho guardado para toda a tesouraria${
+                      draftMeta?.updated_by_name
+                        ? ` · última mudança: ${draftMeta.updated_by_name}, ${whenText(draftMeta.updated)}`
+                        : ''
+                    }.`}
             </div>
           </div>
           <Button
