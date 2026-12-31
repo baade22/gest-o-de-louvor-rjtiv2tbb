@@ -24,13 +24,15 @@ import {
 } from '@/components/ui/dialog'
 import { FieldError } from '@/components/ui/field-error'
 
-export type ReauthPurpose = 'estornar' | 'pix' | 'exportar_membros'
+export type ReauthPurpose = 'estornar' | 'pix' | 'exportar_membros' | 'juntar_fichas'
 
 const TEXT: Record<ReauthPurpose, string> = {
   estornar: 'Estornar tira o lançamento dos saldos. Por segurança, digite a sua senha.',
   pix: 'A chave Pix é para onde vão as ofertas e inscrições. Por segurança, digite a sua senha.',
   exportar_membros:
     'A lista tem dados pessoais dos membros e a exportação fica registrada. Por segurança, digite a sua senha.',
+  juntar_fichas:
+    'Juntar fichas apaga a ficha repetida e não dá para desfazer. Por segurança, digite a sua senha.',
 }
 
 // Vale para a aba inteira: o servidor guarda a liberação por 5 minutos
@@ -57,8 +59,8 @@ export function useReauth() {
   const resolver = useRef<((ok: boolean) => void) | null>(null)
 
   const ensure = useCallback((p: ReauthPurpose, d = '') => {
-    // Exportar sempre pergunta (e registra); as outras valem pelos 5 minutos
-    if (p !== 'exportar_membros' && confirmedUntil > Date.now() + 10_000)
+    // Exportar e juntar fichas sempre perguntam; as outras valem pelos 5 minutos
+    if (p !== 'exportar_membros' && p !== 'juntar_fichas' && confirmedUntil > Date.now() + 10_000)
       return Promise.resolve(true)
     setPurpose(p)
     setDetail(d)

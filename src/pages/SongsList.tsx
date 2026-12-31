@@ -119,7 +119,7 @@ export default function SongsList() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-            Biblioteca de Músicas
+            Músicas
           </h1>
           <p className="text-sm text-slate-500 mt-0.5">
             Músicas, cifras, letras e tons da {currentChurch?.name}
@@ -130,7 +130,7 @@ export default function SongsList() {
           <Link to="/songs/new">
             <Button className="h-10 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-semibold gap-2 shadow-sm">
               <Plus className="h-4 w-4" />
-              Nova Música
+              Nova música
             </Button>
           </Link>
         )}

@@ -181,7 +181,7 @@ export default function AvisosContatos() {
         <div className="bg-white border border-red-200 rounded-2xl p-5 space-y-2">
           <p className="text-sm text-red-700">Não deu para abrir os contatos: {error}</p>
           <p className="text-xs text-slate-600">
-            Se for a primeira vez, confira no Skip se a migração 0102 foi aplicada.
+            Recarregue a página. Se continuar, a atualização do servidor ainda não terminou.
           </p>
         </div>
       ) : (

@@ -21,7 +21,7 @@ import {
   reasonGroupFor,
 } from '@/lib/membership'
 import { getLocalTodayYMD, toCalendarYMD } from '@/lib/dateUtils'
-import { ArrowLeft, Camera, Save, Trash2 } from 'lucide-react'
+import { AlertTriangle, ArrowLeft, Camera, Save, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -35,6 +35,10 @@ import {
 } from '@/components/ui/select'
 import { useToast } from '@/hooks/use-toast'
 import { PersonAvatar, errorMessage, usePhotoToken } from './shared'
+import { FieldError, fieldErrorId, fieldErrorRing } from '@/components/ui/field-error'
+import { fieldErrorsPt } from '@/lib/pocketbase/errors'
+import { REASON_LABEL, matchesFor, type PersonLike } from '@/lib/duplicates'
+import pb from '@/lib/pocketbase/client'
 
 // O Select do Radix não aceita valor vazio; usamos este marcador para "não informado".
 const NONE = '__none__'
@@ -157,6 +161,27 @@ export default function PersonForm() {
   const [statusDate, setStatusDate] = useState(getLocalTodayYMD())
   const [statusReason, setStatusReason] = useState('')
   const [statusNote, setStatusNote] = useState('')
+  const [errors, setErrors] = useState<Record<string, string>>({})
+  const clearError = (key: string) =>
+    setErrors((prev) => {
+      if (!prev[key]) return prev
+      const next = { ...prev }
+      delete next[key]
+      return next
+    })
+
+  // Outras fichas da igreja, para avisar de cadastro repetido (só os campos que comparam)
+  const [others, setOthers] = useState<PersonLike[]>([])
+  useEffect(() => {
+    if (!currentChurch) return
+    pb.collection('people')
+      .getFullList<PersonLike>({
+        filter: pb.filter('church_id = {:c}', { c: currentChurch.id }),
+        fields: 'id,name,document,email,phone,birth_date,status,user_id,created',
+      })
+      .then(setOthers)
+      .catch(() => setOthers([]))
+  }, [currentChurch])
 
   useEffect(() => {
     if (!id) return
@@ -192,8 +217,10 @@ export default function PersonForm() {
     return () => URL.revokeObjectURL(url)
   }, [photoFile])
 
-  const set = <K extends keyof FormState>(key: K, value: FormState[K]) =>
+  const set = <K extends keyof FormState>(key: K, value: FormState[K]) => {
+    clearError(String(key))
     setForm((prev) => ({ ...prev, [key]: value }))
+  }
 
   const handlePhoto = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
@@ -229,8 +256,17 @@ export default function PersonForm() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!currentChurch) return
-    if (!form.name.trim()) {
-      toast({ title: 'Informe o nome', variant: 'destructive' })
+    const found: Record<string, string> = {}
+    if (!form.name.trim()) found.name = 'Informe o nome completo.'
+    const mail = (form.email || '').trim()
+    if (mail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) found.email = 'Confira o e-mail.'
+    if (original && original.status !== form.status) {
+      if (!statusReason) found.status_reason = 'Escolha o motivo da mudança.'
+      if (!statusDate) found.status_date = 'Informe a data da mudança.'
+    }
+    setErrors(found)
+    if (Object.keys(found).length) {
+      document.getElementById(Object.keys(found)[0])?.focus()
       return
     }
 
@@ -256,14 +292,6 @@ export default function PersonForm() {
     }
 
     const statusChanged = !!original && original.status !== form.status
-    if (statusChanged && (!statusReason || !statusDate)) {
-      toast({
-        title: 'Informe o motivo da mudança de situação',
-        description: 'Ele fica registrado na linha do tempo da pessoa.',
-        variant: 'destructive',
-      })
-      return
-    }
 
     setIsSubmitting(true)
     try {
@@ -291,6 +319,8 @@ export default function PersonForm() {
       navigate(`/membros/${saved.id}`)
     } catch (err) {
       console.error('Falha ao salvar ficha:', err)
+      const byField = fieldErrorsPt(err)
+      if (Object.keys(byField).length) setErrors(byField)
       toast({
         title: 'Erro ao salvar',
         description: errorMessage(err, 'Não foi possível salvar a ficha. Tente novamente.'),
@@ -310,6 +340,20 @@ export default function PersonForm() {
   }
 
   const backTo = isEditing ? `/membros/${id}` : '/membros'
+  const dupes =
+    form.name.trim().length >= 3 || form.document || form.email || form.phone
+      ? matchesFor(
+          {
+            id: id || '',
+            name: form.name,
+            document: form.document,
+            email: form.email,
+            phone: form.phone,
+            birth_date: form.birth_date,
+          },
+          others,
+        )
+      : []
   const age = ageOn(form.birth_date, getLocalTodayYMD())
   const showWedding = ['CASADO', 'VIUVO', 'UNIAO_ESTAVEL'].includes(form.marital_status || '')
   const avatarPerson: Person = {
@@ -394,9 +438,12 @@ export default function PersonForm() {
                   value={form.name}
                   onChange={(e) => set('name', e.target.value)}
                   placeholder="Ex: Maria da Silva"
-                  className={inputClass}
-                  required
+                  aria-invalid={errors.name ? true : undefined}
+                  aria-describedby={errors.name ? fieldErrorId('name') : undefined}
+                  className={`${inputClass} ${fieldErrorRing(errors.name)}`}
+                  autoComplete="off"
                 />
+                <FieldError id="name" message={errors.name} />
               </Field>
               <Field
                 id="birth_date"
@@ -460,6 +507,49 @@ export default function PersonForm() {
           </div>
         </Section>
 
+        {dupes.length > 0 && (
+          <div
+            role="status"
+            className="rounded-2xl border border-warning/30 bg-warning-soft p-4 text-sm text-slate-800"
+          >
+            <p className="flex items-center gap-2 font-semibold">
+              <AlertTriangle className="h-4 w-4 shrink-0 text-warning" aria-hidden />
+              {dupes.length === 1
+                ? 'Parece que esta pessoa já tem ficha'
+                : `Há ${dupes.length} fichas parecidas com esta`}
+            </p>
+            <ul className="mt-2 space-y-1">
+              {dupes.slice(0, 3).map((d) => (
+                <li key={d.b.id} className="flex flex-wrap items-center gap-x-2">
+                  <Link
+                    to={`/membros/${d.b.id}`}
+                    target="_blank"
+                    className="font-semibold text-teal-800 underline underline-offset-2"
+                  >
+                    {d.b.name}
+                  </Link>
+                  <span className="text-xs text-slate-600">
+                    {d.reasons.map((r) => REASON_LABEL[r]).join(', ')}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-2 text-xs text-slate-600">
+              {isEditing ? (
+                <>
+                  Se for a mesma pessoa, junte as duas em{' '}
+                  <Link to="/membros/repetidas" className="font-semibold underline">
+                    Fichas repetidas
+                  </Link>
+                  .
+                </>
+              ) : (
+                'Se for a mesma pessoa, abra a ficha que já existe em vez de cadastrar de novo.'
+              )}
+            </p>
+          </div>
+        )}
+
         <Section title="Contato e endereço">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Field id="phone" label="Telefone / WhatsApp">
@@ -487,8 +577,11 @@ export default function PersonForm() {
                 value={form.email}
                 onChange={(e) => set('email', e.target.value)}
                 placeholder="maria@email.com"
-                className={inputClass}
+                aria-invalid={errors.email ? true : undefined}
+                aria-describedby={errors.email ? fieldErrorId('email') : undefined}
+                className={`${inputClass} ${fieldErrorRing(errors.email)}`}
               />
+              <FieldError id="email" message={errors.email} />
             </Field>
             <Field id="document" label="CPF (informe de contribuições e atas)">
               <Input
@@ -636,8 +729,21 @@ export default function PersonForm() {
                   movimentação do painel.
                 </p>
                 <Field id="status_reason" label="Motivo" required>
-                  <Select value={statusReason} onValueChange={setStatusReason}>
-                    <SelectTrigger id="status_reason" className={`${inputClass} bg-white`}>
+                  <Select
+                    value={statusReason}
+                    onValueChange={(v) => {
+                      clearError('status_reason')
+                      setStatusReason(v)
+                    }}
+                  >
+                    <SelectTrigger
+                      id="status_reason"
+                      aria-invalid={errors.status_reason ? true : undefined}
+                      aria-describedby={
+                        errors.status_reason ? fieldErrorId('status_reason') : undefined
+                      }
+                      className={`${inputClass} bg-white ${fieldErrorRing(errors.status_reason)}`}
+                    >
                       <SelectValue placeholder="Escolha" />
                     </SelectTrigger>
                     <SelectContent>
@@ -650,15 +756,20 @@ export default function PersonForm() {
                       )}
                     </SelectContent>
                   </Select>
+                  <FieldError id="status_reason" message={errors.status_reason} />
                 </Field>
                 <Field id="status_date" label="Data da mudança" required>
                   <Input
                     id="status_date"
                     type="date"
                     value={statusDate}
-                    onChange={(e) => setStatusDate(e.target.value)}
-                    className={`${inputClass} bg-white`}
+                    onChange={(e) => {
+                      clearError('status_date')
+                      setStatusDate(e.target.value)
+                    }}
+                    className={`${inputClass} bg-white ${fieldErrorRing(errors.status_date)}`}
                   />
+                  <FieldError id="status_date" message={errors.status_date} />
                 </Field>
                 <Field id="status_note" label="Observação">
                   <Input

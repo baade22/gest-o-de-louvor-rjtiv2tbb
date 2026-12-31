@@ -120,6 +120,7 @@ export const SECURITY_ACTIONS = [
   'PAINEL_BANCO_SENHA_ERRADA',
   'PIX_ALTERADO',
   'EXPORTOU_MEMBROS',
+  'JUNTOU_FICHAS',
 ]
 
 const list = (v: unknown) =>
@@ -195,6 +196,12 @@ export function describeAudit(row: AuditRow): {
       return {
         who,
         text: `baixou uma lista de membros${d.label ? `: ${String(d.label)}` : ''}`,
+        tone: 'warning',
+      }
+    case 'JUNTOU_FICHAS':
+      return {
+        who,
+        text: `juntou duas fichas repetidas${d.label ? `: ${String(d.label)}` : ''}`,
         tone: 'warning',
       }
     default:

@@ -222,3 +222,19 @@ export function getMemberGiving(slug: string): Promise<MemberGiving> {
   const q = slug ? `?slug=${encodeURIComponent(slug)}` : ''
   return pb.send<MemberGiving>(`/backend/v1/member/giving${q}`, { method: 'GET' })
 }
+
+export interface MemberMyData {
+  church: string
+  generated_at: string
+  ficha: { label: string; value: string }[]
+  family: { relation: string; name: string }[]
+  groups: { name: string; role: string }[]
+  timeline: { date: string; title: string; kind: string }[]
+  registrations: { event: string; date: string; attended: boolean }[]
+}
+
+/** Cópia do que a igreja guarda sobre a pessoa (LGPD). */
+export function getMemberMyData(slug: string): Promise<MemberMyData> {
+  const q = slug ? `?slug=${encodeURIComponent(slug)}` : ''
+  return pb.send<MemberMyData>(`/backend/v1/member/my-data${q}`, { method: 'GET' })
+}

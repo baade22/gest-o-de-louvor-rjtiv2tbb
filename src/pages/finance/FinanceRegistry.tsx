@@ -1,3 +1,4 @@
+import { maskCpf } from '@/lib/privacy'
 import { useReauth, withReauth } from '@/components/ReauthDialog'
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import {
@@ -313,7 +314,7 @@ const TABS: TabConfig[] = [
       { key: 'phone', label: 'Telefone' },
     ],
     summary: (r) =>
-      [r.document, r.pix_key && `PIX ${r.pix_key}`, r.phone].filter(Boolean).join(' · '),
+      [maskCpf(r.document), r.pix_key && `PIX ${r.pix_key}`, r.phone].filter(Boolean).join(' · '),
   },
   {
     key: 'fin_signers',
@@ -326,7 +327,8 @@ const TABS: TabConfig[] = [
       { key: 'title', label: 'Cargo', placeholder: 'Ex.: Tesoureira' },
       { key: 'document', label: 'CPF (opcional)' },
     ],
-    summary: (r) => [r.title, r.document && `CPF ${r.document}`].filter(Boolean).join(' · '),
+    summary: (r) =>
+      [r.title, r.document && `CPF ${maskCpf(r.document)}`].filter(Boolean).join(' · '),
   },
   {
     key: 'people',
@@ -339,7 +341,8 @@ const TABS: TabConfig[] = [
       { key: 'email', label: 'E-mail' },
       { key: 'document', label: 'CPF (para o informe de IR)' },
     ],
-    summary: (r) => [r.phone, r.email].filter(Boolean).join(' · '),
+    summary: (r) =>
+      [r.phone, r.email, r.document && `CPF ${maskCpf(r.document)}`].filter(Boolean).join(' · '),
   },
 ]
 
@@ -774,8 +777,7 @@ function ChurchDataTab({ churchId, canEdit }: { churchId: string; canEdit: boole
     const pixFields = ['pix_key', 'pix_key_type', 'pix_name', 'pix_city'] as const
     const pixChanged = pixFields.some(
       (k) =>
-        (data[k] || '') !== ((current?.[k] as string) || '') &&
-        (k === 'pix_key' || !!data.pix_key),
+        (data[k] || '') !== ((current?.[k] as string) || '') && (k === 'pix_key' || !!data.pix_key),
     )
     setSaving(true)
     try {

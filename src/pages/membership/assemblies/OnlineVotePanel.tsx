@@ -1,3 +1,4 @@
+import { maskCpf } from '@/lib/privacy'
 import React, { useCallback, useEffect, useState } from 'react'
 import {
   listOnlineBallots,
@@ -293,7 +294,9 @@ export default function OnlineVotePanel({ ctx }: { ctx: AssemblyCtx }) {
                     {rows.map((r) => (
                       <tr key={r.id} className="text-slate-700">
                         <td className="py-1.5 pr-2">{r.name}</td>
-                        <td className="py-1.5 pr-2 whitespace-nowrap">{r.cpf || '—'}</td>
+                        <td className="py-1.5 pr-2 whitespace-nowrap">
+                          {r.cpf ? maskCpf(r.cpf) : '—'}
+                        </td>
                         <td className="py-1.5 pr-2 whitespace-nowrap">{r.when}</td>
                         <td className="py-1.5 whitespace-nowrap">{r.ip || '—'}</td>
                       </tr>
