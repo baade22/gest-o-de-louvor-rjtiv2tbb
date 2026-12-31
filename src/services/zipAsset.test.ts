@@ -7,9 +7,9 @@ describe('LouvorFlow Agent ZIP Asset Verification', () => {
     // Executa buildZipScript para garantir compilação do Agent e regeneração do ZIP antes dos testes
     await import('../buildZipScript.mjs')
   })
-  it('confirma existência e integridade do LouvorFlow-Agent-0.0.51.zip em public/', () => {
-    const publicZip = path.resolve(process.cwd(), 'public/LouvorFlow-Agent-0.0.51.zip')
-    expect(fs.existsSync(publicZip), 'LouvorFlow-Agent-0.0.51.zip deve existir em public/').toBe(
+  it('confirma existência e integridade do LouvorFlow-Agent-0.0.52.zip em public/', () => {
+    const publicZip = path.resolve(process.cwd(), 'public/LouvorFlow-Agent-0.0.52.zip')
+    expect(fs.existsSync(publicZip), 'LouvorFlow-Agent-0.0.52.zip deve existir em public/').toBe(
       true,
     )
 

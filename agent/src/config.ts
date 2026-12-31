@@ -32,12 +32,22 @@ export function loadConfig(): AgentConfig {
     if (fs.existsSync(CONFIG_FILE)) {
       const raw = fs.readFileSync(CONFIG_FILE, 'utf-8')
       const parsed = JSON.parse(raw)
-      return { ...DEFAULT_CONFIG, ...parsed }
+      return withInstallerUrl({ ...DEFAULT_CONFIG, ...parsed })
     }
   } catch (err: any) {
     console.error('[AgentConfig] Erro ao carregar agent.config.json:', err.message)
   }
-  return { ...DEFAULT_CONFIG }
+  return withInstallerUrl({ ...DEFAULT_CONFIG })
+}
+
+/**
+ * Instalado pelo LouvorFlow-Agent-Setup.exe, o servidor é sempre o do instalador (produção ou
+ * teste), mesmo que a configuração importada do Agent antigo aponte para outro endereço.
+ */
+export function withInstallerUrl(config: AgentConfig): AgentConfig {
+  const url = process.env.LOUVORFLOW_URL
+  if (process.env.LOUVORFLOW_SUPERVISIONADO === '1' && url) return { ...config, saasUrl: url }
+  return config
 }
 
 export function saveConfig(updates: Partial<AgentConfig>): AgentConfig {

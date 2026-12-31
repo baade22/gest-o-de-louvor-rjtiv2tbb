@@ -46,6 +46,8 @@ export class LouvorFlowAgent {
   private holyrics: HolyricsClient
   private isRunning = false
   private pollTimer: NodeJS.Timeout | null = null
+  /** Comandos em execução agora (o atualizador espera zerar antes de reiniciar). */
+  private busyCount = 0
   private heartbeatTimer: NodeJS.Timeout | null = null
   private youtubeRunning = new Set<string>()
   private youtubeQueue: Promise<unknown> = Promise.resolve()
@@ -147,7 +149,7 @@ export class LouvorFlowAgent {
           pairing_code: code,
           machine_name: this.config.machineName || os.hostname(),
           platform: `${os.platform()} ${os.arch()}`,
-          version: '0.0.51',
+          version: '0.0.52',
           api_port: this.config.holyricsPort,
         }),
       })
@@ -261,6 +263,11 @@ export class LouvorFlowAgent {
     this.sendHeartbeat().catch(() => {})
   }
 
+  /** true enquanto algum comando (inclusive download do YouTube) está rodando. */
+  public isBusy() {
+    return this.busyCount > 0 || this.youtubeRunning.size > 0
+  }
+
   public stop() {
     this.isRunning = false
     if (this.heartbeatTimer) clearInterval(this.heartbeatTimer)
@@ -293,7 +300,7 @@ export class LouvorFlowAgent {
         },
         body: JSON.stringify({
           agent_id: this.config.agentId,
-          version: '0.0.51',
+          version: '0.0.52',
           holyrics_detected: this.holyricsDetected,
           holyrics_version: this.holyricsVersion || '',
           api_port: this.config.holyricsPort,
@@ -349,7 +356,12 @@ export class LouvorFlowAgent {
             .finally(() => this.youtubeRunning.delete(cmd.command_id))
           continue
         }
-        await this.executeCommand(cmd)
+        this.busyCount++
+        try {
+          await this.executeCommand(cmd)
+        } finally {
+          this.busyCount--
+        }
       }
     } catch (err: any) {
       // Falha de rede silenciosa com retry no próximo intervalo

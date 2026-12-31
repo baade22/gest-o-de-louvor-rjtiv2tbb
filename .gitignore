@@ -52,3 +52,7 @@ core.[0-9]*
 # Artefatos gerados pelos testes
 agent_temp/
 src/agentDistDump.json
+
+# Atualização automática e instalador do Agent (gerados no build: agent/instalador/construir.mjs)
+public/agent/
+public/LouvorFlow-Agent-Setup.exe

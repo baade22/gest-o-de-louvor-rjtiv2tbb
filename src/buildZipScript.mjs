@@ -142,7 +142,7 @@ function collectFiles(dir, baseDir = '') {
     const relPath = path.join(baseDir, item)
     const stat = fs.statSync(fullPath)
     if (stat.isDirectory()) {
-      if (item === 'node_modules' || item === '.git') continue
+      if (['node_modules', '.git', 'instalador', 'tools', 'agent_temp'].includes(item)) continue
       results.push(...collectFiles(fullPath, relPath))
     } else {
       if (
