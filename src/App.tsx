@@ -19,6 +19,7 @@ import EventsList from '@/pages/EventsList'
 import EventForm from '@/pages/EventForm'
 import EventScaleDetail from '@/pages/EventScaleDetail'
 import MyScales from '@/pages/MyScales'
+import ChurchAgenda from '@/pages/ChurchAgenda'
 import MusiciansList from '@/pages/MusiciansList'
 import MusicianForm from '@/pages/MusicianForm'
 import RolesManagement from '@/pages/RolesManagement'
@@ -274,6 +275,16 @@ const App = () => (
             {/* Links antigos para o culto (/events/:id) abrem a Central do culto */}
             <Route path="/events/:id" element={<EventRedirect />} />
 
+            {/* Agenda única: cultos e eventos juntos (cada parte conforme o acesso) */}
+            <Route
+              path="/agenda"
+              element={
+                <RequireAuth>
+                  <ChurchAgenda />
+                </RequireAuth>
+              }
+            />
+
             {/* Minhas Escalas */}
             <Route
               path="/minhas-escalas"
@@ -484,7 +495,9 @@ const App = () => (
             <Route
               path="/financeiro/meus-cartoes"
               element={
-                <RequireAuth requirePermission={['financeiro.cartoes.portador', 'financeiro.cartoes.ver']}>
+                <RequireAuth
+                  requirePermission={['financeiro.cartoes.portador', 'financeiro.cartoes.ver']}
+                >
                   <MyCardPurchases />
                 </RequireAuth>
               }
