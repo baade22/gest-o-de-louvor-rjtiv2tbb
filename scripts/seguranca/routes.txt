@@ -100,3 +100,4 @@ POST, /backend/v1/signup
 POST, /backend/v1/site/event 
 POST, /backend/v1/site/options 
 POST, /backend/v1/whatsapp/inbound/{token} 
+ GET, /backend/v1/public/member/challenge 

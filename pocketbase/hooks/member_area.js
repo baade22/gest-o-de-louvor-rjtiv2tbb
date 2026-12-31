@@ -33,6 +33,33 @@ routerAdd('POST', '/backend/v1/public/member/code', (e) => {
   const body = e.requestInfo().body || {}
   if (String(body.website || '') !== '') return e.json(200, { sent: true, channel: 'WHATSAPP' })
 
+  // Desafio anti-robô (Cloudflare Turnstile, grátis). Liga sozinho quando o servidor tem
+  // TURNSTILE_SECRET e TURNSTILE_SITE_KEY; sem as duas, segue como antes. Vem antes de procurar o contato, para que
+  // ninguém descubra em massa quais números são de membros (31/12/2026).
+  const tsSecret = String($os.getenv('TURNSTILE_SECRET') || '').trim()
+  if (tsSecret && String($os.getenv('TURNSTILE_SITE_KEY') || '').trim()) {
+    const tsToken = String(body.turnstile || '').trim()
+    let tsOk = false
+    if (tsToken && tsToken.length <= 2048) {
+      try {
+        const res = $http.send({
+          url: 'https://challenges.cloudflare.com/turnstile/v0/siteverify',
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ secret: tsSecret, response: tsToken, remoteip: e.realIP() }),
+          timeout: 10,
+        })
+        tsOk = res.statusCode === 200 && !!(res.json && res.json.success)
+      } catch (_) {}
+    }
+    if (!tsOk) {
+      return e.json(400, {
+        challenge: true,
+        message: 'Não conseguimos confirmar que é você. Espere a verificação e tente de novo.',
+      })
+    }
+  }
+
   const slug = String(body.slug || '')
     .trim()
     .toLowerCase()
@@ -261,6 +288,13 @@ routerAdd('POST', '/backend/v1/public/member/code', (e) => {
     return e.json(500, { message: 'Não foi possível concluir agora. Tente de novo.' })
   }
   return e.json(200, { sent: true, channel: channel, sent_to: sentTo })
+})
+
+// Chave pública do desafio anti-robô (vazia = desligado)
+routerAdd('GET', '/backend/v1/public/member/challenge', (e) => {
+  const key = String($os.getenv('TURNSTILE_SITE_KEY') || '').trim()
+  const on = !!String($os.getenv('TURNSTILE_SECRET') || '').trim()
+  return e.json(200, { site_key: on && key ? key : '' })
 })
 
 routerAdd('POST', '/backend/v1/public/member/verify', (e) => {

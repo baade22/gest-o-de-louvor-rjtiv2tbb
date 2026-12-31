@@ -95,10 +95,14 @@ export function memberError(err: unknown): MemberApiError {
 
 type Contact = { phone?: string; email?: string }
 
-export function requestMemberCode(slug: string, contact: Contact): Promise<MemberCodeResult> {
+export function requestMemberCode(
+  slug: string,
+  contact: Contact,
+  turnstile?: string,
+): Promise<MemberCodeResult> {
   return pb.send<MemberCodeResult>('/backend/v1/public/member/code', {
     method: 'POST',
-    body: { slug, ...contact },
+    body: { slug, ...contact, ...(turnstile ? { turnstile } : {}) },
   })
 }
 

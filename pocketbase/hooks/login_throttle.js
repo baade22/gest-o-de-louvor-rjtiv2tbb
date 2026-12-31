@@ -1,13 +1,13 @@
 // Trava de login contra força-bruta (ver migração 0085).
 //
-// Após MAX_FAILS senhas erradas seguidas para o MESMO e-mail, bloqueia novas
-// tentativas desse e-mail por LOCK_MINUTES. O contador zera sozinho se o e-mail
-// ficar WINDOW_MINUTES sem errar. Um login certo zera na hora.
-//
-// A chave é o e-mail (nunca o IP): atrás do proxy do Skip o IP pode ser o mesmo
-// para todos, e travar por IP derrubaria o login de todos juntos (ver 0042).
-// Travar por e-mail no máximo atrasa quem está sob ataque naquela conta — nunca
-// o resto da igreja — e corta a força-bruta de senha.
+// Duas contas, no mesmo login_attempts:
+// - e-mail + IP: após 10 senhas erradas do MESMO IP para o MESMO e-mail, esse IP fica 15
+//   minutos sem tentar aquele e-mail. Quem está em outro lugar (a própria pessoa) continua
+//   entrando: antes a trava era só por e-mail e qualquer um travava a conta de outra pessoa
+//   de propósito (red team, 31/12/2026). O IP agora é o real (Cloudflare + Caddy, PR #142).
+// - e-mail de todos os IPs: 50 erradas em 15 minutos travam o e-mail para todos, contra
+//   força-bruta espalhada por muitos IPs.
+// O contador zera sozinho depois de 15 minutos sem errar. Um login certo zera os dois.
 //
 // Observação 1: o hook roda ANTES da validação. Se o e-mail nem existe, ainda
 // contamos a tentativa, o que também barra varredura de e-mails.
@@ -16,48 +16,49 @@
 // arquivo é visível aqui dentro.
 
 onRecordAuthWithPasswordRequest((e) => {
-  const MAX_FAILS = 10 // tentativas erradas antes de travar
   const LOCK_MS = 15 * 60 * 1000 // tempo travado
   const WINDOW_MS = 15 * 60 * 1000 // janela que zera o contador se ficou quieto
+  const MSG =
+    'Muitas tentativas de login para esta conta. Aguarde alguns minutos e tente novamente.'
 
-  const ident = String(e.identity || '')
+  const email = String(e.identity || '')
     .trim()
     .toLowerCase()
 
   // sem identificador: deixa o PocketBase responder o erro normal
-  if (!ident) {
+  if (!email) {
     e.next()
     return
   }
 
-  const now = Date.now()
-
-  let rec = null
+  let ip = ''
   try {
-    rec = $app.findFirstRecordByData('login_attempts', 'ident', ident)
-  } catch (_) {
-    rec = null
-  }
-
-  // já travado?
-  if (rec) {
-    const lockedUntil = rec.getFloat('locked_until') || 0
-    if (lockedUntil > now) {
-      throw new ApiError(
-        429,
-        'Muitas tentativas de login para esta conta. Aguarde alguns minutos e tente novamente.',
-        null,
-      )
+    ip = String(e.realIP() || '')
+  } catch (_) {}
+  const now = Date.now()
+  // A conta antiga (só o e-mail) vira a conta de todos os IPs
+  const keys = [
+    { ident: ('ip:' + ip + '|' + email).slice(0, 255), max: 10 },
+    { ident: email, max: 50 },
+  ]
+  const find = (ident) => {
+    try {
+      return $app.findFirstRecordByData('login_attempts', 'ident', ident)
+    } catch (_) {
+      return null
     }
   }
+  for (const k of keys) {
+    k.rec = find(k.ident)
+    if (k.rec && (k.rec.getFloat('locked_until') || 0) > now) throw new ApiError(429, MSG, null)
+  }
 
-  const registerFailure = () => {
+  const registerFailure = (k) => {
     try {
-      let r = rec
+      let r = k.rec
       if (!r) {
-        const col = $app.findCollectionByNameOrId('login_attempts')
-        r = new Record(col)
-        r.set('ident', ident)
+        r = new Record($app.findCollectionByNameOrId('login_attempts'))
+        r.set('ident', k.ident)
         r.set('fails', 0)
       }
       const last = r.getFloat('last_fail') || 0
@@ -68,7 +69,7 @@ onRecordAuthWithPasswordRequest((e) => {
       r.set('fails', fails)
       r.set('last_fail', now)
       let lockedNow = false
-      if (fails >= MAX_FAILS) {
+      if (fails >= k.max) {
         r.set('locked_until', now + LOCK_MS)
         lockedNow = true
       }
@@ -80,26 +81,20 @@ onRecordAuthWithPasswordRequest((e) => {
     }
   }
 
-  let failed = false
   try {
     e.next()
   } catch (err) {
-    failed = true
-    const lockedNow = registerFailure()
-    if (lockedNow) {
-      throw new ApiError(
-        429,
-        'Muitas tentativas de login para esta conta. Aguarde alguns minutos e tente novamente.',
-        null,
-      )
-    }
+    let lockedNow = false
+    for (const k of keys) if (registerFailure(k)) lockedNow = true
+    if (lockedNow) throw new ApiError(429, MSG, null)
     throw err // mantém a resposta original (ex.: 400 credencial inválida)
   }
 
   // login certo: zera o histórico de falhas
-  if (!failed && rec) {
+  for (const k of keys) {
+    if (!k.rec) continue
     try {
-      $app.delete(rec)
+      $app.delete(k.rec)
     } catch (_) {
       /* sem problema */
     }
