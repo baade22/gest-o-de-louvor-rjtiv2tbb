@@ -27,6 +27,7 @@ import {
 } from 'lucide-react'
 import { useAuth } from '@/contexts/AuthContext'
 import { useToast } from '@/hooks/use-toast'
+import { UNDO_MS, undoAction } from '@/components/UndoAction'
 import { cn } from '@/lib/utils'
 import { formatCents } from '@/lib/money'
 import { decodeOfx, parseOfx } from '@/lib/ofx'
@@ -1197,7 +1198,22 @@ export default function FinanceReconcile() {
           <Button
             variant="outline"
             disabled={saving}
-            onClick={() => unstage(Object.keys(drafts))}
+            onClick={() => {
+              // Descartar sem perguntar, mas com "Desfazer" no aviso
+              const prev = { ...drafts }
+              const acc = accountId
+              unstage(Object.keys(prev))
+              toast({
+                title: 'Rascunho descartado',
+                description: `${Object.keys(prev).length} ${Object.keys(prev).length === 1 ? 'decisão saiu' : 'decisões saíram'} do rascunho. Nada foi lançado.`,
+                duration: UNDO_MS,
+                action: undoAction(() =>
+                  setDraft((cur) =>
+                    cur.accountId === acc ? { accountId: acc, items: { ...prev, ...cur.items } } : cur,
+                  ),
+                ),
+              })
+            }}
             className="flex-1 rounded-lg font-semibold sm:flex-none"
           >
             Descartar
@@ -2095,7 +2111,18 @@ function RulesDialog({
                   <Switch
                     checked={r.auto}
                     disabled={!canEdit || busy === r.id}
-                    onCheckedChange={(on) => act(r.id, () => setReconcileRuleAuto(r.id, on))}
+                    onCheckedChange={(on) =>
+                      act(r.id, async () => {
+                        await setReconcileRuleAuto(r.id, on)
+                        toast({
+                          title: on ? 'Vai conciliar sozinho' : 'Não concilia mais sozinho',
+                          duration: UNDO_MS,
+                          action: undoAction(() =>
+                            act(r.id, () => setReconcileRuleAuto(r.id, !on)),
+                          ),
+                        })
+                      })
+                    }
                     aria-label="Conciliar sozinho"
                   />
                   Conciliar sozinho

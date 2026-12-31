@@ -136,7 +136,7 @@ routerAdd(
         log.set('user_id', e.auth.id)
         log.set('action', what)
         log.set('entity_type', 'admin_panel')
-        log.set('entity_id', '')
+        log.set('entity_id', membership.getString('church_id')) // entity_id é obrigatório em audit_logs
         log.set('details', {
           by_name: e.auth.getString('name') || e.auth.getString('email'),
           ip: ip,

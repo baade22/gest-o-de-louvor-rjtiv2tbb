@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { getErrorMessage, portugueseServerMessage } from './errors'
+import { ClientResponseError } from 'pocketbase'
+import { fieldErrorsPt, getErrorMessage, portugueseServerMessage } from './errors'
 
 describe('portugueseServerMessage', () => {
   it('traduz as mensagens padrão do PocketBase', () => {
@@ -25,5 +26,27 @@ describe('portugueseServerMessage', () => {
   it('getErrorMessage nunca devolve inglês genérico', () => {
     expect(getErrorMessage(new Error('Load failed'))).toMatch(/Sem conexão/)
     expect(getErrorMessage('x')).toBe('Algo deu errado. Tente de novo.')
+  })
+})
+
+describe('fieldErrorsPt', () => {
+  it('traduz os códigos de validação e mantém o que já está em português', () => {
+    const err = new ClientResponseError({
+      status: 400,
+      response: {
+        message: 'Failed to create record.',
+        data: {
+          amount_cents: { code: 'validation_required', message: 'Cannot be blank.' },
+          category_id: { code: 'x', message: 'Categoria de saída não serve para entrada.' },
+          foo: { code: 'weird', message: 'Something odd.' },
+        },
+      },
+    })
+    expect(fieldErrorsPt(err)).toEqual({
+      amount_cents: 'Preencha este campo.',
+      category_id: 'Categoria de saída não serve para entrada.',
+      foo: 'Confira este campo.',
+    })
+    expect(fieldErrorsPt(new Error('x'))).toEqual({})
   })
 })

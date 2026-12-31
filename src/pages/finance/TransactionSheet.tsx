@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { brtDay } from '@/lib/bankStatement'
 import { MoneyEcho } from '@/components/MoneyEcho'
+import { FieldError, fieldErrorId, fieldErrorRing } from '@/components/ui/field-error'
+import { fieldErrorsPt } from '@/lib/pocketbase/errors'
 import {
   ArrowDownLeft,
   ArrowLeftRight,
@@ -150,9 +152,12 @@ export function TransactionSheet({
     (c) => c.status === "ATIVA" || c.id === form.campaign_id,
   );
 
+  // Erros por campo (aparecem embaixo de cada um, revisão de design etapa 4)
+  const [errors, setErrors] = useState<Record<string, string>>({});
   useEffect(() => {
     if (!open) return;
     setFile(null);
+    setErrors({});
     if (editing) {
       setForm({
         type: editing.type,
@@ -200,8 +205,16 @@ export function TransactionSheet({
   const isContribution =
     form.type === "ENTRADA" && Boolean(category?.is_contribution);
 
-  const set = (patch: Partial<typeof form>) =>
+  const set = (patch: Partial<typeof form>) => {
     setForm((f) => ({ ...f, ...patch }));
+    setErrors((prev) => {
+      const keys = Object.keys(patch);
+      if (!keys.some((k) => prev[k])) return prev;
+      const next = { ...prev };
+      for (const k of keys) delete next[k];
+      return next;
+    });
+  };
 
   const switchType = (type: FinTransactionType) => {
     if (type === form.type) return;
@@ -233,37 +246,27 @@ export function TransactionSheet({
   const handleSave = async (e: React.SyntheticEvent, keepOpen = false) => {
     e.preventDefault();
     const cents = parseMoneyToCents(form.amount);
-    if (!cents || cents <= 0) {
-      toast({
-        title: "Informe o valor",
-        description: "Ex.: 150,00",
-        variant: "destructive",
-      });
-      return;
-    }
-    if (!form.account_id) {
-      toast({ title: "Escolha a conta", variant: "destructive" });
-      return;
-    }
+    const found: Record<string, string> = {};
+    if (!cents || cents <= 0) found.amount = "Informe o valor. Ex.: 150,00";
+    if (!form.date) found.date = "Informe a data.";
+    if (!form.account_id) found.account_id = "Escolha a conta.";
     if (
       isTransfer &&
       (!form.to_account_id || form.to_account_id === form.account_id)
-    ) {
-      toast({ title: "Escolha a conta de destino", variant: "destructive" });
+    )
+      found.to_account_id = "Escolha a conta de destino.";
+    if (!isTransfer && !form.category_id)
+      found.category_id = "Escolha a categoria.";
+    if (isContribution && !form.is_anonymous && !form.person_id)
+      found.person_id = "Escolha a pessoa ou marque como anônimo.";
+    if (Object.keys(found).length) {
+      setErrors(found);
+      const first = document.getElementById(`fin-${Object.keys(found)[0]}`);
+      first?.scrollIntoView({ behavior: "smooth", block: "center" });
+      first?.focus?.();
       return;
     }
-    if (!isTransfer && !form.category_id) {
-      toast({ title: "Escolha a categoria", variant: "destructive" });
-      return;
-    }
-    if (isContribution && !form.is_anonymous && !form.person_id) {
-      toast({
-        title: "Quem contribuiu?",
-        description: "Escolha a pessoa ou marque como anônimo.",
-        variant: "destructive",
-      });
-      return;
-    }
+    setErrors({});
 
     const input: TransactionInput = {
       type: form.type,
@@ -348,6 +351,12 @@ export function TransactionSheet({
       }
     } catch (err) {
       console.error(err);
+      // O servidor também diz qual campo está errado: mostra embaixo dele
+      const server = fieldErrorsPt(err);
+      const mapped: Record<string, string> = {};
+      for (const [k, v] of Object.entries(server))
+        mapped[k === "amount_cents" ? "amount" : k] = v;
+      if (Object.keys(mapped).length) setErrors(mapped);
       toast({
         title: "Não foi possível salvar",
         description: errorMessage(err, "Tente de novo em instantes."),
@@ -430,9 +439,12 @@ export function TransactionSheet({
                 placeholder="0,00"
                 value={form.amount}
                 onChange={(e) => set({ amount: e.target.value })}
-                className="h-12 rounded-lg text-xl font-bold"
+                aria-invalid={!!errors.amount}
+                aria-describedby={errors.amount ? fieldErrorId("fin-amount") : undefined}
+                className={cn("h-12 rounded-lg text-xl font-bold", fieldErrorRing(errors.amount))}
               />
               <MoneyEcho value={form.amount} />
+              <FieldError id="fin-amount" message={errors.amount} />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="fin-date" className={fieldLabel}>
@@ -443,8 +455,10 @@ export function TransactionSheet({
                 type="date"
                 value={form.date}
                 onChange={(e) => set({ date: e.target.value })}
-                className="h-12 rounded-lg"
+                aria-invalid={!!errors.date}
+                className={cn("h-12 rounded-lg", fieldErrorRing(errors.date))}
               />
+              <FieldError id="fin-date" message={errors.date} />
             </div>
           </div>
 
@@ -456,7 +470,11 @@ export function TransactionSheet({
                   value={form.account_id}
                   onValueChange={(v) => set({ account_id: v })}
                 >
-                  <SelectTrigger className="h-10 rounded-lg">
+                  <SelectTrigger
+                    id="fin-account_id"
+                    aria-invalid={!!errors.account_id}
+                    className={cn("h-10 rounded-lg", fieldErrorRing(errors.account_id))}
+                  >
                     <SelectValue placeholder="Origem" />
                   </SelectTrigger>
                   <SelectContent>
@@ -474,7 +492,11 @@ export function TransactionSheet({
                   value={form.to_account_id}
                   onValueChange={(v) => set({ to_account_id: v })}
                 >
-                  <SelectTrigger className="h-10 rounded-lg">
+                  <SelectTrigger
+                    id="fin-to_account_id"
+                    aria-invalid={!!errors.to_account_id}
+                    className={cn("h-10 rounded-lg", fieldErrorRing(errors.to_account_id))}
+                  >
                     <SelectValue placeholder="Destino" />
                   </SelectTrigger>
                   <SelectContent>
@@ -488,6 +510,8 @@ export function TransactionSheet({
                   </SelectContent>
                 </Select>
               </div>
+              <FieldError id="fin-account_id" message={errors.account_id} />
+              <FieldError id="fin-to_account_id" message={errors.to_account_id} />
               <p className="col-span-2 text-xs text-slate-500">
                 Ex.: depósito do dinheiro do caixa no banco. Não conta como
                 entrada nem saída.
@@ -500,7 +524,11 @@ export function TransactionSheet({
                 value={form.category_id}
                 onValueChange={(v) => set({ category_id: v })}
               >
-                <SelectTrigger className="h-10 rounded-lg">
+                <SelectTrigger
+                  id="fin-category_id"
+                  aria-invalid={!!errors.category_id}
+                  className={cn("h-10 rounded-lg", fieldErrorRing(errors.category_id))}
+                >
                   <SelectValue placeholder="Escolha a categoria" />
                 </SelectTrigger>
                 <SelectContent>
@@ -511,6 +539,7 @@ export function TransactionSheet({
                   ))}
                 </SelectContent>
               </Select>
+              <FieldError id="fin-category_id" message={errors.category_id} />
               {categories.length === 0 && (
                 <p className="text-xs text-amber-700">
                   Nenhuma categoria de{" "}
@@ -562,6 +591,7 @@ export function TransactionSheet({
                   createLabel="Cadastrar pessoa"
                 />
               )}
+              <FieldError id="fin-person_id" message={errors.person_id} />
             </div>
           )}
 

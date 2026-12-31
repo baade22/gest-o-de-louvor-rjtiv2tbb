@@ -15,6 +15,7 @@ import pb from '@/lib/pocketbase/client'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { useToast } from '@/hooks/use-toast'
+import { UNDO_MS, undoAction } from '@/components/UndoAction'
 import { cn } from '@/lib/utils'
 import { buildDefaultRunSheet, formatTime, parseTime, resolveMomentTimes } from '@/lib/runSheet'
 import type { EventItem, EventMoment, EventMomentKind, EventSong, MediaAsset } from '@/types'
@@ -141,6 +142,8 @@ export function RunSheet({
   }
 
   const remove = async (moment: EventMoment) => {
+    const linkedSongs = songs.filter((s) => s.moment_id === moment.id).map((s) => s.id)
+    const linkedMedias = medias.filter((m) => m.moment_id === moment.id).map((m) => m.id)
     await Promise.all([
       ...songs
         .filter((s) => s.moment_id === moment.id)
@@ -150,7 +153,37 @@ export function RunSheet({
         .map((m) => pb.collection('media_assets').update(m.id, { moment_id: '' })),
     ])
     await pb.collection('event_moments').delete(moment.id)
-    toast({ title: 'Momento removido do roteiro' })
+    toast({
+      title: 'Momento removido do roteiro',
+      duration: UNDO_MS,
+      // Desfazer: recria o momento com o mesmo id e devolve as músicas e mídias que estavam nele
+      action: undoAction(async () => {
+        try {
+          const { id, collectionId, collectionName, created, updated, expand, ...data } =
+            moment as EventMoment & Record<string, unknown>
+          void collectionId
+          void collectionName
+          void created
+          void updated
+          void expand
+          await pb.collection('event_moments').create({ id, ...data })
+          await Promise.all([
+            ...linkedSongs.map((sid) => pb.collection('event_songs').update(sid, { moment_id: id })),
+            ...linkedMedias.map((mid) =>
+              pb.collection('media_assets').update(mid, { moment_id: id }),
+            ),
+          ])
+          toast({ title: 'Momento de volta no roteiro' })
+        } catch (err: any) {
+          toast({
+            title: 'Não foi possível desfazer',
+            description: err?.message,
+            variant: 'destructive',
+          })
+        }
+        onChanged()
+      }),
+    })
     onChanged()
   }
 

@@ -1,5 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { MoneyEcho } from '@/components/MoneyEcho'
+import { Money } from '@/components/ui/money'
+import { StatusBadge as UiStatusBadge } from '@/components/ui/status-badge'
+import { useReauth, withReauth } from '@/components/ReauthDialog'
+import { FieldError, fieldErrorRing } from '@/components/ui/field-error'
+import { fieldErrorsPt } from '@/lib/pocketbase/errors'
 import { useSearchParams } from 'react-router-dom'
 import {
   AlertTriangle,
@@ -455,6 +460,23 @@ export default function FinanceBills() {
                       >
                         {counterpartOf(bill)}
                       </span>
+                      {bill.status === 'PAGO' ? (
+                        <UiStatusBadge tone="success" icon={CheckCircle2} className="shrink-0 px-2 py-0 text-[11px]">
+                          {w.paidPlural.replace(/s$/, '')}
+                        </UiStatusBadge>
+                      ) : bill.status === 'CANCELADO' ? (
+                        <UiStatusBadge tone="neutral" className="shrink-0 px-2 py-0 text-[11px]">
+                          Cancelada
+                        </UiStatusBadge>
+                      ) : due.late ? (
+                        <UiStatusBadge tone="danger" icon={AlertTriangle} className="shrink-0 px-2 py-0 text-[11px]">
+                          Vencida
+                        </UiStatusBadge>
+                      ) : (bill.settled_cents || 0) > 0 ? (
+                        <UiStatusBadge tone="warning" className="shrink-0 px-2 py-0 text-[11px]">
+                          Em parte
+                        </UiStatusBadge>
+                      ) : null}
                       {bill.recurrence_group && (
                         <Repeat className="h-3.5 w-3.5 shrink-0 text-slate-500" />
                       )}
@@ -487,14 +509,18 @@ export default function FinanceBills() {
                       {sub.length > 0 && ` · ${sub.join(' · ')}`}
                     </div>
                   </div>
-                  <div className="shrink-0 text-right font-semibold tabular-nums text-slate-900 sm:w-28">
-                    {formatCents(
-                      bill.status === 'PAGO'
-                        ? bill.paid_amount_cents || bill.amount_cents
-                        : bill.status === 'ABERTO'
-                          ? billRemaining(bill)
-                          : bill.amount_cents,
-                    )}
+                  <div className="shrink-0 text-right font-semibold text-slate-900 sm:w-28">
+                    <Money
+                      cents={
+                        bill.status === 'PAGO'
+                          ? bill.paid_amount_cents || bill.amount_cents
+                          : bill.status === 'ABERTO'
+                            ? billRemaining(bill)
+                            : bill.amount_cents
+                      }
+                      tone="neutral"
+                      voided={bill.status === 'CANCELADO'}
+                    />
                   </div>
                   {canEdit && open && (
                     <Button
@@ -660,10 +686,22 @@ function BillSheet({
   const [saving, setSaving] = useState(false)
   const w = words(kind)
   const isPay = kind === 'PAGAR'
-  const set = (patch: Partial<typeof form>) => setForm((f) => ({ ...f, ...patch }))
+  // Erros por campo, embaixo de cada um (revisão de design etapa 4)
+  const [errors, setErrors] = useState<Record<string, string>>({})
+  const set = (patch: Partial<typeof form>) => {
+    setForm((f) => ({ ...f, ...patch }))
+    setErrors((prev) => {
+      const keys = Object.keys(patch)
+      if (!keys.some((k) => prev[k])) return prev
+      const next = { ...prev }
+      for (const k of keys) delete next[k]
+      return next
+    })
+  }
 
   useEffect(() => {
     if (!open) return
+    setErrors({})
     setFile(null)
     if (editing) {
       setForm({
@@ -736,22 +774,19 @@ function BillSheet({
       whoName ||
       lookups.categories.find((c) => c.id === form.category_id)?.name ||
       ''
-    if (!description) {
-      toast({
-        title: 'Informe o nome ou o histórico',
-        description: 'Ex.: Conta de luz',
-        variant: 'destructive',
-      })
+    const found: Record<string, string> = {}
+    if (!description) found.description = 'Informe o histórico (ex.: Conta de luz) ou escolha o fornecedor.'
+    if (!cents || cents <= 0) found.amount = 'Informe o valor. Ex.: 150,00'
+    if (!form.due_date) found.due_date = 'Informe o vencimento.'
+    if (Object.keys(found).length) {
+      setErrors(found)
+      const ids: Record<string, string> = { description: 'bill-desc', amount: 'bill-amount', due_date: 'bill-due' }
+      const first = document.getElementById(ids[Object.keys(found)[0]])
+      first?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      first?.focus()
       return
     }
-    if (!cents || cents <= 0) {
-      toast({ title: 'Informe o valor', description: 'Ex.: 150,00', variant: 'destructive' })
-      return
-    }
-    if (!form.due_date) {
-      toast({ title: 'Informe o vencimento', variant: 'destructive' })
-      return
-    }
+    setErrors({})
     const input: BillInput = {
       kind,
       description,
@@ -794,6 +829,10 @@ function BillSheet({
       onOpenChange(false)
     } catch (err) {
       console.error(err)
+      const server = fieldErrorsPt(err)
+      const mapped: Record<string, string> = {}
+      for (const [k, v] of Object.entries(server)) mapped[k === 'amount_cents' ? 'amount' : k] = v
+      if (Object.keys(mapped).length) setErrors(mapped)
       toast({
         title: 'Não foi possível salvar',
         description: errorMessage(err, 'Tente de novo em instantes.'),
@@ -843,8 +882,10 @@ function BillSheet({
               placeholder={isPay ? 'Ex.: Conta de luz de outubro' : 'Ex.: Aluguel do salão'}
               value={form.description}
               onChange={(e) => set({ description: e.target.value })}
-              className="h-10 rounded-lg"
+              aria-invalid={!!errors.description}
+              className={cn('h-10 rounded-lg', fieldErrorRing(errors.description))}
             />
+            <FieldError id="bill-desc" message={errors.description} />
           </div>
 
           <div className="grid grid-cols-[1fr_150px] gap-3">
@@ -858,9 +899,11 @@ function BillSheet({
                 placeholder="0,00"
                 value={form.amount}
                 onChange={(e) => set({ amount: e.target.value })}
-                className="h-12 rounded-lg text-xl font-bold"
+                aria-invalid={!!errors.amount}
+                className={cn('h-12 rounded-lg text-xl font-bold', fieldErrorRing(errors.amount))}
               />
               <MoneyEcho value={form.amount} />
+              <FieldError id="bill-amount" message={errors.amount} />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="bill-due" className={fieldLabel}>
@@ -871,8 +914,10 @@ function BillSheet({
                 type="date"
                 value={form.due_date}
                 onChange={(e) => set({ due_date: e.target.value })}
-                className="h-12 rounded-lg"
+                aria-invalid={!!errors.due_date}
+                className={cn('h-12 rounded-lg', fieldErrorRing(errors.due_date))}
               />
+              <FieldError id="bill-due" message={errors.due_date} />
             </div>
           </div>
 
@@ -1147,6 +1192,7 @@ function SettleDialog({
 }) {
   const { toast } = useToast()
   const { confirm, dialog } = useConfirm()
+  const { ensure: ensureReauth, dialog: reauthDialog } = useReauth()
   const [date, setDate] = useState(getLocalTodayYMD())
   const [accountId, setAccountId] = useState('')
   const [discount, setDiscount] = useState('')
@@ -1292,7 +1338,10 @@ function SettleDialog({
       confirmLabel: 'Estornar',
       destructive: true,
       onConfirm: async () => {
-        await voidTransaction(tx.id, 'Baixa estornada no título')
+        const done = await withReauth(ensureReauth, 'estornar', () =>
+          voidTransaction(tx.id, 'Baixa estornada no título'),
+        )
+        if (!done) return
         toast({ title: 'Baixa estornada' })
         onSettled()
         onClose()
@@ -1554,6 +1603,7 @@ function SettleDialog({
           )}
         </DialogFooter>
         {dialog}
+        {reauthDialog}
       </DialogContent>
     </Dialog>
   )

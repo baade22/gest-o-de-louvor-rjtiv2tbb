@@ -332,7 +332,7 @@ export default function SecurityCenter() {
                     <span className="text-sm font-normal text-slate-500">últimos 7 dias</span>
                   </h2>
                   <p className="text-xs text-slate-500">
-                    Exclusões, mudanças de acesso, trocas de senha e o painel do banco de dados.
+                    Exclusões, acessos, senhas, chave Pix, listas de membros baixadas e o painel do banco de dados.
                   </p>
                 </div>
                 {audit === null ? (

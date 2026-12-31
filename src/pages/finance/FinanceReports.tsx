@@ -21,7 +21,7 @@ import { Link } from 'react-router-dom'
 import { useAuth } from '@/contexts/AuthContext'
 import { useToast } from '@/hooks/use-toast'
 import { cn } from '@/lib/utils'
-import { formatCents } from '@/lib/money'
+import { moneyText } from '@/components/ui/money'
 import { shiftMonth } from '@/lib/financeSummary'
 import { brtDay } from '@/lib/bankStatement'
 import {
@@ -411,7 +411,7 @@ export default function FinanceReports({ print }: { print?: ReportPrintPreset } 
   const period = periodLabel(from, to)
 
   const built = useMemo<Built>(() => {
-    const money = formatCents
+    const money = moneyText
     switch (report) {
       case 'dre': {
         const months = monthsBetween(from, to)

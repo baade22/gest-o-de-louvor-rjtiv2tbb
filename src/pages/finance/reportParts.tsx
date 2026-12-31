@@ -186,5 +186,6 @@ export function treeName(line: Pick<TreeLine, 'name' | 'code' | 'depth'>) {
 export const indent = (depth: number) => ({ paddingLeft: `${6 + depth * 14}px` })
 
 const NUM = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-/** Valor sem "R$", como nas colunas dos relatórios do Eklesia: 1.234,56 e -1.234,56. */
-export const num = (cents: number) => NUM.format((cents || 0) / 100)
+/** Valor sem "R$", como nas colunas dos relatórios do Eklesia: 1.234,56 e −1.234,56 (com o
+    sinal de menos de verdade, mais visível que o hífen; a planilha CSV continua com o hífen). */
+export const num = (cents: number) => NUM.format((cents || 0) / 100).replace(/^-/, '−')

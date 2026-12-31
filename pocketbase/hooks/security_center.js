@@ -215,3 +215,123 @@ onRecordUpdateRequest((e) => {
   e.record.set('updated_by_name', String(name).slice(0, 120))
   e.next()
 }, 'fin_reconcile_drafts')
+
+// ---- Confirmar a identidade em ações de risco (etapa 4, 31/12/2026) ----
+// POST /backend/v1/security/confirm { password, church_id?, purpose?, detail? }
+//      Confere a senha da conta e libera ações de risco por 5 minutos (guardado na memória do
+//      servidor; se o servidor reiniciar, pede de novo). 5 senhas erradas seguidas travam a
+//      confirmação por 15 minutos. purpose 'exportar_membros' grava EXPORTOU_MEMBROS.
+// Exigem a confirmação recente (conferido aqui no servidor, não só na tela):
+//   - estornar um lançamento (fin_transactions vira ESTORNADO);
+//   - mudar a chave Pix da igreja (fin_settings pix_*), que também grava PIX_ALTERADO.
+routerAdd(
+  'POST',
+  '/backend/v1/security/confirm',
+  (e) => {
+    let body = {}
+    try {
+      body = e.requestInfo().body || {}
+    } catch (_) {}
+    const uid = e.auth.id
+    const store = $app.store()
+    const now = Date.now()
+    const failKey = 'reauth_fail:' + uid
+    const fail = store.get(failKey) || { n: 0, until: 0, last: 0 }
+    if (fail.until && fail.until > now)
+      return e.json(429, {
+        message: 'Muitas senhas erradas. Espere 15 minutos e tente de novo.',
+      })
+    const user = $app.findRecordById('users', uid)
+    const password = String(body.password || '')
+    if (!password || !user.validatePassword(password)) {
+      const n = (now - (fail.last || 0) > 15 * 60 * 1000 ? 0 : fail.n || 0) + 1
+      store.set(failKey, { n: n, last: now, until: n >= 5 ? now + 15 * 60 * 1000 : 0 })
+      return e.json(400, { message: 'Senha incorreta.' })
+    }
+    store.remove(failKey)
+    const until = now + 5 * 60 * 1000
+    store.set('reauth:' + uid, until)
+
+    const purpose = String(body.purpose || '')
+    const churchId = String(body.church_id || '')
+    if (purpose === 'exportar_membros' && churchId) {
+      try {
+        const rows = $app.findRecordsByFilter(
+          'church_members',
+          'church_id = {:c} && user_id = {:u} && is_active = true',
+          '',
+          1,
+          0,
+          { c: churchId, u: uid },
+        )
+        if (rows.length) {
+          const log = new Record($app.findCollectionByNameOrId('audit_logs'))
+          log.set('church_id', churchId)
+          log.set('user_id', uid)
+          log.set('action', 'EXPORTOU_MEMBROS')
+          log.set('entity_type', 'people')
+          log.set('entity_id', churchId)
+          log.set('details', {
+            by_name: user.getString('name') || user.email(),
+            label: String(body.detail || '').slice(0, 200),
+          })
+          $app.save(log)
+        }
+      } catch (err) {
+        console.log('security_center: não gravou a exportação: ' + err)
+      }
+    }
+    return e.json(200, { until: until })
+  },
+  $apis.requireAuth('users'),
+)
+
+onRecordUpdateRequest((e) => {
+  let before = ''
+  try {
+    before = e.record.original().getString('status')
+  } catch (_) {}
+  if (before !== 'ESTORNADO' && e.record.getString('status') === 'ESTORNADO' && e.auth) {
+    const until = $app.store().get('reauth:' + e.auth.id) || 0
+    if (!(until > Date.now()))
+      throw new ForbiddenError('Confirme a sua senha para estornar este lançamento.')
+  }
+  e.next()
+}, 'fin_transactions')
+
+const pixGuard = (e) => {
+  const FIELDS = ['pix_key', 'pix_key_type', 'pix_name', 'pix_city']
+  let orig = null
+  try {
+    orig = e.record.original()
+  } catch (_) {}
+  const was = (f) => (orig && orig.id ? orig.getString(f) : '')
+  // Conta como mudança do Pix: a chave mudou, ou, havendo chave, o tipo, o nome ou a cidade
+  const changed = FIELDS.filter((f) => e.record.getString(f) !== was(f)).filter(
+    (f) => f === 'pix_key' || e.record.getString('pix_key') !== '',
+  )
+  if (changed.length && e.auth) {
+    const until = $app.store().get('reauth:' + e.auth.id) || 0
+    if (!(until > Date.now()))
+      throw new ForbiddenError('Confirme a sua senha para mudar a chave Pix da igreja.')
+  }
+  e.next()
+  if (!changed.length || !e.auth) return
+  try {
+    const log = new Record($app.findCollectionByNameOrId('audit_logs'))
+    log.set('church_id', e.record.getString('church_id'))
+    log.set('user_id', e.auth.id)
+    log.set('action', 'PIX_ALTERADO')
+    log.set('entity_type', 'fin_settings')
+    log.set('entity_id', e.record.id)
+    const key = e.record.getString('pix_key')
+    log.set('details', {
+      by_name: e.auth.getString('name') || e.auth.email(),
+      // Só o fim da chave nova, para conferir sem expor
+      label: key ? '…' + key.slice(-4) : '(sem chave)',
+    })
+    $app.save(log)
+  } catch (_) {}
+}
+onRecordCreateRequest(pixGuard, 'fin_settings')
+onRecordUpdateRequest(pixGuard, 'fin_settings')

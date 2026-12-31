@@ -1,3 +1,4 @@
+import { useReauth } from '@/components/ReauthDialog'
 import React, { useEffect, useMemo, useState } from 'react'
 import { useAuth } from '@/contexts/AuthContext'
 import { listPeople, listStatusChanges } from '@/services/people'
@@ -57,6 +58,7 @@ export default function Reports() {
   }, [currentChurch, year])
 
   const opts = { congregation, statuses, month, year, todayYMD: today }
+  const { ensure: ensureReauth, dialog: reauthDialog } = useReauth()
   const table = useMemo(
     () =>
       buildReport(report, people, events, { congregation, statuses, month, year, todayYMD: today }),
@@ -67,7 +69,9 @@ export default function Reports() {
   const wide = table.columns.length > 7
   const years = Array.from({ length: 6 }, (_, i) => now.year - i)
 
-  const download = () => {
+  const download = async () => {
+    // Lista com dados pessoais: confirma a senha e fica no registro de alterações
+    if (!(await ensureReauth('exportar_membros', `${title} (${table.rows.length} linhas)`))) return
     const blob = new Blob([toCSV(table)], { type: 'text/csv;charset=utf-8' })
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
@@ -87,6 +91,7 @@ export default function Reports() {
 
   return (
     <div className="space-y-6 print:space-y-3">
+      {reauthDialog}
       {wide && <style>{'@media print { @page { size: A4 landscape; margin: 0; } }'}</style>}
       <div className="no-print">
         <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">

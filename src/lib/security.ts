@@ -118,6 +118,8 @@ export const SECURITY_ACTIONS = [
   'PAINEL_BANCO_LIBERADO',
   'PAINEL_BANCO_FECHADO',
   'PAINEL_BANCO_SENHA_ERRADA',
+  'PIX_ALTERADO',
+  'EXPORTOU_MEMBROS',
 ]
 
 const list = (v: unknown) =>
@@ -180,6 +182,20 @@ export function describeAudit(row: AuditRow): {
         who,
         text: 'errou a senha ao tentar liberar o painel do banco de dados',
         tone: 'danger',
+      }
+    case 'PIX_ALTERADO':
+      return {
+        who,
+        text: String(d.label || '').startsWith('…')
+          ? `mudou a chave Pix da igreja (a nova termina em ${String(d.label).slice(1)})`
+          : 'tirou a chave Pix da igreja',
+        tone: 'danger',
+      }
+    case 'EXPORTOU_MEMBROS':
+      return {
+        who,
+        text: `baixou uma lista de membros${d.label ? `: ${String(d.label)}` : ''}`,
+        tone: 'warning',
       }
     default:
       return { who, text: row.action.toLowerCase().replace(/_/g, ' '), tone: 'info' }
