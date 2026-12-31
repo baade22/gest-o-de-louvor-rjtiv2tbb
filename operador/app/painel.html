@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Operador · LouvorFlow</title>
+<style>
+:root{--azul:#1e3a8a;--fundo:#0f172a;--card:#1e293b;--borda:#334155;--texto:#e2e8f0;--fraco:#94a3b8;--verde:#22c55e;--laranja:#f59e0b;--vermelho:#ef4444}
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,Segoe UI,Roboto,sans-serif;background:var(--fundo);color:var(--texto)}
+header{display:flex;align-items:center;gap:12px;padding:12px 18px;border-bottom:1px solid var(--borda)}
+header h1{font-size:17px;margin:0;flex:1}header small{color:var(--fraco)}
+main{display:grid;grid-template-columns:1.4fr 1fr;gap:14px;padding:14px 18px;max-width:1200px;margin:auto}
+@media(max-width:820px){main{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--borda);border-radius:12px;padding:14px 16px}
+.rot{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--fraco);margin-bottom:6px}
+.grande{font-size:22px;font-weight:700}.slide{font-size:15px;line-height:1.5;margin-top:8px;color:#cbd5e1;white-space:pre-line;max-height:9em;overflow:auto}
+.modos{display:flex;gap:8px;flex-wrap:wrap}
+button{font:inherit;font-weight:600;border-radius:10px;border:1px solid var(--borda);background:#0b1222;color:var(--texto);padding:12px 16px;cursor:pointer;min-width:120px}
+button.ativo{background:var(--azul);border-color:#3b82f6}button.auto.ativo{background:#166534;border-color:var(--verde)}
+button.pausa.ativo{background:#7c2d12;border-color:var(--laranja)}
+.nivel{height:10px;border-radius:6px;background:#0b1222;overflow:hidden;margin:8px 0}.nivel div{height:100%;background:var(--verde);width:0;transition:width .15s}
+.ouvido{font-size:15px;color:#cbd5e1;min-height:3em}
+.sug{font-size:18px;font-weight:700;color:var(--laranja)}
+.erro{background:#450a0a;border:1px solid var(--vermelho);color:#fecaca;padding:10px 14px;border-radius:10px;margin:10px 18px;display:none}
+table{width:100%;border-collapse:collapse;font-size:13px}td{padding:5px 4px;border-top:1px solid var(--borda);vertical-align:top}
+.placar{display:flex;gap:16px;flex-wrap:wrap}.placar div b{font-size:22px;display:block}
+.tag{display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px;background:#0b1222;border:1px solid var(--borda)}
+</style></head><body>
+<header><h1>Operador · leitura bíblica</h1><small id="versao"></small></header>
+<div class="erro" id="erro"></div>
+<div id="ref" style="display:none;margin:12px 18px 0;padding:14px 16px;border-radius:12px;background:#1e3a8a;border:1px solid #3b82f6;align-items:center;gap:12px;flex-wrap:wrap">
+  <div style="flex:1;min-width:220px"><div class="rot" style="color:#bfdbfe">Ouvi uma passagem <span id="ref-hora"></span></div><div class="grande" id="ref-nome"></div></div>
+  <button style="background:#22c55e;border-color:#22c55e;color:#052e16;font-size:18px" onclick="acao('abrir')">Abrir no Holyrics</button>
+  <button onclick="acao('descartar')">Ignorar</button>
+</div>
+<main>
+  <section class="card">
+    <div class="rot">No Holyrics agora</div>
+    <div class="grande" id="ap">Nada na tela</div>
+    <div id="apinfo" class="rot" style="margin-top:6px"></div>
+    <div class="slide" id="texto"></div>
+    <div style="margin-top:14px" class="modos">
+      <button id="b-observar" onclick="acao('observar')">Só observar</button>
+      <button id="b-automatico" class="auto" onclick="acao('automatico')">Automático</button>
+      <button id="b-pausa" class="pausa" onclick="acao(window.pausado?'continuar':'pausar')">Pausar</button>
+    </div>
+    <div style="margin-top:8px" class="modos">
+      <button onclick="acao('anterior')">◀ Anterior</button>
+      <button onclick="acao('proximo')">Próximo ▶</button>
+    </div>
+    <p class="rot" style="margin-top:12px;text-transform:none;letter-spacing:0">No automático o Operador só avança a leitura bíblica, um versículo por vez. Voltar, pular e músicas ficam com você.</p>
+  </section>
+  <section class="card">
+    <div class="rot">Ouvindo</div>
+    <div class="nivel"><div id="nivel"></div></div>
+    <div class="ouvido" id="ouvido">…</div>
+    <div class="rot" style="margin-top:12px">Última decisão</div>
+    <div class="sug" id="sug">–</div>
+  </section>
+  <section class="card">
+    <div class="rot">Neste culto</div>
+    <div class="placar">
+      <div><b id="p-op">0</b>trocas do operador</div>
+      <div><b id="p-ac">0</b>que eu previ</div>
+      <div><b id="p-au">0</b>automáticas</div>
+    </div>
+  </section>
+  <section class="card">
+    <div class="rot">Histórico</div>
+    <table id="hist"></table>
+  </section>
+</main>
+<script>
+const NOMES={sugestao:'Eu trocaria',automatico:'Troquei',operador:'Operador trocou',apresentacao:'Na tela',erro:'Erro',referencia:'Ouvi',abriu:'Abri'}
+async function acao(a){await fetch('/acao/'+a,{method:'POST'});atualizar()}
+function esc(s){return String(s??'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}
+async function atualizar(){
+  let e; try{e=await (await fetch('/estado')).json()}catch(_){document.getElementById('erro').style.display='block';document.getElementById('erro').textContent='O Operador não está respondendo.';return}
+  window.pausado=e.pausado
+  document.getElementById('versao').textContent='v'+e.versao
+  const er=document.getElementById('erro'); er.style.display=e.erro?'block':'none'; er.textContent=e.erro
+  const ap=e.apresentacao
+  document.getElementById('ap').textContent=ap?ap.nome||ap.tipo:'Nada na tela'
+  document.getElementById('apinfo').innerHTML=ap?`slide ${ap.slide} de ${ap.total} · ${ap.acompanhando?'<span class="tag">acompanhando</span>':'<span class="tag">não acompanho: '+esc(ap.aviso||(ap.tipo==='verse'?'':'só leitura bíblica'))+'</span>'}${ap.previsto&&ap.previsto!==ap.slide?' · eu estaria no '+ap.previsto:''}`:''
+  document.getElementById('texto').textContent=ap&&ap.texto?(ap.tipo==='verse'?'Texto que comparo (Bíblia Livre): ':'')+ap.texto:''
+  for(const m of ['observar','automatico'])document.getElementById('b-'+m).classList.toggle('ativo',e.modo===m)
+  const bp=document.getElementById('b-pausa');bp.classList.toggle('ativo',e.pausado);bp.textContent=e.pausado?'Continuar':'Pausar'
+  document.getElementById('nivel').style.width=Math.min(100,e.nivel*400)+'%'
+  document.getElementById('ouvido').textContent=e.ouvido||'…'
+  const s=e.sugestao;document.getElementById('sug').textContent=s?`${s.hora} → slide ${s.slide} (${s.nome})`:'–'
+  const r=e.referencia,rb=document.getElementById('ref');rb.style.display=r?'flex':'none'
+  if(r){document.getElementById('ref-nome').textContent=r.ref;document.getElementById('ref-hora').textContent='às '+r.hora}
+  document.getElementById('p-op').textContent=e.placar.operador
+  document.getElementById('p-ac').textContent=e.placar.acertos
+  document.getElementById('p-au').textContent=e.placar.automaticas
+  document.getElementById('hist').innerHTML=e.eventos.map(v=>`<tr><td>${v.hora}</td><td>${NOMES[v.tipo]||v.tipo}</td><td>${esc(v.para?('slide '+v.para):(v.ref||v.nome||v.mensagem||''))}${v.previsto?' ✓':''}</td></tr>`).join('')
+}
+setInterval(atualizar,500);atualizar()
+</script></body></html>

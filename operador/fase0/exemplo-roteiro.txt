@@ -1,0 +1,33 @@
+# Exemplo de roteiro. Copie para roteiro.txt e troque pelos trechos da live.
+# Tempos são do vídeo baixado (minuto:segundo ou hora:minuto:segundo).
+# Linhas que começam com "# " são comentários.
+
+== MÚSICA: Santo é o teu nome
+inicio: 12:30
+fim: 16:45
+# Opcional, mas é o que dá a nota de verdade: quando cada slide apareceu na live.
+# Rode "python fase0.py slides roteiro.txt" para ver os números dos slides.
+# marcas: 12:31=1 12:45=2 13:02=3 13:20=4 13:41=5 13:58=6 14:15=3 14:32=4
+[VERSO 1]
+Quando a manhã desperta sobre o mar
+Eu levanto a minha voz para te louvar
+Teu amor me alcançou no vale escuro
+E me trouxe para um lugar seguro
+[REFRÃO]
+Santo é o teu nome, ó Senhor
+Digno de toda honra e louvor
+Os céus proclamam tua glória
+Pra sempre cantarei tua vitória
+[VERSO 2]
+Mesmo quando a noite parece longa
+Tua palavra é a luz que me ronda
+Eu confio no teu braço forte
+Tu venceste o pecado e a morte
+
+== LEITURA: João 3:16-17
+inicio: 45:10
+fim: 46:05
+16 Porque Deus amou o mundo de tal maneira que deu o seu Filho unigênito,
+para que todo aquele que nele crê não pereça, mas tenha a vida eterna.
+17 Porque Deus enviou o seu Filho ao mundo, não para que condenasse o mundo,
+mas para que o mundo fosse salvo por ele.
