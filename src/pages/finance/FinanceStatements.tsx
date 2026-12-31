@@ -1,5 +1,6 @@
 // Informes anuais de contribuições de todos os contribuintes com nome, para imprimir de uma vez.
 
+import { maskCpf } from '@/lib/privacy'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { AlertTriangle, FileSpreadsheet, Printer, Search } from 'lucide-react'
@@ -318,7 +319,7 @@ export default function FinanceStatements() {
                       )}
                       <div className="mt-0.5 text-xs font-normal tabular-nums text-slate-500 sm:hidden">
                         {r.person.document ? (
-                          formatCpf(r.person.document)
+                          maskCpf(r.person.document)
                         ) : (
                           <span className="rounded bg-amber-50 px-1.5 py-0.5 text-[11px] font-semibold text-amber-700">
                             Falta CPF
@@ -329,7 +330,7 @@ export default function FinanceStatements() {
                     </td>
                     <td className="hidden px-2 py-2 tabular-nums sm:table-cell">
                       {r.person.document ? (
-                        formatCpf(r.person.document)
+                        maskCpf(r.person.document)
                       ) : (
                         <span className="rounded bg-amber-50 px-1.5 py-0.5 text-[11px] font-semibold text-amber-700">
                           Falta CPF

@@ -1,5 +1,6 @@
 // Acompanhar um envio em massa: progresso, quem já recebeu, quem ficou sem WhatsApp, pausar,
 // continuar ou cancelar o restante.
+import { StatusBadge as UiStatusBadge, type StatusTone } from '@/components/ui/status-badge'
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ArrowLeft, Loader2, Pause, Play, X } from 'lucide-react'
@@ -21,12 +22,12 @@ import {
 } from '@/services/whatsappAvisos'
 import { StatusBadge, errorText } from './AvisosPanel'
 
-const R_STATUS: Record<AvisoRecipient['status'], { label: string; className: string }> = {
-  ENVIADO: { label: 'Enviada', className: 'bg-emerald-50 text-emerald-800' },
-  FILA: { label: 'Na fila', className: 'bg-slate-100 text-slate-700' },
-  PAUSADO: { label: 'Pausada', className: 'bg-orange-50 text-orange-800' },
-  ERRO: { label: 'Erro', className: 'bg-amber-50 text-amber-900' },
-  CANCELADO: { label: 'Fora da lista', className: 'bg-slate-100 text-slate-500' },
+const R_STATUS: Record<AvisoRecipient['status'], { label: string; tone: StatusTone }> = {
+  ENVIADO: { label: 'Enviada', tone: 'success' },
+  FILA: { label: 'Na fila', tone: 'neutral' },
+  PAUSADO: { label: 'Pausada', tone: 'warning' },
+  ERRO: { label: 'Erro', tone: 'danger' },
+  CANCELADO: { label: 'Fora da lista', tone: 'neutral' },
 }
 
 const FILTERS = [
@@ -288,13 +289,11 @@ export default function AvisoEnvio() {
                     {r.group ? 'Grupo do WhatsApp' : `•••• ${r.phone_end}`}
                   </td>
                   <td className="px-3 py-3 sm:px-5">
-                    <span
-                      className={`whitespace-nowrap text-xs font-semibold rounded-full px-2 py-0.5 ${R_STATUS[r.status].className}`}
-                    >
+                    <UiStatusBadge tone={R_STATUS[r.status].tone}>
                       {r.status === 'ERRO' && /WhatsApp/i.test(r.error)
                         ? 'Sem WhatsApp'
                         : R_STATUS[r.status].label}
-                    </span>
+                    </UiStatusBadge>
                   </td>
                   <td className="hidden px-5 py-3 text-slate-700 sm:table-cell">
                     {r.sent_at

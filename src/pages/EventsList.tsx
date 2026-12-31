@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
+import { StatusBadge } from '@/components/ui/status-badge'
 import { useAuth } from '@/contexts/AuthContext'
 import pb from '@/lib/pocketbase/client'
 import type { EventItem } from '@/types'
@@ -29,8 +30,51 @@ import { useToast } from '@/hooks/use-toast'
 import { useConfirm } from '@/components/ConfirmDialog'
 import { formatCalendarDateDisplay, getLocalTodayYMD, toCalendarYMD } from '@/lib/dateUtils'
 
+const MONTHS_SHORT = [
+  'JAN',
+  'FEV',
+  'MAR',
+  'ABR',
+  'MAI',
+  'JUN',
+  'JUL',
+  'AGO',
+  'SET',
+  'OUT',
+  'NOV',
+  'DEZ',
+]
+const WEEKDAYS_SHORT = ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB']
+const EVENT_STATUS: Record<
+  string,
+  { tone: 'neutral' | 'info' | 'success' | 'danger'; label: string }
+> = {
+  Planejado: { tone: 'info', label: 'Planejado' },
+  Confirmado: { tone: 'success', label: 'Confirmado' },
+  Realizado: { tone: 'neutral', label: 'Realizado' },
+  Cancelado: { tone: 'danger', label: 'Cancelado' },
+}
+
+/** Folhinha do calendário: mês, dia e dia da semana (igual à Central do culto). */
+function DateTile({ date }: { date: string }) {
+  const ymd = toCalendarYMD(date)
+  if (!ymd) return null
+  const [y, m, d] = ymd.split('-').map(Number)
+  const wd = new Date(Date.UTC(y, m - 1, d, 12)).getUTCDay()
+  return (
+    <div className="w-14 shrink-0 overflow-hidden rounded-xl border border-slate-200 bg-white text-center shadow-xs">
+      <div className="bg-navy py-0.5 text-[10px] font-bold tracking-wide text-white">
+        {MONTHS_SHORT[m - 1]}
+      </div>
+      <div className="text-xl font-extrabold leading-7 text-slate-900">{d}</div>
+      <div className="pb-1 text-[10px] font-semibold text-slate-500">{WEEKDAYS_SHORT[wd]}</div>
+    </div>
+  )
+}
+
 export default function EventsList() {
   const { currentChurch, can } = useAuth()
+  const navigate = useNavigate()
   const canCreate = can('louvor.cultos.novo')
   const canEdit = can('louvor.cultos.alterar')
   const canDelete = can('louvor.cultos.excluir')
@@ -155,10 +199,10 @@ export default function EventsList() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-            Eventos & Cultos
+            Agenda de cultos
           </h1>
           <p className="text-sm text-slate-500 mt-0.5">
-            Agenda litúrgica, escalas ministeriais e repertórios da {currentChurch?.name}
+            Cultos e ensaios, com a escala e o repertório de cada um.
           </p>
         </div>
 
@@ -166,7 +210,7 @@ export default function EventsList() {
           <Link to="/events/new">
             <Button className="h-10 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-semibold gap-2 shadow-sm">
               <Plus className="h-4 w-4" />
-              Novo Evento
+              Novo culto
             </Button>
           </Link>
         )}
@@ -175,7 +219,7 @@ export default function EventsList() {
       {/* Próximos Eventos */}
       <div className="space-y-3">
         <h2 className="text-sm font-bold uppercase tracking-wider text-slate-500">
-          Próximos Cultos & Ensaios ({upcomingEvents.length})
+          Próximos cultos e ensaios ({upcomingEvents.length})
         </h2>
 
         {isLoading ? (
@@ -196,7 +240,7 @@ export default function EventsList() {
             {canCreate && (
               <Link to="/events/new" className="mt-4 inline-block">
                 <Button className="rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-semibold text-xs">
-                  Agendar Culto
+                  Agendar culto
                 </Button>
               </Link>
             )}
@@ -206,20 +250,22 @@ export default function EventsList() {
             {upcomingEvents.map((ev) => (
               <div
                 key={ev.id}
-                onClick={() => (window.location.href = `/events/${ev.id}/escala`)}
+                onClick={() => navigate(`/events/${ev.id}/escala`)}
                 className="group bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 hover:border-teal-300 hover:shadow-md transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4 cursor-pointer"
               >
                 <div className="flex items-start sm:items-center gap-4 min-w-0">
-                  <div className="h-14 w-14 rounded-xl bg-teal-50 text-teal-800 font-bold flex flex-col items-center justify-center shrink-0 border border-teal-100 group-hover:bg-teal-700 group-hover:text-white transition-colors">
-                    <CalendarDays className="h-5 w-5 mb-0.5" />
-                    <span className="text-[10px] uppercase font-bold tracking-tight">CULT</span>
-                  </div>
+                  <DateTile date={ev.date} />
 
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
                       <h3 className="text-base font-bold text-slate-900 group-hover:text-teal-800 transition-colors truncate">
                         {ev.title}
                       </h3>
+                      {ev.status && ev.status !== 'Planejado' && EVENT_STATUS[ev.status] && (
+                        <StatusBadge tone={EVENT_STATUS[ev.status].tone}>
+                          {EVENT_STATUS[ev.status].label}
+                        </StatusBadge>
+                      )}
                     </div>
 
                     <p className="text-xs text-slate-500 mt-1 flex flex-wrap items-center gap-3">
@@ -246,10 +292,11 @@ export default function EventsList() {
                   <Link to={`/events/${ev.id}/escala`} onClick={(e) => e.stopPropagation()}>
                     <Button
                       size="sm"
-                      className="rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold gap-1.5 shadow-sm"
+                      variant="outline"
+                      className="rounded-xl text-xs font-semibold gap-1.5"
                     >
                       <Users className="h-3.5 w-3.5" />
-                      Escala & Repertório
+                      Escala e repertório
                     </Button>
                   </Link>
 
@@ -270,12 +317,12 @@ export default function EventsList() {
                           <DropdownMenuItem
                             onClick={(e) => {
                               e.stopPropagation()
-                              window.location.href = `/events/${ev.id}/edit`
+                              navigate(`/events/${ev.id}/edit`)
                             }}
                             className="gap-2 text-xs"
                           >
                             <Edit className="h-3.5 w-3.5" />
-                            Editar Detalhes
+                            Editar
                           </DropdownMenuItem>
                         )}
                         {canDelete && (
@@ -284,7 +331,7 @@ export default function EventsList() {
                             className="gap-2 text-xs text-red-600 hover:bg-red-50"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
-                            Excluir Culto
+                            Excluir culto
                           </DropdownMenuItem>
                         )}
                       </DropdownMenuContent>
@@ -305,7 +352,7 @@ export default function EventsList() {
             onClick={() => setShowPastEvents(!showPastEvents)}
             className="w-full flex items-center justify-between text-slate-500 hover:text-slate-800 p-2 text-xs font-semibold"
           >
-            <span>Cultos Anteriores ({pastEvents.length})</span>
+            <span>Cultos anteriores ({pastEvents.length})</span>
             {showPastEvents ? (
               <ChevronUp className="h-4 w-4" />
             ) : (
@@ -332,7 +379,7 @@ export default function EventsList() {
               {pastEvents.map((ev) => (
                 <div
                   key={ev.id}
-                  onClick={() => (window.location.href = `/events/${ev.id}/escala`)}
+                  onClick={() => navigate(`/events/${ev.id}/escala`)}
                   className="p-3.5 rounded-xl border border-slate-200 bg-slate-50/60 hover:bg-white hover:border-slate-300 transition-colors flex items-center justify-between gap-3 cursor-pointer"
                 >
                   <div className="min-w-0">

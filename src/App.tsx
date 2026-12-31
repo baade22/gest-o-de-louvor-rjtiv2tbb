@@ -99,6 +99,8 @@ import SiteHymnal from '@/pages/site/SiteHymnal'
 import SiteInstall from '@/pages/site/SiteInstall'
 import SiteMe from '@/pages/site/SiteMe'
 import MemberData from '@/pages/site/member/MemberData'
+import MemberPrivacy from '@/pages/site/member/MemberPrivacy'
+import DuplicatePeople from '@/pages/membership/DuplicatePeople'
 import MemberFamily from '@/pages/site/member/MemberFamily'
 import MemberCard from '@/pages/site/member/MemberCard'
 import MemberGiving from '@/pages/site/member/MemberGiving'
@@ -177,6 +179,7 @@ const App = () => (
             <Route path="instalar" element={<SiteInstall />} />
             <Route path="eu" element={<SiteMe />} />
             <Route path="eu/dados" element={<MemberData />} />
+            <Route path="eu/privacidade" element={<MemberPrivacy />} />
             <Route path="eu/familia" element={<MemberFamily />} />
             <Route path="eu/carteirinha" element={<MemberCard />} />
             <Route path="eu/contribuicoes" element={<MemberGiving />} />
@@ -592,6 +595,14 @@ const App = () => (
               element={
                 <RequireAuth requirePermission="membresia.pessoas.ver">
                   <PeopleList />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/membros/repetidas"
+              element={
+                <RequireAuth requirePermission="membresia.pessoas.alterar">
+                  <DuplicatePeople />
                 </RequireAuth>
               }
             />

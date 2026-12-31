@@ -11,6 +11,7 @@ import {
   IdCard,
   LogOut,
   ReceiptText,
+  ShieldCheck,
   Music,
   Ticket,
   UserRound,
@@ -220,6 +221,12 @@ export default function SiteMe() {
           icon={ReceiptText}
           title="Minhas contribuições"
           hint="Histórico e informe anual"
+        />
+        <RowLink
+          to={to('/eu/privacidade')}
+          icon={ShieldCheck}
+          title="Privacidade"
+          hint="O que a igreja guarda e baixar uma cópia"
         />
         {site.sections.oracao !== false && (
           <RowLink to={to('/oracao')} icon={HeartHandshake} title="Pedir oração" />

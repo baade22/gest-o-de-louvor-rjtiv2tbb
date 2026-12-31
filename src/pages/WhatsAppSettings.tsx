@@ -1,5 +1,6 @@
 // Configurações > WhatsApp: conectar o WhatsApp da igreja por QR Code, ligar os envios
 // automáticos e acompanhar a fila. Só o MASTER vê esta tela (a rota do servidor também exige).
+import { StatusBadge as UiStatusBadge, type StatusTone } from '@/components/ui/status-badge'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
@@ -20,7 +21,6 @@ import { useToast } from '@/hooks/use-toast'
 import { useConfirm } from '@/components/ConfirmDialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Badge } from '@/components/ui/badge'
 import { Switch } from '@/components/ui/switch'
 import {
   WHATSAPP_AUTO,
@@ -54,24 +54,12 @@ const STATUS_FILTERS: Array<{
   { value: 'ERRO', label: 'Com erro' },
 ]
 
-const STATUS_BADGE: Record<WhatsAppMessageStatus, { label: string; className: string }> = {
-  FILA: {
-    label: 'Na fila',
-    className: 'bg-amber-50 text-amber-800 border-amber-200',
-  },
-  PAUSADO: {
-    label: 'Pausada',
-    className: 'bg-orange-50 text-orange-800 border-orange-200',
-  },
-  ENVIADO: {
-    label: 'Enviada',
-    className: 'bg-emerald-50 text-emerald-800 border-emerald-200',
-  },
-  ERRO: { label: 'Erro', className: 'bg-red-50 text-red-700 border-red-200' },
-  CANCELADO: {
-    label: 'Cancelada',
-    className: 'bg-slate-100 text-slate-500 border-slate-200',
-  },
+const STATUS_BADGE: Record<WhatsAppMessageStatus, { label: string; tone: StatusTone }> = {
+  FILA: { label: 'Na fila', tone: 'warning' },
+  PAUSADO: { label: 'Pausada', tone: 'warning' },
+  ENVIADO: { label: 'Enviada', tone: 'success' },
+  ERRO: { label: 'Erro', tone: 'danger' },
+  CANCELADO: { label: 'Cancelada', tone: 'neutral' },
 }
 
 const when = (s: string) =>
@@ -327,21 +315,19 @@ export default function WhatsAppSettings() {
           {loading ? (
             <Loader2 className="h-4 w-4 animate-spin text-slate-500" />
           ) : connected ? (
-            <Badge className="bg-emerald-100 text-emerald-800 border-emerald-200 hover:bg-emerald-100 gap-1">
-              <span className="h-2 w-2 rounded-full bg-emerald-500" /> Conectado
-            </Badge>
+            <UiStatusBadge tone="success" icon={CheckCircle2}>
+              Conectado
+            </UiStatusBadge>
           ) : state === 'unconfigured' ? (
-            <Badge variant="outline" className="bg-slate-50 text-slate-500">
-              Servidor não configurado
-            </Badge>
+            <UiStatusBadge tone="neutral">Servidor não configurado</UiStatusBadge>
           ) : !status ? (
-            <Badge className="bg-red-50 text-red-700 border-red-200 hover:bg-red-50 gap-1">
-              <AlertTriangle className="h-3 w-3" /> Erro
-            </Badge>
+            <UiStatusBadge tone="danger" icon={AlertTriangle}>
+              Erro
+            </UiStatusBadge>
           ) : (
-            <Badge className="bg-amber-100 text-amber-800 border-amber-200 hover:bg-amber-100 gap-1">
-              <AlertTriangle className="h-3 w-3" /> Desconectado
-            </Badge>
+            <UiStatusBadge tone="warning" icon={AlertTriangle}>
+              Desconectado
+            </UiStatusBadge>
           )}
         </div>
 
@@ -351,8 +337,8 @@ export default function WhatsAppSettings() {
               O LouvorFlow não conseguiu ler o WhatsApp: {loadError || 'sem resposta do servidor.'}
             </p>
             <p className="text-xs text-slate-500">
-              Confira no Skip se a migração 0074 foi aplicada e se os segredos{' '}
-              <code>WHATSAPP_API_URL</code> e <code>WHATSAPP_API_KEY</code> estão no backend.
+              Confira se os segredos <code>WHATSAPP_API_URL</code> e <code>WHATSAPP_API_KEY</code>{' '}
+              estão no servidor (arquivo <code>/etc/louvorflow/louvorflow.env</code>).
             </p>
             <Button
               variant="outline"
@@ -371,7 +357,7 @@ export default function WhatsAppSettings() {
           <p className="text-sm text-slate-600 leading-relaxed">
             Falta ligar o servidor do WhatsApp. Siga o passo a passo de <code>deploy/whatsapp</code>{' '}
             e cadastre os segredos <code>WHATSAPP_API_URL</code> e <code>WHATSAPP_API_KEY</code> no
-            Skip.
+            servidor.
           </p>
         )}
 
@@ -561,10 +547,12 @@ export default function WhatsAppSettings() {
                     </span>
                   </button>
                   <div className="flex items-center gap-1">
-                    <Badge variant="outline" className={STATUS_BADGE[m.status].className}>
-                      {m.status === 'ENVIADO' && <CheckCircle2 className="h-3 w-3 mr-1" />}
+                    <UiStatusBadge
+                      tone={STATUS_BADGE[m.status].tone}
+                      icon={m.status === 'ENVIADO' ? CheckCircle2 : undefined}
+                    >
                       {STATUS_BADGE[m.status].label}
-                    </Badge>
+                    </UiStatusBadge>
                     {(m.status === 'ERRO' || m.status === 'CANCELADO') && (
                       <Button
                         size="icon"

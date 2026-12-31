@@ -1,13 +1,15 @@
 import React, { useState } from 'react'
 import { useAuth } from '@/contexts/AuthContext'
 import pb from '@/lib/pocketbase/client'
-import { CreditCard, AlertTriangle, Save, Sparkles } from 'lucide-react'
+import { AlertTriangle, Lock, Plug, Save } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { StatusBadge as UiStatusBadge } from '@/components/ui/status-badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
 import { useToast } from '@/hooks/use-toast'
+import { ConfirmDialog } from '@/components/ConfirmDialog'
 import AdminPanelUnlockCard from '@/components/settings/AdminPanelUnlockCard'
 
 export default function ChurchSettings() {
@@ -44,21 +46,11 @@ export default function ChurchSettings() {
     }
   }
 
+  const [deactivateOpen, setDeactivateOpen] = useState(false)
+  const [typedName, setTypedName] = useState('')
+
   const handleDeactivateChurch = async () => {
-    if (!currentChurch) return
-    const confirmation = window.prompt(
-      `ATENÇÃO: Você está prestes a desativar a igreja "${currentChurch.name}". Para confirmar, digite exatamente o nome da igreja:`,
-    )
-
-    if (confirmation !== currentChurch.name) {
-      toast({
-        title: 'Ação cancelada',
-        description: 'O nome digitado não confere.',
-        variant: 'destructive',
-      })
-      return
-    }
-
+    if (!currentChurch || typedName.trim() !== currentChurch.name) return
     setIsDeactivating(true)
     try {
       // Soft-delete setando is_active = false
@@ -87,21 +79,19 @@ export default function ChurchSettings() {
     <div className="space-y-6 max-w-3xl mx-auto pb-16">
       <div>
         <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-          Configurações da Igreja
+          Configurações da igreja
         </h1>
         <p className="text-sm text-slate-500 mt-0.5">
-          Dados da congregação, assinatura e opções avançadas de administrador.
+          Nome da igreja, integrações e opções de segurança.
         </p>
       </div>
 
       {/* Dados Gerais da Igreja */}
       <Card className="rounded-2xl border-slate-200 shadow-xs">
         <CardHeader className="pb-3 border-b border-slate-100">
-          <CardTitle className="text-base font-bold text-slate-900">
-            Identificação da Congregação
-          </CardTitle>
+          <CardTitle className="text-base font-bold text-slate-900">Identificação</CardTitle>
           <CardDescription className="text-xs text-slate-500">
-            Nome exibido nos relatórios, escalas e aplicativo mobile.
+            O nome que aparece nos relatórios, nas escalas e no app.
           </CardDescription>
         </CardHeader>
 
@@ -109,7 +99,7 @@ export default function ChurchSettings() {
           <form onSubmit={handleSaveSettings} className="space-y-4">
             <div className="space-y-1.5">
               <Label htmlFor="church-name" className="text-xs font-semibold text-slate-700">
-                Nome da Igreja / Ministério <span className="text-red-600">*</span>
+                Nome da igreja <span className="text-red-600">*</span>
               </Label>
               <Input
                 id="church-name"
@@ -123,7 +113,7 @@ export default function ChurchSettings() {
 
             <div className="space-y-1.5">
               <Label htmlFor="church-slug" className="text-xs font-semibold text-slate-700">
-                Identificador Único (Slug Multi-tenant)
+                Endereço da igreja no sistema
               </Label>
               <Input
                 id="church-slug"
@@ -132,7 +122,7 @@ export default function ChurchSettings() {
                 className="rounded-xl border-slate-200 bg-slate-50 text-slate-500 font-mono text-xs"
               />
               <p className="text-[11px] text-slate-500">
-                O slug identifica o workspace seguro e isolado desta igreja no banco de dados.
+                Usado nos links do site e das inscrições. Não muda.
               </p>
             </div>
 
@@ -143,7 +133,7 @@ export default function ChurchSettings() {
                 className="rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-semibold text-xs gap-2"
               >
                 <Save className="h-4 w-4" />
-                {isSaving ? 'Salvando...' : 'Salvar Dados'}
+                {isSaving ? 'Salvando…' : 'Salvar'}
               </Button>
             </div>
           </form>
@@ -155,65 +145,30 @@ export default function ChurchSettings() {
         <CardHeader className="pb-3 border-b border-slate-100 flex flex-row items-center justify-between">
           <div>
             <CardTitle className="text-base font-bold text-slate-900 flex items-center gap-2">
-              <span className="text-teal-700 font-extrabold text-lg">⚡</span>
-              <span>Central de Integrações</span>
+              <Plug className="h-5 w-5 text-teal-700" aria-hidden />
+              <span>Integrações</span>
             </CardTitle>
             <CardDescription className="text-xs text-slate-500 mt-0.5">
-              Conecte YouTube Data API, serviços de mensagem e notificações externas
+              YouTube, WhatsApp e outros serviços que o LouvorFlow usa.
             </CardDescription>
           </div>
-          <Badge className="bg-teal-100 text-teal-800 border-teal-200 text-xs">
-            Exclusivo ADMIN
-          </Badge>
+          <UiStatusBadge tone="neutral" icon={Lock}>
+            Só administradores
+          </UiStatusBadge>
         </CardHeader>
 
         <CardContent className="p-6 space-y-4">
           <p className="text-xs text-slate-600 leading-relaxed">
-            Configure credenciais próprias para sua congregação sem precisar mexer em código ou
-            variáveis de ambiente do servidor. As chaves são protegidas com isolamento total
-            multi-tenant.
+            Cadastre as chaves de acesso de cada serviço. Elas ficam guardadas com segurança no
+            servidor e ninguém vê o valor depois de salvo.
           </p>
 
-          <a href="/configuracoes/integracoes">
-            <Button className="w-full sm:w-auto rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold gap-1.5">
-              <span>Acessar Painel de Integrações</span>
-            </Button>
-          </a>
-        </CardContent>
-      </Card>
-
-      {/* Placeholder de Assinatura / Billing (Preparado para módulos futuros) */}
-      <Card className="rounded-2xl border-slate-200 shadow-xs opacity-90">
-        <CardHeader className="pb-3 border-b border-slate-100 flex flex-row items-center justify-between">
-          <div>
-            <CardTitle className="text-base font-bold text-slate-900 flex items-center gap-2">
-              <CreditCard className="h-5 w-5 text-violet-600" />
-              <span>Assinatura & Planos</span>
-            </CardTitle>
-            <CardDescription className="text-xs text-slate-500 mt-0.5">
-              Módulo SaaS pronto para integração com gateway de pagamentos
-            </CardDescription>
-          </div>
-          <Badge className="bg-violet-100 text-violet-800 border-violet-200 text-xs">
-            Plano PRO Ativo
-          </Badge>
-        </CardHeader>
-
-        <CardContent className="p-6 space-y-4">
-          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 flex items-start gap-3">
-            <Sparkles className="h-5 w-5 text-violet-600 shrink-0 mt-0.5" />
-            <div>
-              <h4 className="text-sm font-bold text-slate-900">Assinatura — Em breve</h4>
-              <p className="text-xs text-slate-600 mt-0.5 leading-relaxed">
-                A arquitetura multi-tenant do LouvorFlow já suporta controle de planos e cobrança
-                por congregação. A tela de gerenciamento de faturas e cartões estará disponível na
-                próxima atualização do sistema.
-              </p>
-            </div>
-          </div>
-
-          <Button disabled variant="outline" className="w-full rounded-xl text-xs font-semibold">
-            Gerenciar Assinatura (Disponível em Breve)
+          <Button
+            asChild
+            variant="outline"
+            className="w-full sm:w-auto rounded-xl text-xs font-semibold gap-1.5"
+          >
+            <Link to="/configuracoes/integracoes">Abrir integrações</Link>
           </Button>
         </CardContent>
       </Card>
@@ -221,37 +176,60 @@ export default function ChurchSettings() {
       {isMaster && <AdminPanelUnlockCard />}
 
       {/* Zona de Perigo - Soft Delete da Igreja */}
-      <Card className="rounded-2xl border-red-200 shadow-xs bg-red-50/20">
-        <CardHeader className="pb-3 border-b border-red-100">
-          <CardTitle className="text-base font-bold text-red-700 flex items-center gap-2">
-            <AlertTriangle className="h-5 w-5 text-red-600" />
-            <span>Zona de Perigo</span>
+      <Card className="rounded-2xl border-danger/30 shadow-xs">
+        <CardHeader className="pb-3 border-b border-danger/15">
+          <CardTitle className="text-base font-bold text-danger flex items-center gap-2">
+            <AlertTriangle className="h-5 w-5" aria-hidden />
+            <span>Cuidado</span>
           </CardTitle>
-          <CardDescription className="text-xs text-red-600/80">
-            Ações irreversíveis que impactam o acesso da congregação.
+          <CardDescription className="text-xs text-slate-600">
+            Ações que tiram o acesso de todos à igreja.
           </CardDescription>
         </CardHeader>
 
         <CardContent className="p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h4 className="text-sm font-bold text-slate-900">Desativar Igreja</h4>
+            <h4 className="text-sm font-bold text-slate-900">Desativar a igreja</h4>
             <p className="text-xs text-slate-600 mt-0.5 max-w-md">
-              A congregação será marcada como inativa. Os músicos perderão o acesso até que um
-              administrador reative a conta.
+              Ninguém da equipe consegue entrar até um administrador reativar. Os dados não são
+              apagados.
             </p>
           </div>
 
           <Button
             type="button"
             variant="destructive"
-            onClick={handleDeactivateChurch}
+            onClick={() => {
+              setTypedName('')
+              setDeactivateOpen(true)
+            }}
             disabled={isDeactivating}
             className="rounded-xl text-xs font-semibold shrink-0"
           >
-            {isDeactivating ? 'Desativando...' : 'Desativar Igreja'}
+            {isDeactivating ? 'Desativando…' : 'Desativar a igreja'}
           </Button>
         </CardContent>
       </Card>
+
+      <ConfirmDialog
+        open={deactivateOpen}
+        onOpenChange={setDeactivateOpen}
+        title="Desativar a igreja?"
+        description="Ninguém da equipe consegue entrar até um administrador reativar. Para confirmar, digite o nome da igreja."
+        confirmLabel="Desativar"
+        destructive
+        confirmDisabled={typedName.trim() !== (currentChurch?.name || '')}
+        onConfirm={handleDeactivateChurch}
+      >
+        <Input
+          aria-label="Nome da igreja"
+          value={typedName}
+          onChange={(e) => setTypedName(e.target.value)}
+          placeholder={currentChurch?.name}
+          className="rounded-xl"
+          autoComplete="off"
+        />
+      </ConfirmDialog>
     </div>
   )
 }

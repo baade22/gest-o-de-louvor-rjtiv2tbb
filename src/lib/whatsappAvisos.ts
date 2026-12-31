@@ -91,16 +91,20 @@ export function mediaSummary(type: AvisoMediaType, hasText: boolean): string {
   return MEDIA_LABEL[type] + (hasText ? ' + texto' : '')
 }
 
-export const STATUS_INFO: Record<AvisoStatus, { label: string; className: string }> = {
-  RASCUNHO: { label: 'Rascunho', className: 'bg-slate-100 text-slate-700 border-slate-200' },
-  PROGRAMADO: { label: 'Programado', className: 'bg-amber-50 text-amber-800 border-amber-200' },
-  AGUARDANDO: { label: 'Aguardando', className: 'bg-amber-50 text-amber-800 border-amber-200' },
-  ENVIANDO: { label: 'Enviando', className: 'bg-sky-50 text-sky-800 border-sky-200' },
-  PAUSADO: { label: 'Pausado', className: 'bg-orange-50 text-orange-800 border-orange-200' },
-  CONCLUIDO: { label: 'Enviado', className: 'bg-emerald-50 text-emerald-800 border-emerald-200' },
-  CANCELADO: { label: 'Cancelado', className: 'bg-slate-100 text-slate-500 border-slate-200' },
-  ATIVA: { label: 'Automático', className: 'bg-emerald-50 text-emerald-800 border-emerald-200' },
-  INATIVA: { label: 'Desligado', className: 'bg-slate-100 text-slate-500 border-slate-200' },
+/** Situação do aviso; `tone` segue as cores de situação do app (StatusBadge). */
+export const STATUS_INFO: Record<
+  AvisoStatus,
+  { label: string; tone: 'neutral' | 'warning' | 'info' | 'success' | 'primary' }
+> = {
+  RASCUNHO: { label: 'Rascunho', tone: 'neutral' },
+  PROGRAMADO: { label: 'Programado', tone: 'info' },
+  AGUARDANDO: { label: 'Aguardando', tone: 'warning' },
+  ENVIANDO: { label: 'Enviando', tone: 'primary' },
+  PAUSADO: { label: 'Pausado', tone: 'warning' },
+  CONCLUIDO: { label: 'Enviado', tone: 'success' },
+  CANCELADO: { label: 'Cancelado', tone: 'neutral' },
+  ATIVA: { label: 'Automático', tone: 'success' },
+  INATIVA: { label: 'Desligado', tone: 'neutral' },
 }
 
 export const AUDIENCE_TYPES: Array<{ value: AudienceType; label: string }> = [

@@ -35,6 +35,8 @@ import {
 } from '@/lib/songParser'
 import { ArrowUp, ArrowDown, Trash2, PlusCircle } from 'lucide-react'
 import { CifraClubSearchModal } from '@/components/CifraClubSearchModal'
+import { FieldError, fieldErrorId, fieldErrorRing } from '@/components/ui/field-error'
+import { fieldErrorsPt } from '@/lib/pocketbase/errors'
 import { YouTubeSearchModal } from '@/components/YouTubeSearchModal'
 import { addVideoToSong, getVideosForSong } from '@/services/songVideos'
 import type { YouTubeSearchResult } from '@/services/youtube'
@@ -54,6 +56,7 @@ export default function SongForm() {
   const [youtubeModalOpen, setYoutubeModalOpen] = useState(false)
 
   // Dados do formulário
+  const [errors, setErrors] = useState<Record<string, string>>({})
   const [formData, setFormData] = useState({
     title: '',
     artist: '',
@@ -252,12 +255,12 @@ export default function SongForm() {
     e.preventDefault()
     if (!currentChurch) return
 
-    if (!formData.title.trim() || !formData.artist.trim()) {
-      toast({
-        title: 'Campos obrigatórios',
-        description: 'Por favor, informe ao menos o título e o artista/ministério.',
-        variant: 'destructive',
-      })
+    const found: Record<string, string> = {}
+    if (!formData.title.trim()) found.title = 'Informe o título da música.'
+    if (!formData.artist.trim()) found.artist = 'Informe o artista ou ministério.'
+    setErrors(found)
+    if (Object.keys(found).length) {
+      document.getElementById(Object.keys(found)[0])?.focus()
       return
     }
 
@@ -344,9 +347,13 @@ export default function SongForm() {
       navigate(`/songs/${songId}`)
     } catch (err) {
       console.error('Erro ao salvar música:', err)
+      const byField = fieldErrorsPt(err)
+      if (Object.keys(byField).length) setErrors(byField)
       toast({
         title: 'Erro ao salvar',
-        description: 'Ocorreu um erro ao persistir as informações.',
+        description: Object.keys(byField).length
+          ? 'Confira os campos marcados.'
+          : 'Não foi possível salvar a música. Tente de novo.',
         variant: 'destructive',
       })
     } finally {
@@ -422,11 +429,16 @@ export default function SongForm() {
               <Input
                 id="title"
                 value={formData.title}
-                onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+                onChange={(e) => {
+                  setErrors(({ title: _, ...rest }) => rest)
+                  setFormData({ ...formData, title: e.target.value })
+                }}
                 placeholder="Ex: Bondade de Deus, Oceanos, Graça Sublime..."
-                className="rounded-xl border-slate-200"
-                required
+                aria-invalid={errors.title ? true : undefined}
+                aria-describedby={errors.title ? fieldErrorId('title') : undefined}
+                className={`rounded-xl border-slate-200 ${fieldErrorRing(errors.title)}`}
               />
+              <FieldError id="title" message={errors.title} />
             </div>
 
             <div className="space-y-1.5">
@@ -436,11 +448,16 @@ export default function SongForm() {
               <Input
                 id="artist"
                 value={formData.artist}
-                onChange={(e) => setFormData({ ...formData, artist: e.target.value })}
+                onChange={(e) => {
+                  setErrors(({ artist: _, ...rest }) => rest)
+                  setFormData({ ...formData, artist: e.target.value })
+                }}
                 placeholder="Ex: Isaías Saad, Fernandinho, Hillsong..."
-                className="rounded-xl border-slate-200"
-                required
+                aria-invalid={errors.artist ? true : undefined}
+                aria-describedby={errors.artist ? fieldErrorId('artist') : undefined}
+                className={`rounded-xl border-slate-200 ${fieldErrorRing(errors.artist)}`}
               />
+              <FieldError id="artist" message={errors.artist} />
             </div>
 
             <div className="space-y-1.5">

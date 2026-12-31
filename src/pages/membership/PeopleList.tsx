@@ -27,7 +27,9 @@ import {
   Search,
   Trash2,
   Users,
+  CopyX,
 } from 'lucide-react'
+import { findDuplicatePairs } from '@/lib/duplicates'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -50,7 +52,7 @@ import { useConfirm } from '@/components/ConfirmDialog'
 import { PersonAvatar, StatusBadge, SummaryCard, errorMessage, usePhotoToken } from './shared'
 
 export default function PeopleList() {
-  const { currentChurch } = useAuth()
+  const { currentChurch, can } = useAuth()
   const { toast } = useToast()
   const navigate = useNavigate()
   const { confirm, dialog: confirmDialog } = useConfirm()
@@ -134,6 +136,8 @@ export default function PeopleList() {
     skill !== 'TODAS' ||
     onlyIncomplete
 
+  const repeated = findDuplicatePairs(people).filter((p) => p.strong).length
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -172,6 +176,24 @@ export default function PeopleList() {
           </Link>
         </div>
       </div>
+
+      {repeated > 0 && can('membresia.pessoas.alterar') && (
+        <Link
+          to="/membros/repetidas"
+          className="flex items-center gap-3 rounded-2xl border border-warning/30 bg-warning-soft px-4 py-3 text-sm text-slate-800 hover:bg-warning-soft/80"
+        >
+          <CopyX className="h-5 w-5 shrink-0 text-warning" aria-hidden />
+          <span className="flex-1">
+            <b>
+              {repeated === 1
+                ? '1 par de fichas parece ser a mesma pessoa.'
+                : `${repeated} pares de fichas parecem ser a mesma pessoa.`}
+            </b>{' '}
+            Revise e junte para não contar a pessoa duas vezes.
+          </span>
+          <span className="shrink-0 font-semibold text-teal-800">Revisar</span>
+        </Link>
+      )}
 
       {!isLoading && !loadError && people.length > 0 && (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">

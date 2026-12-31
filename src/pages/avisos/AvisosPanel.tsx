@@ -1,5 +1,6 @@
 // Avisos pelo WhatsApp: painel da equipe de Mídia. Mostra o que está saindo agora, o que está
 // programado, os rascunhos e o histórico. O envio é do servidor (hooks/whatsapp_avisos.js).
+import { StatusBadge as UiStatusBadge } from '@/components/ui/status-badge'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
@@ -18,7 +19,6 @@ import {
 import { useAuth } from '@/contexts/AuthContext'
 import { useToast } from '@/hooks/use-toast'
 import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
 import {
   STATUS_INFO,
   WEEKDAYS,
@@ -65,11 +65,7 @@ export function MediaIcon({ type, className }: { type: AvisoMediaType; className
 
 export function StatusBadge({ status }: { status: Aviso['status'] }) {
   const info = STATUS_INFO[status]
-  return (
-    <Badge variant="outline" className={`${info.className} font-semibold`}>
-      {info.label}
-    </Badge>
-  )
+  return <UiStatusBadge tone={info.tone}>{info.label}</UiStatusBadge>
 }
 
 function progressOf(a: Aviso) {
@@ -217,7 +213,7 @@ export default function AvisosPanel() {
         <div className="bg-white border border-red-200 rounded-2xl p-5 space-y-3">
           <p className="text-sm text-red-700">Não deu para abrir os avisos: {error}</p>
           <p className="text-xs text-slate-600">
-            Se for a primeira vez, confira no Skip se a migração 0075 foi aplicada.
+            Recarregue a página. Se continuar, a atualização do servidor ainda não terminou.
           </p>
           <Button variant="outline" className="rounded-xl gap-1.5" onClick={load}>
             <RefreshCw className="h-4 w-4" /> Tentar de novo
