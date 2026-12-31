@@ -46,8 +46,10 @@ import {
   type HolyricsAgentInfo,
 } from '@/services/holyricsAgent'
 
-const AGENT_LATEST_VERSION = '0.0.51'
+const AGENT_LATEST_VERSION = '0.0.52'
 const AGENT_DOWNLOAD = `${import.meta.env.BASE_URL}LouvorFlow-Agent-${AGENT_LATEST_VERSION}.zip`
+/** Instalador do Windows: instala uma vez, abre com o Windows e se atualiza sozinho. */
+const AGENT_SETUP = `${import.meta.env.BASE_URL}LouvorFlow-Agent-Setup.exe`
 const STALE_DAYS = 30
 
 type Filter = 'all' | 'online' | 'stale'
@@ -298,13 +300,21 @@ export function HolyricsAgentCard({ currentChurch, isAdmin }: HolyricsAgentCardP
           </div>
           <div className="flex w-full flex-wrap gap-2 sm:w-auto">
             <a
-              href={AGENT_DOWNLOAD}
-              download={`LouvorFlow-Agent-${AGENT_LATEST_VERSION}.zip`}
+              href={AGENT_SETUP}
+              download="LouvorFlow-Agent-Setup.exe"
               className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-700 hover:bg-slate-50 sm:flex-none"
-              title={`Versão ${AGENT_LATEST_VERSION}`}
+              title={`Instalador para Windows (versão ${AGENT_LATEST_VERSION}). Instala uma vez: abre junto com o Windows e se atualiza sozinho.`}
             >
               <Download className="h-4 w-4" />
-              Baixar Agent
+              Baixar instalador (Windows)
+            </a>
+            <a
+              href={AGENT_DOWNLOAD}
+              download={`LouvorFlow-Agent-${AGENT_LATEST_VERSION}.zip`}
+              className="inline-flex h-9 items-center justify-center px-2 text-xs font-medium text-slate-500 underline-offset-2 hover:underline"
+              title="Versão manual em .zip (Mac ou Linux, precisa do Node.js)"
+            >
+              .zip (Mac/Linux)
             </a>
             {isAdmin && (
               <Button
@@ -509,7 +519,7 @@ export function HolyricsAgentCard({ currentChurch, isAdmin }: HolyricsAgentCardP
                           {outdated && (
                             <span
                               className="text-[11px] font-medium text-amber-700"
-                              title={`Versão mais nova: ${AGENT_LATEST_VERSION}`}
+                              title={`Versão mais nova: ${AGENT_LATEST_VERSION}. Instalado pelo instalador do Windows, o Agent se atualiza sozinho em até 30 minutos; instalado pelo .zip, baixe o instalador.`}
                             >
                               Atualizar
                             </span>

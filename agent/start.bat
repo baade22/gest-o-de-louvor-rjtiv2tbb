@@ -1,7 +1,7 @@
 @echo off
-title LouvorFlow Agent v0.0.37
+title LouvorFlow Agent v0.0.52
 echo ====================================================
-echo       LouvorFlow Agent v0.0.37 - Holyrics Bridge
+echo       LouvorFlow Agent v0.0.52 - Holyrics Bridge
 echo ====================================================
 echo.
 

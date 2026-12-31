@@ -66,8 +66,19 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm test
 
+      - name: Ferramenta do instalador do Agent (NSIS)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq nsis
+
       - name: Gerar o site
         env:
+          # Instalador do Agent para Windows (LouvorFlow-Agent-Setup.exe) feito para este
+          # ambiente: o PC instalado pelo site do teste se atualiza pelo teste, e o da produção
+          # pela produção (só quando "Publicar em produção" rodar).
+          LOUVORFLOW_SETUP: '1'
+          LOUVORFLOW_SETUP_URL: ${{ env.SITE }}
+          # Opcional: chave Ed25519 (PEM) que assina as atualizações do Agent. Sem ela, o Agent
+          # confere só o SHA-256 por HTTPS. Ver agent/instalador/README.md.
+          AGENT_UPDATE_PRIVATE_KEY: ${{ secrets.AGENT_UPDATE_PRIVATE_KEY }}
           # O site fala com o PocketBase no mesmo endereço; passa por cima do .env.
           VITE_POCKETBASE_URL: ${{ env.SITE }}
           # Links divulgados (inscrições, convites, QR) saem com o endereço deste ambiente.

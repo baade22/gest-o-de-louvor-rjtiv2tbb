@@ -7,7 +7,7 @@ import type { AgentStatusInfo } from './types.js'
  * Servidor Web local leve (http://localhost:8765)
  * Mostra status em tempo real, permite parear com LouvorFlow e configurar Holyrics
  */
-export function startAgentWebServer(agent: LouvorFlowAgent, port = 8765) {
+export function startAgentWebServer(agent: LouvorFlowAgent, port = 8765, onListening?: () => void) {
   const server = http.createServer(async (req, res) => {
     // CORS restrito: o painel é servido pelo próprio Agent e acessado apenas
     // deste computador. Liberar '*' permitiria que qualquer site aberto no
@@ -176,8 +176,21 @@ export function startAgentWebServer(agent: LouvorFlowAgent, port = 8765) {
   // expunha o painel sem autenticação para qualquer dispositivo da rede da igreja,
   // permitindo ler o status e sobrescrever a configuração (token do Holyrics,
   // saas_url) ou refazer o pareamento remotamente.
+  server.on('error', (err: any) => {
+    if (err?.code === 'EADDRINUSE') {
+      // Outro Agent (por exemplo o antigo, aberto pelo zip) já está rodando neste computador.
+      // Sair sem começar a buscar comandos evita dois Agents executando o mesmo comando.
+      console.error(
+        `[Agent Web] A porta ${port} já está em uso: outro LouvorFlow Agent está aberto neste computador. Feche-o e este Agent tenta de novo.`,
+      )
+      process.exit(3)
+    }
+    console.error('[Agent Web] Erro no painel local:', err?.message || err)
+  })
+
   server.listen(port, '127.0.0.1', () => {
     console.log(`[Agent Web] Painel local disponível em http://localhost:${port}`)
+    onListening?.()
   })
 
   return server
@@ -244,7 +257,7 @@ function renderHtmlDashboard(status: AgentStatusInfo): string {
     <div class="header">
       <div class="logo">
         <span>LouvorFlow Agent</span>
-        <span class="logo-badge">v0.0.51</span>
+        <span class="logo-badge">v0.0.52</span>
       </div>
       <div style="font-size: 0.8rem; color: var(--text-muted);">
         ${status.machineName}
