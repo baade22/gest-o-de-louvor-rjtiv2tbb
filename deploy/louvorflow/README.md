@@ -135,7 +135,11 @@ PR aprovada → merge na main → "Publicar no teste" (automático) → teste.ib
 - **Copiar produção para o teste** troca os dados do teste por uma cópia fresca da produção
   (membros, financeiro, escalas e arquivos). Ao subir, o teste roda as migrações novas por cima
   desses dados: é o ensaio do que vai acontecer na produção. Rode antes de testar algo que mexe
-  no banco. O que foi feito no teste até ali se perde.
+  no banco. O que foi feito no teste até ali se perde. Os dados pessoais vêm embaralhados
+  (nomes, CPF, RG, telefones, e-mails, endereços, comprovantes, fotos, WhatsApp); valores,
+  datas, categorias e escalas continuam iguais. Só o MASTER mantém nome e e-mail, para entrar.
+  Ao mudar este script, instale de novo no servidor:
+  `install -m 755 deploy/louvorflow/teste-copiar-producao.sh /usr/local/sbin/louvorflow-teste-copiar-producao`.
 
 ### Instalar (uma vez)
 1. **Cloudflare** → DNS → Add record: tipo `A`, nome `teste`, IPv4 `187.41.100.15`, nuvem **cinza**.
