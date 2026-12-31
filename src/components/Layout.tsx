@@ -8,6 +8,7 @@ import {
   Users,
   Music2,
   CalendarDays,
+  CalendarRange,
   CalendarCheck2,
   Guitar,
   UserCircle,
@@ -166,6 +167,12 @@ export default function Layout() {
       label: 'Cultos e agenda',
       items: [
         {
+          to: '/agenda',
+          label: 'Agenda da igreja',
+          icon: CalendarRange,
+          allowed: can('louvor.cultos.ver') || can('eventos.eventos.ver'),
+        },
+        {
           to: '/events',
           label: 'Agenda de cultos',
           icon: CalendarDays,
@@ -203,7 +210,12 @@ export default function Layout() {
     {
       label: 'Pessoas',
       items: [
-        { to: '/membros/painel', label: 'Painel de membros', icon: PieChart, allowed: mem('painel') },
+        {
+          to: '/membros/painel',
+          label: 'Painel de membros',
+          icon: PieChart,
+          allowed: mem('painel'),
+        },
         { to: '/membros', label: 'Membros', icon: Contact, allowed: mem('pessoas'), end: true },
         {
           to: '/membros/acompanhamento',
@@ -251,7 +263,12 @@ export default function Layout() {
     {
       label: 'Comunicação',
       items: [
-        { to: '/avisos', label: 'Avisos (WhatsApp)', icon: Megaphone, allowed: can('culto.avisos.ver') },
+        {
+          to: '/avisos',
+          label: 'Avisos (WhatsApp)',
+          icon: Megaphone,
+          allowed: can('culto.avisos.ver'),
+        },
         {
           to: '/site',
           label: 'Site e app',
@@ -444,7 +461,7 @@ export default function Layout() {
     { to: '/dashboard', label: 'Início', icon: LayoutDashboard, end: true },
     ...[
       (() => {
-        const t = firstOf('/events', '/minhas-escalas')
+        const t = firstOf('/agenda', '/minhas-escalas')
         return t && { to: t.to, label: 'Agenda', icon: CalendarDays }
       })(),
       (() => {
@@ -757,14 +774,21 @@ export default function Layout() {
           </button>
           <NotificationsBell />
         </header>
-        <main id="conteudo" tabIndex={-1} className="mx-auto w-full max-w-7xl flex-1 animate-fade-in focus:outline-none p-4 pb-[max(1rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] sm:p-6 lg:p-8">
+        <main
+          id="conteudo"
+          tabIndex={-1}
+          className="mx-auto w-full max-w-7xl flex-1 animate-fade-in focus:outline-none p-4 pb-[max(1rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] sm:p-6 lg:p-8"
+        >
           <CompleteProfileGate>
             <Outlet />
           </CompleteProfileGate>
           <MobileTabBarSpacer />
         </main>
         <MobileTabBar tabs={tabs} onMore={() => setMobileDrawerOpen(true)} />
-        <QuickSearch open={searchOpen} onOpenChange={setSearchOpen} sections={[
+        <QuickSearch
+          open={searchOpen}
+          onOpenChange={setSearchOpen}
+          sections={[
             ...sections,
             {
               label: 'Sua conta',

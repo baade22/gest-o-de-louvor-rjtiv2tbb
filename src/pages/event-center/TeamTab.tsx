@@ -1,5 +1,5 @@
-import React, { useState } from 'react'
-import { Check, Loader2, Plus, Trash2, Users } from 'lucide-react'
+import React, { useEffect, useMemo, useState } from 'react'
+import { AlertTriangle, Check, Loader2, Plus, Trash2, Users } from 'lucide-react'
 import pb from '@/lib/pocketbase/client'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
@@ -35,6 +35,84 @@ import {
   eventMemberName,
   memberArea,
 } from './shared'
+import {
+  conflictText,
+  conflictTone,
+  conflictsFor,
+  type Assignment,
+  type ScaleConflict,
+} from '@/lib/scaleConflicts'
+import { toCalendarYMD } from '@/lib/dateUtils'
+import { cn } from '@/lib/utils'
+
+/** Escalas dos outros cultos do mesmo dia, para avisar de conflito. Falha em silêncio. */
+function useSameDayAssignments(event: EventItem, version: unknown): Assignment[] {
+  const [list, setList] = useState<Assignment[]>([])
+  useEffect(() => {
+    const day = toCalendarYMD(event.date)
+    if (!day) return
+    let alive = true
+    ;(async () => {
+      try {
+        const events = await pb.collection('events').getFullList<EventItem>({
+          filter: pb.filter('church_id = {:c} && date ~ {:d} && id != {:id}', {
+            c: event.church_id,
+            d: day,
+            id: event.id,
+          }),
+          fields: 'id,title,date,start_time,end_time,status',
+        })
+        if (events.length === 0) {
+          if (alive) setList([])
+          return
+        }
+        const byId = new Map(events.map((e) => [e.id, e]))
+        const rows = await pb.collection('event_members').getFullList<EventMember>({
+          filter: events.map((e) => `event_id = "${e.id}"`).join(' || '),
+          fields: 'id,event_id,member_id,team_area,status',
+        })
+        if (alive) setList(rows.map((r) => ({ ...r, event: byId.get(r.event_id) })))
+      } catch (err) {
+        console.error('Conflitos de escala:', err)
+        if (alive) setList([])
+      }
+    })()
+    return () => {
+      alive = false
+    }
+  }, [event.id, event.church_id, event.date, version])
+  return list
+}
+
+/** Dica curta ao lado do nome na lista de pessoas. */
+function optionHint(list: ScaleConflict[]): string {
+  const first = list[0]
+  if (!first) return ''
+  if (list.some((c) => c.kind === 'mesmo_horario')) return ' · mesmo horário'
+  if (first.kind === 'mesmo_culto') return ` · já em ${areaLabel(first.assignment.team_area)}`
+  return ' · já escalado hoje'
+}
+
+function ConflictLines({ list }: { list: ScaleConflict[] }) {
+  const tone = conflictTone(list)
+  if (!tone) return null
+  return (
+    <ul className="mt-1 space-y-0.5">
+      {list.map((c) => (
+        <li
+          key={c.assignment.id}
+          className={cn(
+            'flex items-center gap-1 text-xs font-medium',
+            c.kind === 'mesmo_horario' ? 'text-danger' : 'text-warning-soft-foreground',
+          )}
+        >
+          <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden />
+          {conflictText(c, areaLabel)}
+        </li>
+      ))}
+    </ul>
+  )
+}
 
 interface TeamTabProps {
   event: EventItem
@@ -60,6 +138,17 @@ export function TeamTab({
   const [toRemove, setToRemove] = useState<EventMember | null>(null)
   const [toDecline, setToDecline] = useState<EventMember | null>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
+
+  const sameDay = useSameDayAssignments(event, members)
+  const all = useMemo<Assignment[]>(
+    () => [...members.map((m) => ({ ...m, event })), ...sameDay],
+    [members, sameDay, event],
+  )
+  const conflictsOf = (scale: EventMember) =>
+    conflictsFor(scale.member_id, event, all, { selfId: scale.id, teamArea: memberArea(scale) })
+  const withConflict = new Set(
+    members.filter((m) => conflictsOf(m).length > 0).map((m) => m.member_id),
+  )
 
   const confirm = async (scale: EventMember) => {
     setBusyId(scale.id)
@@ -98,6 +187,21 @@ export function TeamTab({
             <Plus className="h-4 w-4" />
             Escalar pessoa
           </Button>
+        </div>
+      )}
+
+      {canEdit && withConflict.size > 0 && (
+        <div
+          role="status"
+          className="flex items-start gap-2 rounded-xl border border-warning/30 bg-warning-soft px-4 py-3 text-sm text-slate-800"
+        >
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" aria-hidden />
+          <span>
+            {withConflict.size === 1
+              ? '1 pessoa está escalada em mais de um lugar neste dia.'
+              : `${withConflict.size} pessoas estão escaladas em mais de um lugar neste dia.`}{' '}
+            Veja o aviso ao lado do nome.
+          </span>
         </div>
       )}
 
@@ -168,6 +272,7 @@ export function TeamTab({
                             {[role?.name, scale.notes].filter(Boolean).join(' · ') ||
                               areaLabel(value)}
                           </div>
+                          <ConflictLines list={conflictsOf(scale)} />
                         </div>
                         <Chip tone={status.tone}>{status.label}</Chip>
                         {canEdit && (
@@ -231,6 +336,7 @@ export function TeamTab({
         members={members}
         churchMembers={churchMembers}
         roles={roles}
+        others={all}
         onSaved={reload}
       />
       <DeclineDialog scale={toDecline} onClose={() => setToDecline(null)} onSaved={reload} />
@@ -254,6 +360,7 @@ function AddMemberDialog({
   members,
   churchMembers,
   roles,
+  others,
   onSaved,
 }: {
   area: TeamArea | null
@@ -262,6 +369,7 @@ function AddMemberDialog({
   members: EventMember[]
   churchMembers: ChurchMember[]
   roles: Role[]
+  others: Assignment[]
   onSaved: () => Promise<void>
 }) {
   const { toast } = useToast()
@@ -285,6 +393,8 @@ function AddMemberDialog({
   const options = churchMembers
     .filter((m) => !alreadyInArea.has(m.id))
     .sort((a, b) => churchMemberName(a).localeCompare(churchMemberName(b)))
+  const conflictsOf = (id: string) => conflictsFor(id, event, others, { teamArea })
+  const chosenConflicts = memberId ? conflictsOf(memberId) : []
 
   const save = async () => {
     if (!memberId) return
@@ -351,10 +461,19 @@ function AddMemberDialog({
                 {options.map((m) => (
                   <SelectItem key={m.id} value={m.id}>
                     {churchMemberName(m)}
+                    {optionHint(conflictsOf(m.id))}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
+            {chosenConflicts.length > 0 && (
+              <div className="rounded-lg border border-warning/30 bg-warning-soft px-3 py-2">
+                <p className="text-xs font-semibold text-slate-800">
+                  Esta pessoa já está escalada neste dia. Você pode escalar mesmo assim.
+                </p>
+                <ConflictLines list={chosenConflicts} />
+              </div>
+            )}
           </div>
           <div className="space-y-1.5">
             <Label>Função ou instrumento</Label>

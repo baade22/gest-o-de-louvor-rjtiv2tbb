@@ -1,9 +1,18 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '@/contexts/AuthContext'
 import pb from '@/lib/pocketbase/client'
 import type { EventMember } from '@/types'
-import { CalendarCheck2, Calendar, Clock, XCircle, ArrowRight, Check } from 'lucide-react'
+import {
+  AlertTriangle,
+  ArrowRight,
+  Calendar,
+  CalendarCheck2,
+  Check,
+  CheckCheck,
+  Clock,
+  XCircle,
+} from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -19,7 +28,12 @@ import {
 import { Textarea } from '@/components/ui/textarea'
 import { Label } from '@/components/ui/label'
 import { useToast } from '@/hooks/use-toast'
-import { formatCalendarDateDisplay } from '@/lib/dateUtils'
+import { formatCalendarDateDisplay, getLocalTodayYMD } from '@/lib/dateUtils'
+import { conflictText, conflictsFor, pendingToConfirm, type Assignment } from '@/lib/scaleConflicts'
+import { areaLabel } from '@/pages/event-center/shared'
+import { ConfirmDialog } from '@/components/ConfirmDialog'
+import { UNDO_MS, undoAction } from '@/components/UndoAction'
+import { cn } from '@/lib/utils'
 
 export default function MyScales() {
   const { currentMember, currentChurch } = useAuth()
@@ -87,6 +101,50 @@ export default function MyScales() {
     }
   }
 
+  // Conflitos entre as minhas escalas e o "Confirmar tudo"
+  const mine = useMemo<Assignment[]>(
+    () => scales.map((s) => ({ ...s, event: s.expand?.event_id })),
+    [scales],
+  )
+  const bulk = useMemo(() => pendingToConfirm(mine, getLocalTodayYMD()), [mine])
+  const [bulkOpen, setBulkOpen] = useState(false)
+
+  const confirmAll = async () => {
+    const ids = bulk.ok.map((a) => a.id)
+    const done: string[] = []
+    const now = new Date().toISOString()
+    try {
+      for (const id of ids) {
+        await pb.collection('event_members').update(id, { status: 'CONFIRMADO', response_at: now })
+        done.push(id)
+      }
+    } catch (err) {
+      console.error(err)
+      toast({
+        title: `Confirmei ${done.length} de ${ids.length}`,
+        description: 'Uma das escalas não pôde ser confirmada. Tente de novo.',
+        variant: 'destructive',
+      })
+      await fetchMyScales()
+      return
+    }
+    toast({
+      title: done.length === 1 ? '1 escala confirmada' : `${done.length} escalas confirmadas`,
+      description: bulk.withConflict.length
+        ? 'As que batem horário com outra ficaram para você ver uma por uma.'
+        : 'A liderança já vê a sua confirmação.',
+      duration: UNDO_MS,
+      action: undoAction(async () => {
+        for (const id of done) {
+          await pb.collection('event_members').update(id, { status: 'PENDENTE', response_at: null })
+        }
+        toast({ title: 'Confirmações desfeitas' })
+        await fetchMyScales()
+      }),
+    })
+    await fetchMyScales()
+  }
+
   const handleOpenDecline = (scale: EventMember) => {
     setSelectedScale(scale)
     setDeclineReason('')
@@ -143,6 +201,29 @@ export default function MyScales() {
         </p>
       </div>
 
+      {bulk.ok.length > 1 && (
+        <div className="flex flex-col gap-3 rounded-2xl border border-teal-200 bg-teal-50/60 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="text-sm font-bold text-slate-900">
+              {bulk.ok.length} escalas esperando a sua resposta
+            </p>
+            <p className="text-xs text-slate-600">
+              Pode confirmar todas de uma vez.
+              {bulk.withConflict.length > 0 &&
+                ` ${bulk.withConflict.length === 1 ? '1 bate' : `${bulk.withConflict.length} batem`} horário com outra e fica${bulk.withConflict.length === 1 ? '' : 'm'} de fora.`}
+            </p>
+          </div>
+          <Button
+            onClick={() => setBulkOpen(true)}
+            disabled={isUpdating}
+            className="h-10 shrink-0 gap-1.5 rounded-xl bg-teal-700 font-semibold text-white hover:bg-teal-800"
+          >
+            <CheckCheck className="h-4 w-4" />
+            Confirmar todas ({bulk.ok.length})
+          </Button>
+        </div>
+      )}
+
       {/* Tabs Filter */}
       <Tabs
         value={activeFilter}
@@ -197,6 +278,13 @@ export default function MyScales() {
           {filteredScales.map((scale) => {
             const ev = scale.expand?.event_id
             const role = scale.expand?.role_id
+            const clashes =
+              ev && scale.status !== 'RECUSADO'
+                ? conflictsFor(scale.member_id, ev, mine, {
+                    selfId: scale.id,
+                    teamArea: scale.team_area,
+                  })
+                : []
 
             return (
               <div
@@ -241,6 +329,19 @@ export default function MyScales() {
                   {scale.notes && (
                     <p className="text-xs text-slate-500 italic mt-1">Obs: {scale.notes}</p>
                   )}
+
+                  {clashes.map((c) => (
+                    <p
+                      key={c.assignment.id}
+                      className={cn(
+                        'mt-1 flex items-center gap-1 text-xs font-medium',
+                        c.kind === 'mesmo_horario' ? 'text-danger' : 'text-warning-soft-foreground',
+                      )}
+                    >
+                      <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                      {conflictText(c, areaLabel)}
+                    </p>
+                  ))}
 
                   {scale.status === 'RECUSADO' && scale.decline_reason && (
                     <p className="text-xs text-red-600 italic mt-1">
@@ -300,6 +401,27 @@ export default function MyScales() {
           })}
         </div>
       )}
+
+      <ConfirmDialog
+        open={bulkOpen}
+        onOpenChange={setBulkOpen}
+        title={`Confirmar ${bulk.ok.length} escalas?`}
+        description="Você avisa a liderança que vai a todos estes cultos. Dá para desfazer logo depois."
+        confirmLabel="Confirmar todas"
+        onConfirm={confirmAll}
+      >
+        <ul className="max-h-56 space-y-1 overflow-y-auto rounded-lg bg-slate-50 p-3 text-sm">
+          {bulk.ok.map((a) => (
+            <li key={a.id} className="flex justify-between gap-3">
+              <span className="truncate font-medium text-slate-800">{a.event?.title}</span>
+              <span className="shrink-0 text-slate-500">
+                {formatDateDisplay(a.event?.date || '')}
+                {a.event?.start_time ? ` · ${a.event.start_time}` : ''}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </ConfirmDialog>
 
       {/* MODAL: Justificativa de Recusa */}
       <Dialog open={declineModalOpen} onOpenChange={setDeclineModalOpen}>
